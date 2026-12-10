@@ -3,13 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Señales">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#12274a">
 <title>Calculadora de stop-loss, tamaño de posición y señales</title>
 <meta name="claude:search" content="Calculadora en español para practicar con operaciones de bolsa y cripto, comprando o vendiendo en corto. Eliges activo (Tesla, Bitcoin o Nvidia), escribes el precio, el capital y el riesgo; calcula el stop-loss, las unidades, el importe, una tabla de precios y te dice si hoy se cumple alguna de las tres reglas. Parecida a una calculadora de tamaño de posición o de riesgo por operación.">
 <style>
 :root{--bg:#f7f6f2;--card:#ffffff;--ink:#1d2330;--mute:#5d6676;--line:#dcdfe6;--accent:#1f5fd6;--accent-ink:#ffffff;--hl:#fff3cf;--bad:#b3261e;--good:#17693a}
 @media (prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1d222b;--ink:#eceff5;--mute:#a1a9b8;--line:#323a48;--accent:#6ea0ff;--accent-ink:#0d1220;--hl:#3a3320;--bad:#ff8a80;--good:#6fd39a}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{margin:0;padding-top:env(safe-area-inset-top);background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
