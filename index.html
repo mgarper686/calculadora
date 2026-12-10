@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculadora de stop-loss, tamaño de posición y señales</title>
+<meta name="claude:search" content="Calculadora en español para practicar con operaciones de bolsa y cripto, comprando o vendiendo en corto. Eliges activo (Tesla, Bitcoin o Nvidia), escribes el precio, el capital y el riesgo; calcula el stop-loss, las unidades, el importe, una tabla de precios y te dice si hoy se cumple alguna de las tres reglas. Parecida a una calculadora de tamaño de posición o de riesgo por operación.">
+<style>
+:root{--bg:#f7f6f2;--card:#ffffff;--ink:#1d2330;--mute:#5d6676;--line:#dcdfe6;--accent:#1f5fd6;--accent-ink:#ffffff;--hl:#fff3cf;--bad:#b3261e;--good:#17693a}
+@media (prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1d222b;--ink:#eceff5;--mute:#a1a9b8;--line:#323a48;--accent:#6ea0ff;--accent-ink:#0d1220;--hl:#3a3320;--bad:#ff8a80;--good:#6fd39a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:980px;margin:0 auto;padding:28px 18px 8px}
+h1{font-size:1.6rem;margin:0 0 6px;line-height:1.2}
+header p{margin:0;color:var(--mute)}
+main{max-width:980px;margin:0 auto;padding:12px 18px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin:14px 0}
+h2{font-size:1.1rem;margin:0 0 12px}
+</style>
+<header>
+  <h1>Calculadora de stop-loss y señales del día</h1>
+  <p>Elige el activo, comprueba el precio y mira si hoy se cumple alguna regla. Pensada para practicar en simulación.</p>
+</header>
+<main>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}
+label{display:flex;flex-direction:column;gap:5px;font-size:.9rem;color:var(--mute)}
+select,input[type=number]{font:inherit;font-size:1.05rem;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+select:focus,input[type=number]:focus{outline:2px solid var(--accent);outline-offset:1px}
+.check{flex-direction:row;align-items:center;gap:8px;color:var(--ink);margin-top:14px}
+.check input{width:18px;height:18px}
+.note{font-size:.85rem;color:var(--mute);margin:12px 0 0}
+</style>
+<section class="card" aria-labelledby="h-datos">
+  <h2 id="h-datos">1. Activo y datos</h2>
+  <div class="grid">
+    <label>Activo
+      <select id="asset"><option value="tsla">Tesla (TSLA)</option><option value="btc">Bitcoin (BTC)</option><option value="nvda">Nvidia (NVDA)</option></select>
+    </label>
+    <label>Operación
+      <select id="dir"><option value="long">Comprar (largo)</option><option value="short">Vender en corto</option></select>
+    </label>
+    <label>Precio actual (USD)
+      <input id="price" type="number" inputmode="decimal" step="0.01" min="0" value="356.43">
+    </label>
+    <label>Capital de práctica (USD)
+      <input id="capital" type="number" inputmode="decimal" step="100" min="0" value="10000">
+    </label>
+    <label>Riesgo por operación (%)
+      <input id="risk" type="number" inputmode="decimal" step="0.1" min="0" value="1">
+    </label>
+    <label>Stop-loss (% respecto a la entrada)
+      <input id="stop" type="number" inputmode="decimal" step="0.1" min="0.1" value="3">
+    </label>
+    <label>Comisión por operación (USD)
+      <input id="fee" type="number" inputmode="decimal" step="0.01" min="0" value="0">
+    </label>
+  </div>
+  <label class="check"><input id="frac" type="checkbox"> Permitir fracciones de unidad (Bitcoin, o bróker con acciones fraccionadas)</label>
+  <label class="check"><input id="friday" type="checkbox"> Usar la mitad del tamaño (regla del viernes en acciones, por el hueco del fin de semana)</label>
+  <p class="note"><span id="srcnote"></span> <button id="reload" type="button">Recargar precios</button></p>
+</section>
+
+<style>
+.sig{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;background:var(--bg)}
+.sig.on{border-color:var(--good);border-width:2px}
+.sig.stop{border-color:var(--bad);border-width:2px}
+.sig h3{margin:0 0 4px;font-size:1rem}
+.sig p{margin:2px 0;color:var(--mute);font-size:.9rem}
+.sig .tag{display:inline-block;font-size:.78rem;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:middle;background:var(--line);color:var(--ink)}
+.sig.on .tag{background:var(--good);color:var(--accent-ink)}
+.sig.stop .tag{background:var(--bad);color:var(--accent-ink)}
+.note button,.sig button{margin-top:8px;font:inherit;padding:7px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+#closes{font-size:.85rem;color:var(--mute);margin:0 0 8px}
+</style>
+<section class="card" aria-labelledby="h-sig">
+  <h2 id="h-sig">Señales de hoy</h2>
+  <p id="closes"></p>
+  <div id="sigs"></div>
+  <p class="note">Las reglas se evalúan con los últimos cierres guardados y el precio que tengas escrito arriba como cierre de hoy. Hazlo entre las 21:50 y las 22:00 (hora peninsular) en acciones, cuando el precio ya casi es el cierre. Es una práctica en simulación, no asesoramiento financiero.</p>
+</section>
+
+<style>
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg)}
+.kpi span{display:block;font-size:.82rem;color:var(--mute)}
+.kpi b{display:block;font-size:1.35rem;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi small{display:block;color:var(--mute);font-size:.8rem;margin-top:2px}
+.kpi.main{border-color:var(--accent)}
+#msg{color:var(--bad);font-size:.9rem;margin:10px 0 0;min-height:1.2em}
+</style>
+<section class="card" aria-labelledby="h-res">
+  <h2 id="h-res">3. Resultado para esta operación</h2>
+  <div class="res" id="res"></div>
+  <p id="msg" role="status"></p>
+  <p id="warn" class="note"></p>
+</section>
+
+<style>
+.tools{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin-bottom:12px}
+.tools label{min-width:120px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:720px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+thead th{background:var(--bg);font-size:.82rem;color:var(--mute);position:sticky;top:0}
+tbody tr:last-child td{border-bottom:0}
+tbody tr.cur td{background:var(--hl);font-weight:600}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--hl)}
+.up{color:var(--good)}.down{color:var(--bad)}
+</style>
+<section class="card" aria-labelledby="h-tab">
+  <h2 id="h-tab">4. Tabla de precios hacia arriba y hacia abajo</h2>
+  <div class="tools">
+    <label>Rango (± %)<input id="range" type="number" inputmode="decimal" step="1" min="1" max="30" value="10"></label>
+    <label>Paso (%)<input id="step" type="number" inputmode="decimal" step="0.5" min="0.5" max="5" value="1"></label>
+  </div>
+  <div class="scroll"><table id="tbl">
+    <thead><tr>
+      <th>Variación</th><th>Entrada</th><th>Stop-loss</th><th>Pérdida por acción</th>
+      <th>Unidades</th><th>Importe</th><th>Pérdida máx. real</th><th>Unidades (mitad)</th>
+    </tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <p class="note">Pulsa una fila para usar ese precio como entrada. Las unidades se redondean hacia abajo (enteras, o a 4 decimales si activas las fracciones). Los cálculos son orientativos para practicar y no son asesoramiento financiero.</p>
+</section>
+
+</main>
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var fmt=function(x,d){return new Intl.NumberFormat('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:'always'}).format(x)};
+  var r2=function(x){return Math.round(x*100)/100};
+  var KEY='calc-stop-v1';
+  var fmtU=function(x){return Number.isInteger(x)?String(x):fmt(x,4)};
+  var ids=['asset','capital','risk','fee','range','step'];
+  var KEY2='calc-stop-v2';
+  var DATA={
+    tsla:{name:'Tesla (TSLA)',stop:3,frac:false,src:'Yahoo Finance, 10-12-2026 17:40 (hora peninsular)',date:'2026-12-10',
+      closes:[['2026-11-24',384.68],['2026-11-25',380.14],['2026-11-27',400],['2026-11-30',413.73],['2026-12-01',424.46],['2026-12-02',424.59],['2026-12-03',424.76],['2026-12-04',410.65],['2026-12-07',368.12],['2026-12-08',364.7],['2026-12-09',349.02],['2026-12-10',351.68]]},
+    nvda:{name:'Nvidia (NVDA)',stop:3,frac:false,src:'Yahoo Finance, 10-12-2026 17:40 (hora peninsular)',date:'2026-12-10',
+      closes:[['2026-11-24',155.38],['2026-11-25',149.3],['2026-11-27',150.49],['2026-11-30',152.55],['2026-12-01',156.67],['2026-12-02',151.72],['2026-12-03',150.57],['2026-12-04',138.81],['2026-12-07',130.87],['2026-12-08',129.86],['2026-12-09',132.82],['2026-12-10',127.23]]},
+    btc:{name:'Bitcoin (BTC)',stop:2.5,frac:true,src:'Yahoo Finance, 10-12-2026 17:40 (hora peninsular)',date:'2026-12-10',
+      closes:[['2026-11-29',59959.48],['2026-11-30',59535.66],['2026-12-01',59621.58],['2026-12-02',58867.99],['2026-12-03',52760.89],['2026-12-04',45358.29],['2026-12-05',43018.34],['2026-12-06',46408.95],['2026-12-07',47403.43],['2026-12-08',47297.52],['2026-12-09',50420.13],['2026-12-10',47601.05]]}
+  };
+  var DAYS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  var activeSig=null;
+
+  function save(){try{var o={};ids.forEach(function(i){o[i]=$(i).value});localStorage.setItem(KEY2,JSON.stringify(o))}catch(e){}}
+  function load(){try{var o=JSON.parse(localStorage.getItem(KEY2)||'null');if(o){ids.forEach(function(i){if(o[i]!==undefined)$(i).value=o[i]})}}catch(e){}}
+
+  function size(entry,cap,riskPct,stopPct,factor,dir,frac){
+    var sh=dir==='short';
+    var stop=r2(entry*(1+(sh?1:-1)*stopPct/100));
+    var loss=r2(sh?stop-entry:entry-stop);
+    if(!(loss>0)||!(cap>0)) return null;
+    var riskUsd=cap*riskPct/100*factor;
+    var raw=riskUsd/loss;
+    var n=frac?Math.floor(raw*10000+1e-6)/10000:Math.floor(raw+1e-9);
+    return {entry:entry,stop:stop,loss:loss,riskUsd:riskUsd,raw:raw,shares:n,amount:r2(n*entry),maxLoss:r2(n*loss)};
+  }
+
+
+  function localISO(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+  function runs(c,up){var n=0;for(var i=c.length-1;i>0;i--){if(up?c[i]>c[i-1]:c[i]<c[i-1])n++;else break}return n}
+  function applyAsset(setPrice){
+    var A=DATA[$('asset').value];
+    $('stop').value=A.stop;$('frac').checked=A.frac;
+    if(setPrice){var cl=A.closes;$('price').value=cl[cl.length-1][1]}
+    $('srcnote').textContent='Último precio cargado: '+fmt(A.closes[A.closes.length-1][1],2)+' USD ('+A.src+'). Puede ir unos minutos por detrás: si ves otro en TradingView, escríbelo y las señales se recalculan.';
+  }
+  function signals(){
+    var A=DATA[$('asset').value],key=$('asset').value,box=$('sigs'),info=$('closes');
+    var price=parseFloat($('price').value);
+    box.innerHTML='';activeSig=null;
+    if(!(price>0)){info.textContent='';return}
+    var today=localISO(),d=new Date(today+'T12:00:00'),wd=d.getDay();
+    var cl=A.closes.map(function(r){return r[1]});
+    var last=A.closes[A.closes.length-1][0];
+    var stale=today>last;
+    if(stale){cl.push(price)}else{cl[cl.length-1]=price}
+    var isBtc=key==='btc';
+    if(!isBtc&&(wd===0||wd===6)){info.textContent='Hoy es '+DAYS[wd]+': la bolsa está cerrada. Vuelve el lunes antes del cierre.';return}
+    var dn=runs(cl,false),upn=runs(cl,true);
+    info.textContent='Hoy es '+DAYS[wd]+' ('+today.split('-').reverse().join('-')+'). Cierres recientes: '+cl.slice(-5).map(function(x){return fmt(x,2)}).join(' → ')+' · cierres seguidos a la baja: '+dn+' · al alza: '+upn+(stale?' · Aviso: los datos guardados son del '+last.split('-').reverse().join('-')+'; se ha añadido tu precio como cierre de hoy.':'');
+    var S=[];
+    function add(title,state,why,dir,half){S.push({t:title,st:state,why:why,dir:dir,half:half})}
+    if(key==='tsla'){
+      var f=wd===5;
+      add('Regla 1: comprar el viernes (mitad de tamaño)',f?'on':'off',f?'Es viernes. Compra con stop 3 % por debajo y vende en el cierre del lunes.':'Solo se aplica los viernes.','long',true);
+      var two=dn>=2;
+      var ok2=wd>=1&&wd<=4&&two&&wd!==3;
+      add('Regla 2: comprar tras 2 cierres seguidos a la baja',ok2?'on':(wd===3&&two?'stop':'off'),ok2?'Hay '+dn+' cierres a la baja seguidos. Compra tamaño normal y vende en el cierre de mañana.':(wd===3&&two?'Miércoles con 2 bajadas: no operes.':(wd>=1&&wd<=4?'Solo hay '+dn+' cierre(s) seguido(s) a la baja; hacen falta 2.':'Solo de lunes a jueves.')),'long',false);
+      var r3=wd===3&&!two;
+      add('Regla 3: vender en corto el miércoles',r3?'on':(wd===3?'stop':'off'),r3?'Es miércoles. Vende en corto con stop 3 % por encima y cubre en el cierre del jueves.':(wd===3?'Hay 2 bajadas seguidas: este miércoles no operes.':'Solo se aplica los miércoles.'),'short',false);
+    }else if(key==='nvda'){
+      var fn=wd===5;
+      add('Regla 1: comprar el viernes (mitad de tamaño)',fn?'on':'off',fn?'Es viernes. Compra con stop 3 % por debajo y vende en el cierre del lunes.':'Solo se aplica los viernes.','long',true);
+      var tu=upn>=2;
+      var o2=wd>=1&&wd<=4&&tu&&wd!==4;
+      add('Regla 2: comprar tras 2 cierres seguidos al alza',o2?'on':(wd===4&&tu?'stop':'off'),o2?'Hay '+upn+' cierres al alza seguidos. Compra tamaño normal y vende en el cierre de mañana.':(wd===4&&tu?'Jueves con 2 subidas: no operes.':(wd>=1&&wd<=4?'Solo hay '+upn+' cierre(s) seguido(s) al alza; hacen falta 2.':'Solo de lunes a jueves.')),'long',false);
+      var o3=wd===4&&!tu;
+      add('Regla 3: vender en corto el jueves',o3?'on':(wd===4?'stop':'off'),o3?'Es jueves. Vende en corto con stop 3 % por encima y cubre en el cierre del viernes.':(wd===4?'Hay 2 subidas seguidas: este jueves no operes.':'Solo se aplica los jueves.'),'short',false);
+    }else{
+      var t3=dn>=3;
+      add('Regla 1: comprar tras 3 cierres seguidos a la baja',t3&&wd!==3?'on':(t3&&wd===3?'stop':'off'),t3&&wd!==3?'Hay '+dn+' cierres a la baja seguidos. Compra con stop 2,5 % y vende en el próximo cierre diario (00:00 UTC).':(t3?'Miércoles con 3 bajadas: no operes.':'Solo hay '+dn+' cierre(s) seguido(s) a la baja; hacen falta 3.'),'long',false);
+      add('Regla 2: comprar el sábado',wd===6?'on':'off',wd===6?'Es sábado. Compra con stop 2,5 % y vende en el cierre del domingo.':'Solo se aplica los sábados.','long',false);
+      var w3=wd===3&&!t3;
+      add('Regla 3: vender en corto el miércoles',w3?'on':'off',w3?'Es miércoles. Vende en corto con stop 2,5 % por encima y cubre en el cierre del jueves.':(wd===3?'Hay 3 bajadas seguidas: este miércoles no operes.':'Solo se aplica los miércoles.'),'short',false);
+    }
+    var any=S.some(function(x){return x.st==='on'});
+    var h='';
+    S.forEach(function(x,i){
+      var tag=x.st==='on'?'SE CUMPLE':(x.st==='stop'?'NO OPERES':'Hoy no');
+      h+='<div class="sig '+(x.st==='off'?'':x.st)+'"><h3>'+x.t+'<span class="tag">'+tag+'</span></h3><p>'+x.why+'</p>'+(x.st==='on'?'<button data-i="'+i+'">Calcular esta operación</button>':'')+'</div>';
+    });
+    if(!any)h='<p class="note" style="margin:0 0 6px"><b>Hoy no se cumple ninguna regla. No operes.</b></p>'+h;
+    box.innerHTML=h;
+    activeSig=S;
+  }
+
+  function kpi(label,value,small,cls){return '<div class="kpi'+(cls?' '+cls:'')+'"><span>'+label+'</span><b>'+value+'</b>'+(small?'<small>'+small+'</small>':'')+'</div>'}
+
+  function render(){
+    var price=parseFloat($('price').value),cap=parseFloat($('capital').value),risk=parseFloat($('risk').value),
+        stopP=parseFloat($('stop').value),fee=parseFloat($('fee').value)||0,fri=$('friday').checked,frac=$('frac').checked,
+        range=parseFloat($('range').value)||10,step=parseFloat($('step').value)||1;
+    var msg=$('msg'),res=$('res'),body=document.querySelector('#tbl tbody');
+    msg.textContent='';
+    if(!(price>0)||!(cap>0)||!(risk>0)||!(stopP>0)){res.innerHTML='';body.innerHTML='';msg.textContent='Rellena precio, capital, riesgo y stop con números mayores que 0.';return}
+    var dir=$('dir').value,isShort=dir==='short';
+    var f=fri?0.5:1;
+    var s=size(price,cap,risk,stopP,f,dir,frac);
+    if(!s){res.innerHTML='';msg.textContent='Con ese stop la pérdida por acción sale 0: sube el stop o el precio.';return}
+    var pct=s.amount/cap*100;
+    var feeTot=fee*2;
+    var h='';
+    h+=kpi(isShort?'Stop-loss (por encima)':'Stop-loss (por debajo)',fmt(s.stop,2)+' USD','Pérdida por acción: '+fmt(s.loss,2)+' USD','main');
+    h+=kpi(isShort?'Unidades a vender':'Unidades a comprar',fmtU(s.shares),frac?'Con fracciones de hasta 4 decimales':'Enteras. Con fracciones: '+fmt(s.raw,4),'main');
+    h+=kpi('Importe de la posición',fmt(s.amount,2)+' USD',fmt(pct,1)+' % del capital');
+    h+=kpi('Riesgo previsto',fmt(s.riskUsd,2)+' USD',fmt(risk*f,2)+' % del capital'+(fri?' (mitad)':''));
+    h+=kpi('Pérdida real si salta el stop',fmt(s.maxLoss+feeTot,2)+' USD','Incluye '+fmt(feeTot,2)+' USD de comisiones (ida y vuelta)');
+    h+=kpi('Ganancia que cubre comisiones',s.shares>0&&feeTot>0?fmt(feeTot/s.shares,2)+' USD por acción':'0,00 USD por acción',s.shares>0?fmt(feeTot/(s.amount||1)*100,2)+' % de la posición':'');
+    res.innerHTML=h;
+    $('warn').textContent=isShort?'Venta en corto: si el precio sube, la pérdida no tiene tope y un hueco de apertura puede saltarse el stop. Cuesta préstamo de acciones y no todos los brókeres lo permiten. Úsalo solo en simulación.':'';
+    if(s.shares<1&&!frac){msg.textContent='Con este capital y riesgo no llegas a 1 unidad entera: sube el capital o el riesgo, o activa las fracciones.'}
+    if(s.shares<=0&&frac){msg.textContent='Con este capital y riesgo la cantidad sale menor que 0,0001 unidades.'}
+
+    var rows='';
+    var top=Math.round(range/step);
+    for(var k=top;k>=-top;k--){
+      var p=k*step;
+      var e=r2(price*(1+p/100));
+      var n=size(e,cap,risk,stopP,1,dir,frac),v=size(e,cap,risk,stopP,0.5,dir,frac);
+      if(!n||!v)continue;
+      var lab=k===0?'Precio escrito':((p>0?'+':'')+fmt(p,step%1?1:0).replace('-','−')+' %');
+      var cls=k===0?' class="cur"':'';
+      var col=p>0?'up':(p<0?'down':'');
+      rows+='<tr'+cls+' data-p="'+e+'"><td class="'+col+'">'+lab+'</td><td>'+fmt(e,2)+'</td><td>'+fmt(n.stop,2)+'</td><td>'+fmt(n.loss,2)+'</td><td>'+fmtU(n.shares)+'</td><td>'+fmt(n.amount,2)+'</td><td>'+fmt(n.maxLoss,2)+'</td><td>'+fmtU(v.shares)+'</td></tr>';
+    }
+    body.innerHTML=rows;
+    save();
+    signals();
+  }
+
+  ['dir','price','stop','friday','frac'].concat(ids).forEach(function(i){$(i).addEventListener('input',render);$(i).addEventListener('change',render)});
+  $('asset').addEventListener('change',function(){applyAsset(true);$('friday').checked=false;$('dir').value='long';render()});
+  $('sigs').addEventListener('click',function(ev){
+    var b=ev.target.closest('button');if(!b||!activeSig)return;
+    var x=activeSig[+b.getAttribute('data-i')];
+    $('dir').value=x.dir;$('friday').checked=!!x.half;render();
+    document.getElementById('h-res').scrollIntoView({behavior:'smooth'});
+  });
+  document.querySelector('#tbl tbody').addEventListener('click',function(ev){
+    var tr=ev.target.closest('tr');if(!tr)return;
+    $('price').value=tr.getAttribute('data-p');render();
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+  function fmtWhen(iso){try{return new Date(iso).toLocaleString('es-ES',{timeZone:'Europe/Madrid',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+' (hora peninsular)'}catch(e){return iso}}
+  function loadPrices(keep){
+    return fetch('prices.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){
+      Object.keys(j.assets||{}).forEach(function(k){
+        if(DATA[k]&&j.assets[k].closes&&j.assets[k].closes.length>=5){DATA[k].closes=j.assets[k].closes;DATA[k].src='Yahoo Finance, actualizado '+fmtWhen(j.updated)}
+      });
+      applyAsset(!keep);render();
+    }).catch(function(){});
+  }
+  $('reload').addEventListener('click',function(){loadPrices(false)});
+  load();if(!DATA[$('asset').value])$('asset').value='tsla';applyAsset(true);render();loadPrices(false);
+})();
+</script>
+</body>
+</html>
