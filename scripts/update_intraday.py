@@ -71,3 +71,4 @@ def main():
     print("OK", {k: len(v) for k, v in out["series"].items()}, "fallos:", failed)
 
 if __name__ == "__main__":
+    main()
