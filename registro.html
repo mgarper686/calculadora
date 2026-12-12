@@ -127,6 +127,15 @@ details>summary{cursor:pointer;color:var(--accent);margin:6px 0}
   <p class="note" id="empty">Todavía no hay días. Pulsa «Añadir día».</p>
 </section>
 
+<section class="card" aria-labelledby="h-vela">
+  <p class="note"><a href="fin-de-semana.html">Ver la página de fin de semana →</a></p>
+  <h2 id="h-vela">Velas del día (15:30 → 16:30)</h2>
+  <p class="note">Con «En vivo (hoy)» las velas se dibujan solas con precio real de Coinbase y se actualizan cada 15 segundos; la última, en curso, va con borde discontinuo. Cuatro velas de 15 minutos (15:30→15:45, 15:45→16:00, 16:00→16:15 y 16:15→16:30) con tus precios. Cada una abre al precio de su hora y cierra al de la siguiente. Las dos líneas largas marcan el precio más alto y el más bajo del tramo. Toca una vela para ver el detalle. La zona sombreada es lo que has visto hasta las 16:15, que es donde decides.</p>
+  <div class="bar"><button id="vPrev" type="button">◀ Día más antiguo</button><label>Día<select id="vDay"></select></label><button id="vNext" type="button">Día más reciente ▶</button></div>
+  <div id="vInfo" class="note" role="status"></div>
+  <div id="vWrap" style="position:relative;width:100%"><svg id="vSvg" viewBox="0 0 800 460" style="width:100%;height:auto;display:block;touch-action:manipulation" role="img" aria-label="Vela de Bitcoin de 15:30 a 16:30"></svg><div id="vTip" style="position:absolute;pointer-events:none;display:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap"></div></div>
+</section>
+
 <section class="card" aria-labelledby="h-st">
   <h2 id="h-st">3. Estadística a largo plazo</h2>
   <p class="mute">Mira qué pasó con Bitcoin según cómo venían las sesiones y, si quieres, las acciones, y cuándo ha salido mejor entrar en largo (comprar), en corto (vender) o no operar.</p>
@@ -288,6 +297,7 @@ function renderTable(){
   var keys=Object.keys(rows).sort().reverse();
   $('#tbl tbody').innerHTML=keys.map(function(k){return rowHtml(rows[k])}).join('');
   Array.prototype.forEach.call(document.querySelectorAll('#tbl tbody tr'),derive);
+  if(typeof renderCandle==='function')renderCandle();
   $('#empty').hidden=keys.length>0;
   dirty=false;
 }
@@ -632,6 +642,97 @@ syncTz();renderTable();
 setStatus('Guardado en este aparato.');
 initDb();
 loadIntraday();
+
+/* ---------- vela del dia ---------- */
+function vt(){return [['b330','15:30'],['b345','15:45'],['b400','16:00'],['b415','16:15'],['b430','16:30']]}
+function vDays(){return Object.keys(rows).sort().filter(function(k){var c=0;vt().forEach(function(t){if(num(rows[k][t[0]])>0)c++});return c>=2})}
+var vTimer=null;
+function VLv(){return '__live'}
+function renderCandle(){
+  var sel=document.getElementById('vDay');if(!sel)return;
+  var days=vDays(),prev=sel.value||VLv();
+  sel.innerHTML='<option value="__live">En vivo (hoy)</option>'+days.slice().reverse().map(function(d){return '<option value="'+d+'">'+esc(dlabel(d))+'</option>'}).join('');
+  sel.value=(prev===VLv()||days.indexOf(prev)>=0)?prev:VLv();
+  vShow(sel.value);
+}
+function vShow(v){
+  if(vTimer){clearInterval(vTimer);vTimer=null}
+  if(v===VLv()){liveCandles();vTimer=setInterval(liveCandles,15000)}else drawCandle(v);
+}
+function madDate(ms){var p={};new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(ms)).forEach(function(x){p[x.type]=x.value});return p.year+'-'+p.month+'-'+p.day}
+function shiftDay(d,n){var q=d.split('-'),x=new Date(Date.UTC(+q[0],+q[1]-1,+q[2]+n));return x.getUTCFullYear()+'-'+('0'+(x.getUTCMonth()+1)).slice(-2)+'-'+('0'+x.getUTCDate()).slice(-2)}
+async function fetchOHLC(){
+  var out=null;
+  try{var r=await fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=900');if(!r.ok)throw 0;var j=await r.json();
+    out=j.map(function(x){return {t:x[0],l:x[1],h:x[2],o:x[3],c:x[4]}});out.src='Coinbase'}catch(e){}
+  if(!out){try{var r2=await fetch('https://api.kraken.com/0/public/OHLC?pair=XBTUSD&interval=15');var j2=await r2.json();var k=Object.keys(j2.result).filter(function(z){return z!=='last'})[0];
+    out=j2.result[k].map(function(x){return {t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4]}});out.src='Kraken'}catch(e){}}
+  return out;
+}
+async function liveCandles(){
+  var info=document.getElementById('vInfo');
+  var data=await fetchOHLC();
+  if(document.getElementById('vDay').value!==VLv())return;
+  if(!data){document.getElementById('vSvg').innerHTML='<text x="400" y="230" text-anchor="middle" fill="currentColor" font-size="18">No se pueden pedir los precios en vivo desde aquí.</text>';info.textContent='Abre la página desde GitHub (con internet) para ver las velas en vivo.';return}
+  var map={};data.forEach(function(x){map[x.t]=x});
+  var nowS=Math.floor(Date.now()/1000),day=madDate(Date.now()),st=zoned(day,'15:30','Europe/Madrid');
+  if(nowS<st){day=shiftDay(day,-1);st=zoned(day,'15:30','Europe/Madrid')}
+  var cands=[];for(var k=0;k<4;k++){var c=map[st+900*k];cands.push(c?{o:c.o,h:c.h,l:c.l,c:c.c,live:nowS<st+900*(k+1)}:null)}
+  var last=data.reduce(function(m,x){return x.t>m.t?x:m},data[0]);
+  var txt='<b>'+esc(dlabel(day))+'</b> · '+(nowS<st+3600?(nowS<st?'':'ventana en curso'):'ventana terminada')+'. Precio ahora: <b>'+fmt(last.c,2)+'</b> ('+data.src+', actualizado '+new Date().toLocaleTimeString('es-ES')+'). ';
+  var o0=cands[0]&&cands[0].o;
+  if(o0>0){var cur=cands.filter(Boolean).pop();txt+='Desde las 15:30: <b>'+sgn((cur.c/o0-1)*100,2)+' %</b>. '}
+  if(cands[3]&&o0>0){var m=(cands[3].o/o0-1)*100;txt+='A las 16:15 llevaba <b>'+sgn(m,2)+' %</b> → tu regla dice <b>'+(m>0?'comprar':m<0?'vender':'no operar')+'</b>.'}
+  else if(o0>0)txt+='Aún no son las 16:15: la regla se decide ahí.';
+  drawCandles(cands,txt,true);
+}
+function drawCandle(d){
+  var r=rows[d],cands=[];
+  for(var i=0;i<4;i++){var o=num(r[vt()[i][0]]),c=num(r[vt()[i+1][0]]);cands.push(o>0&&c>0?{o:o,c:c,h:Math.max(o,c),l:Math.min(o,c),nowick:true}:null)}
+  var a=num(r.b330),b=num(r.b415),e=num(r.b430),info='<b>'+esc(dlabel(d))+'.</b> ';
+  if(a>0&&b>0){var m=(b/a-1)*100;info+='De 15:30 a 16:15: <b>'+sgn(m,2)+' %</b> → tu regla diría <b>'+(m>0?'comprar':m<0?'vender':'no operar')+'</b>. '}
+  if(a>0&&e>0)info+='De 15:30 a 16:30: <b>'+sgn((e/a-1)*100,2)+' %</b>. ';
+  drawCandles(cands,info,false);
+}
+function drawCandles(cands,infoHtml,live){
+  var svg=document.getElementById('vSvg'),W=800,H=460,L=70,R=70,T=30,B=60,pw=W-L-R,ph=H-T-B;
+  var pres=cands.filter(Boolean);
+  if(!pres.length){svg.innerHTML='<text x="400" y="230" text-anchor="middle" fill="currentColor" font-size="18">Todavía no hay velas en esta ventana (empieza a las 15:30).</text>';document.getElementById('vInfo').innerHTML=infoHtml;return}
+  var mx=Math.max.apply(null,pres.map(function(x){return x.h})),mn=Math.min.apply(null,pres.map(function(x){return x.l})),pad=(mx-mn)*0.25||mx*0.002,hi=mx+pad,lo=mn-pad;
+  function X(i){return L+pw*i/4}function Y(v){return T+ph*(1-(v-lo)/(hi-lo))}
+  var h='',cw=pw/4*0.5,tt=vt();
+  h+='<rect x="'+L+'" y="'+T+'" width="'+(pw*3/4)+'" height="'+ph+'" fill="#1f5fd6" opacity="0.07"/>';
+  h+='<text x="'+(L+8)+'" y="'+(T+18)+'" fill="currentColor" opacity="0.7" font-size="14">Lo que ves hasta las 16:15</text>';
+  for(var g=0;g<=4;g++){var v=lo+(hi-lo)*g/4,y=Y(v);h+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+y+'" y2="'+y+'" stroke="currentColor" opacity="0.12"/><text x="'+(L-8)+'" y="'+(y+4)+'" text-anchor="end" font-size="13" fill="currentColor" opacity="0.75">'+fmt(v,0)+'</text>'}
+  tt.forEach(function(t,i){h+='<line x1="'+X(i)+'" x2="'+X(i)+'" y1="'+T+'" y2="'+(T+ph)+'" stroke="currentColor" opacity="'+(i===3?0.5:0.12)+'" '+(i===3?'stroke-dasharray="6 4"':'')+'/><text x="'+X(i)+'" y="'+(H-B+26)+'" text-anchor="middle" font-size="17" font-weight="'+(i===3?700:500)+'" fill="currentColor">'+t[1]+'</text>'});
+  h+='<line x1="'+L+'" x2="'+(W-8)+'" y1="'+Y(mx)+'" y2="'+Y(mx)+'" stroke="#1f9d55" stroke-width="2.5" stroke-dasharray="10 5"/><text x="'+(W-8)+'" y="'+(Y(mx)-7)+'" text-anchor="end" font-size="14" font-weight="700" fill="#1f9d55">Máximo '+fmt(mx,0)+'</text>';
+  h+='<line x1="'+L+'" x2="'+(W-8)+'" y1="'+Y(mn)+'" y2="'+Y(mn)+'" stroke="#d14343" stroke-width="2.5" stroke-dasharray="10 5"/><text x="'+(W-8)+'" y="'+(Y(mn)+19)+'" text-anchor="end" font-size="14" font-weight="700" fill="#d14343">Mínimo '+fmt(mn,0)+'</text>';
+  cands.forEach(function(c,i){if(!c)return;
+    var up=c.c>=c.o,col=up?'#1f9d55':'#d14343',cx=(X(i)+X(i+1))/2,top=Y(Math.max(c.o,c.c)),bh=Math.max(4,Math.abs(Y(c.o)-Y(c.c)));
+    if(!c.nowick)h+='<line x1="'+cx+'" x2="'+cx+'" y1="'+Y(c.h)+'" y2="'+Y(c.l)+'" stroke="'+col+'" stroke-width="3"/>';
+    h+='<g class="vc" data-i="'+i+'" tabindex="0" style="cursor:pointer"><rect x="'+(cx-cw/2)+'" y="'+top+'" width="'+cw+'" height="'+bh+'" rx="5" fill="'+col+'" opacity="'+(c.live?0.45:0.85)+'" stroke="'+col+'" stroke-width="2.5" '+(c.live?'stroke-dasharray="7 4"':'')+'/></g>';
+    h+='<text x="'+cx+'" y="'+(Y(c.h)-8)+'" text-anchor="middle" font-size="14" font-weight="700" fill="'+col+'">'+sgn((c.c/c.o-1)*100,2)+' %'+(c.live?' · en curso':'')+'</text>';
+  });
+  svg.innerHTML=h;
+  document.getElementById('vInfo').innerHTML=infoHtml;
+  var tip=document.getElementById('vTip');
+  function show(el){var i=+el.getAttribute('data-i'),q=cands[i];if(!q)return;
+    tip.innerHTML='<b>'+tt[i][1]+' → '+tt[i+1][1]+(q.live?' (en curso)':'')+'</b><br>Abre '+fmt(q.o,2)+' · '+(q.live?'ahora ':'cierra ')+fmt(q.c,2)+(q.nowick?'':'<br>Máx '+fmt(q.h,2)+' · Mín '+fmt(q.l,2))+'<br>'+sgn((q.c/q.o-1)*100,2)+' %';
+    var sr=svg.getBoundingClientRect(),k=sr.width/W,lx=(X(i)+X(i+1))/2*k,ly=Y(Math.max(q.o,q.c))*k;tip.style.display='block';
+    tip.style.left=Math.min(Math.max(lx-70,0),sr.width-tip.offsetWidth)+'px';tip.style.top=Math.max(ly-100,0)+'px'}
+  Array.prototype.forEach.call(svg.querySelectorAll('.vc'),function(el){
+    ['mouseenter','focus','touchstart','click'].forEach(function(ev){el.addEventListener(ev,function(){show(el)})});
+    ['mouseleave','blur'].forEach(function(ev){el.addEventListener(ev,function(){tip.style.display='none'})});
+  });
+}
+document.getElementById('vDay').addEventListener('change',function(){vShow(this.value)});
+function vStep(n){var s=document.getElementById('vDay'),i=s.selectedIndex+n;if(i>=0&&i<s.options.length){s.selectedIndex=i;vShow(s.value)}}
+document.getElementById('vPrev').addEventListener('click',function(){vStep(1)});
+document.getElementById('vNext').addEventListener('click',function(){vStep(-1)});
+document.getElementById('tbl').addEventListener('change',function(){var v=document.getElementById('vDay').value;if(v!==VLv())setTimeout(renderCandle,0)});
+document.getElementById('tbl').addEventListener('input',function(){var v=document.getElementById('vDay').value;if(v!==VLv())setTimeout(renderCandle,0)});
+document.getElementById('autoBtn').addEventListener('click',function(){setTimeout(renderCandle,50)});
+setTimeout(renderCandle,0);
 })();
 </script>
 </body>
