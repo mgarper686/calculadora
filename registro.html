@@ -132,6 +132,7 @@ details>summary{cursor:pointer;color:var(--accent);margin:6px 0}
   <p class="mute">Mira qué pasó con Bitcoin según cómo venían las sesiones y, si quieres, las acciones, y cuándo ha salido mejor entrar en largo (comprar), en corto (vender) o no operar.</p>
   <button id="statBtn" class="big" type="button">Crear la estadística</button>
   <div id="stats" hidden>
+    <div id="myrule"></div>
     <h3>¿Qué quieres medir?</h3>
     <label style="max-width:520px">Medida<select id="mode">
       <option value="ent" selected>Entrar a las 16:30 y salir a la hora de salida elegida</option>
@@ -144,6 +145,7 @@ details>summary{cursor:pointer;color:var(--accent);margin:6px 0}
       <label><input type="checkbox" data-f="mcd"> McDonald's</label>
       <label><input type="checkbox" data-f="mnst"> Monster</label>
       <label><input type="checkbox" data-f="btc"> Bitcoin 15:30→16:30</label>
+      <label><input type="checkbox" data-f="btc3"> Bitcoin 15:30→16:15</label>
       <label style="min-width:170px;flex-direction:column;align-items:stretch">Días mínimos por grupo<input id="minN" type="number" min="3" max="200" value="20"></label>
     </div>
     <div id="summary"></div>
@@ -324,7 +326,7 @@ $('#tz').addEventListener('change',function(){cfg.tz=$('#tz').value;lsSave();rem
 $('#exitSel').addEventListener('change',function(){cfg.exit=$('#exitSel').value;lsSave();refillAuto('Cambié la hora de salida: ')});
 
 /* ---------- estadística ---------- */
-var FL={asia:['Asia'],lon:['Londres'],mcd:["McDonald's"],mnst:['Monster'],btc:['Bitcoin 15:30→16:30']};
+var FL={asia:['Asia'],lon:['Londres'],mcd:["McDonald's"],mnst:['Monster'],btc:['Bitcoin 15:30→16:30'],btc3:['Bitcoin 15:30→16:15']};
 function mode(){return $('#mode').value}
 function EF(){return mode()==='win'?['b330','b430']:['b430','exitP']}
 function exitLabel(){var o=$('#exitSel');return (cfg.exit||'22:00')}
@@ -333,6 +335,7 @@ function factorVal(r,f){
   if(f==='lon')return r.lon||'';
   if(f==='mcd')return dirOf(r.mcdPrev,r.mcd430);
   if(f==='mnst')return dirOf(r.mnstPrev,r.mnst430);
+  if(f==='btc3')return dirOf(r.b330,r.b415);
   return dirOf(r.b330,r.b430);
 }
 function lab(f,v){return FL[f][0]+(v==='U'?' ▲':' ▼')}
@@ -376,10 +379,33 @@ window.__stats={groupRows:groupRows,stat:stat,verdict:verdict,setRows:function(r
 
 function activeFactors(){
   var win=mode()==='win';
-  var b=document.querySelector('#factors input[data-f=btc]');b.disabled=win;
-  return Array.prototype.map.call(document.querySelectorAll('#factors input[data-f]:checked'),function(i){return i.getAttribute('data-f')}).filter(function(f){return !(win&&f==='btc')});
+  ['btc','btc3'].forEach(function(q){document.querySelector('#factors input[data-f='+q+']').disabled=win});
+  return Array.prototype.map.call(document.querySelectorAll('#factors input[data-f]:checked'),function(i){return i.getAttribute('data-f')}).filter(function(f){return !(win&&(f==='btc'||f==='btc3'))});
 }
-function renderStats(){
+function renderRule(){
+  var box=$('#myrule');if(!box)return;
+  var ex=exitLabel();
+  function build(ent,lbl){
+    var U=[],D=[],flat=0,tot=0;
+    Object.keys(rows).forEach(function(k){var r=rows[k],a=num(r.b330),b=num(r.b415),e=num(r[ent]),x=num(r.exitP);
+      if(!(a>0&&b>0&&e>0&&x>0))return;tot++;
+      var ret=(x/e-1)*100;if(b>a)U.push(ret);else if(b<a)D.push(-ret);else flat++});
+    function line(t,a){if(!a.length)return '<tr><td style="text-align:left"><b>'+t+'</b></td><td colspan="4" class="mute">sin días</td></tr>';
+      var w=a.filter(function(y){return y>0}).length,sum=a.reduce(function(s,y){return s+y},0),m=sum/a.length;
+      return '<tr><td style="text-align:left"><b>'+t+'</b></td><td>'+a.length+'</td><td>'+fmt(w/a.length*100,0)+' %</td><td class="'+(m>0?'up':m<0?'down':'')+'">'+sgn(m,2)+' %</td><td class="'+(sum>0?'up':sum<0?'down':'')+'">'+sgn(sum,2)+' %</td></tr>'}
+    var all=U.concat(D),w=all.filter(function(y){return y>0}).length;
+    var z=all.length?zscore(all.length,w):0;
+    return {tot:tot,html:'<h4 style="margin:12px 0 4px">Entrando a las '+lbl+' y saliendo a las '+ex+'</h4><div class="scroll"><table><thead><tr><th style="text-align:left">Qué pasó de 15:30 a 16:15</th><th>Días</th><th>Aciertas</th><th>Media por operación</th><th>Suma</th></tr></thead><tbody>'
+      +line('Subió → compro',U)+line('Bajó → vendo',D)+line('Regla completa',all)+'</tbody></table></div>'
+      +(all.length?'<p class="note">Acertarías '+w+' de '+all.length+' días ('+fmt(w/all.length*100,0)+' %). ¿Casualidad? '+chance(z)+(all.length<20?'. Con menos de 20 días no es concluyente.':'.')+'</p>':'')}
+  }
+  var a=build('b415','16:15'),b=build('b430','16:30');
+  if(!a.tot&&!b.tot){box.innerHTML='<h3>Tu regla: si sube hasta las 16:15, compro; si baja, vendo</h3><p class="mute">Aún no hay días con precios de 15:30, 16:15, entrada y salida. Rellena y pulsa de nuevo.</p>';return}
+  var up=0,dn=0,fl=0;Object.keys(rows).forEach(function(k){var r=rows[k],x=num(r.b330),y=num(r.b415);if(x>0&&y>0){if(y>x)up++;else if(y<x)dn++;else fl++}});
+  box.innerHTML='<h3>Tu regla: si sube hasta las 16:15, compro; si baja, vendo</h3><p>De 15:30 a 16:15 Bitcoin subió <b>'+up+'</b> días y bajó <b>'+dn+'</b>'+(fl?' (iguales: '+fl+')':'')+'. Después, ¿qué habría pasado siguiendo tu regla?</p>'+a.html+b.html+'<p class="note">Sin stop y sin costes. Entrar a las 16:15 es lo más fiel a tu idea; las 16:30 es cuando ya has visto la vela completa.</p>';
+}
+function renderStats(){renderRule();renderStats2()}
+function renderStats2(){
   var m=mode(),ef=EF(),factors=activeFactors();var minN=Math.max(3,parseInt($('#minN').value,10)||20);
   var g=groupRows(factors,m);var keys=Object.keys(g);
   var all=Object.keys(rows).map(function(k){return rows[k]});
