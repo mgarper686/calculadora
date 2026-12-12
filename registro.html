@@ -132,8 +132,11 @@ details>summary{cursor:pointer;color:var(--accent);margin:6px 0}
   <h2 id="h-vela">Velas del día (15:30 → 16:30)</h2>
   <p class="note">Los días marcados con ● vienen del historial guardado en GitHub (lunes a viernes) y llevan mechas reales. Con «En vivo (hoy)» las velas se dibujan solas con precio real de Coinbase y se actualizan cada 15 segundos; la última, en curso, va con borde discontinuo. Cuatro velas de 15 minutos (15:30→15:45, 15:45→16:00, 16:00→16:15 y 16:15→16:30) con tus precios. Cada una abre al precio de su hora y cierra al de la siguiente. Las dos líneas largas marcan el precio más alto y el más bajo del tramo. Toca una vela para ver el detalle. La zona sombreada es lo que has visto hasta las 16:15, que es donde decides.</p>
   <div class="bar"><button id="vPrev" type="button">◀ Día más antiguo</button><label>Día<select id="vDay"></select></label><button id="vNext" type="button">Día más reciente ▶</button></div>
+  <div class="bar" style="margin-top:8px"><button id="vAfterBtn" type="button" class="big">¿Qué pasó después?</button><button id="vStatBtn" type="button" class="big">Calcular la estadística de velas y volumen</button></div>
+  <div id="vAfter" class="note" role="status"></div>
   <div id="vInfo" class="note" role="status"></div>
   <div id="vWrap" style="position:relative;width:100%"><svg id="vSvg" viewBox="0 0 800 540" style="width:100%;height:auto;display:block;touch-action:manipulation" role="img" aria-label="Vela de Bitcoin de 15:30 a 16:30"></svg><div id="vTip" style="position:absolute;pointer-events:none;display:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap"></div></div>
+<div id="vStats" style="margin-top:10px"></div>
 </section>
 
 <section class="card" aria-labelledby="h-st">
@@ -191,7 +194,7 @@ details>summary{cursor:pointer;color:var(--accent);margin:6px 0}
 'use strict';
 var $=function(s,r){return (r||document).querySelector(s)};
 var LSK='registro-btc-v2';
-var HISTC=null,histDays=[];
+var HISTC=null,histDays=[],VCUR=null,LIVED=null,showAfter=false;
 var rows={},cfg={tz:'Hora peninsular (España)',exit:'22:00'};
 var NUMF=['b330','b345','b400','b415','b430','mcdPrev','mcd430','mnstPrev','mnst430'];
 var ALLF=['asia','lon'].concat(NUMF).concat(['dec','exitP','vol','auto']);
@@ -691,7 +694,7 @@ async function liveCandles(){
   var data=await fetchOHLC();
   if(document.getElementById('vDay').value!==VLv())return;
   if(!data){document.getElementById('vSvg').innerHTML='<text x="400" y="230" text-anchor="middle" fill="currentColor" font-size="18">No se pueden pedir los precios en vivo desde aquí.</text>';info.textContent='Abre la página desde GitHub (con internet) para ver las velas en vivo.';return}
-  var map={};data.forEach(function(x){map[x.t]=x});
+  var map={};data.forEach(function(x){map[x.t]=x});LIVED=map;
   var nowS=Math.floor(Date.now()/1000),day=madDate(Date.now()),st=zoned(day,'15:30','Europe/Madrid');
   if(nowS<st){day=shiftDay(day,-1);st=zoned(day,'15:30','Europe/Madrid')}
   var cands=[];for(var k=0;k<4;k++){var c=map[st+900*k];cands.push(c?{o:c.o,h:c.h,l:c.l,c:c.c,v:c.v,live:nowS<st+900*(k+1)}:null)}
@@ -702,6 +705,7 @@ async function liveCandles(){
   var vsum=cands.reduce(function(a,c){return a+(c&&c.v>0?c.v:0)},0);if(vsum>0)txt+='Volumen desde las 15:30: <b>'+fmt(vsum,1)+' BTC</b>. ';
   if(cands[3]&&o0>0){var m=(cands[3].o/o0-1)*100;txt+='A las 16:15 llevaba <b>'+sgn(m,2)+' %</b> → tu regla dice <b>'+(m>0?'comprar':m<0?'vender':'no operar')+'</b>.'}
   else if(o0>0)txt+='Aún no son las 16:15: la regla se decide ahí.';
+  VCUR={type:'live',day:day,st:st,cands:cands};
   drawCandles(cands,txt,true);
 }
 function histVolMedian(){
@@ -718,6 +722,7 @@ function drawHistDay(d){
   if(side&&xe){var r15=side*(xe.o/o3-1)*100,r30=side*(xe.o/cands[3].c-1)*100;
     info+='Siguiendo la regla y saliendo a las '+ex+': <b>'+sgn(r15,2)+' %</b> entrando a las 16:15 y <b>'+sgn(r30,2)+' %</b> entrando a las 16:30 (sin stop).'}
   else if(side)info+='Aún no hay precio de salida de las '+ex+'.';
+  VCUR={type:'hist',day:d,st:st,cands:cands};
   drawCandles(cands,info,false);
 }
 function drawCandle(d){
@@ -727,12 +732,13 @@ function drawCandle(d){
   var a=num(r.b330),b=num(r.b415),e=num(r.b430),info='<b>'+esc(dlabel(d))+'.</b> ';
   if(a>0&&b>0){var m=(b/a-1)*100;info+='De 15:30 a 16:15: <b>'+sgn(m,2)+' %</b> → tu regla diría <b>'+(m>0?'comprar':m<0?'vender':'no operar')+'</b>. '}
   if(a>0&&e>0)info+='De 15:30 a 16:30: <b>'+sgn((e/a-1)*100,2)+' %</b>. ';
+  VCUR={type:'tbl',day:d,cands:cands,row:r};
   drawCandles(cands,info,false);
 }
 function drawCandles(cands,infoHtml,live){
   var svg=document.getElementById('vSvg'),W=800,H=460,L=70,R=70,T=30,B=60,pw=W-L-R,ph=H-T-B;
   var pres=cands.filter(Boolean);
-  if(!pres.length){svg.innerHTML='<text x="400" y="230" text-anchor="middle" fill="currentColor" font-size="18">Todavía no hay velas en esta ventana (empieza a las 15:30).</text>';document.getElementById('vInfo').innerHTML=infoHtml;return}
+  if(!pres.length){svg.innerHTML='<text x="400" y="230" text-anchor="middle" fill="currentColor" font-size="18">Todavía no hay velas en esta ventana (empieza a las 15:30).</text>';document.getElementById('vInfo').innerHTML=infoHtml;renderAfter();return}
   var mx=Math.max.apply(null,pres.map(function(x){return x.h})),mn=Math.min.apply(null,pres.map(function(x){return x.l})),pad=(mx-mn)*0.25||mx*0.002,hi=mx+pad,lo=mn-pad;
   function X(i){return L+pw*i/4}function Y(v){return T+ph*(1-(v-lo)/(hi-lo))}
   var h='',cw=pw/4*0.5,tt=vt();
@@ -758,6 +764,7 @@ function drawCandles(cands,infoHtml,live){
   }
   svg.innerHTML=h;
   document.getElementById('vInfo').innerHTML=infoHtml;
+  renderAfter();
   var tip=document.getElementById('vTip');
   function show(el){var i=+el.getAttribute('data-i'),q=cands[i];if(!q)return;
     tip.innerHTML='<b>'+tt[i][1]+' → '+tt[i+1][1]+(q.live?' (en curso)':'')+'</b><br>Abre '+fmt(q.o,2)+' · '+(q.live?'ahora ':'cierra ')+fmt(q.c,2)+(q.nowick?'':'<br>Máx '+fmt(q.h,2)+' · Mín '+fmt(q.l,2))+(q.v>0?'<br>Volumen '+fmt(q.v,2)+' BTC':'')+'<br>'+sgn((q.c/q.o-1)*100,2)+' %';
@@ -775,6 +782,74 @@ document.getElementById('vNext').addEventListener('click',function(){vStep(-1)})
 document.getElementById('tbl').addEventListener('change',function(){var v=document.getElementById('vDay').value;if(v!==VLv())setTimeout(renderCandle,0)});
 document.getElementById('tbl').addEventListener('input',function(){var v=document.getElementById('vDay').value;if(v!==VLv())setTimeout(renderCandle,0)});
 document.getElementById('autoBtn').addEventListener('click',function(){setTimeout(renderCandle,50)});
+
+function exitInfo(d){var ex=cfg.exit||'22:00';return {ex:ex,sh:(+ex.split(':')[0]<12)?1:0}}
+function dirTxt(x){return x>0?'SUBIÓ':x<0?'BAJÓ':'quedó igual'}
+function renderAfter(){
+  var box=document.getElementById('vAfter'),btn=document.getElementById('vAfterBtn');if(!box)return;
+  btn.textContent=showAfter?'Ocultar «qué pasó después»':'¿Qué pasó después?';
+  if(!showAfter||!VCUR){box.innerHTML='';return}
+  var c=VCUR.cands,last=c[3],ei=exitInfo(),h='';
+  var lastDir=last?(last.c>=last.o?1:-1):0,lastTxt=last?(lastDir>0?'verde (subió)':'roja (bajó)'):'';
+  function verdict(ret){return ' La última vela de las 16:15 fue <b>'+lastTxt+'</b>: '+(lastDir*ret>0?'<b>se cumplió</b> (Bitcoin siguió en su misma dirección).':lastDir*ret<0?'<b>no se cumplió</b> (Bitcoin fue al contrario).':'sin cambio.')}
+  if(VCUR.type==='tbl'){
+    var r=VCUR.row,a=num(r.b430),x=num(r.exitP);
+    if(a>0&&x>0){var ret=(x/a-1)*100;h='<b>Después de las 16:30 hasta '+ei.ex+':</b> Bitcoin <b class="'+(ret>0?'up':'down')+'">'+dirTxt(ret)+' '+sgn(ret,2)+' %</b> (de '+fmt(a,2)+' a '+fmt(x,2)+').'+(last?verdict(ret):'')}
+    else h='Faltan el precio de las 16:30 o el de salida en la tabla de este día.';
+  }else{
+    var st=VCUR.st,m=(VCUR.type==='hist')?HISTC:LIVED;
+    var e=m&&m[st+3600],xt=zoned(VCUR.day,ei.ex,'Europe/Madrid',ei.sh),xc=m&&m[xt];
+    if(!e){h='Todavía no hay datos de después de las 16:30 (la ventana termina a las 16:30).'}
+    else{
+      var hi=-1e18,lo=1e18,k=0,lastC=null;
+      for(var t=st+3600;t<xt;t+=900){var q=m[t];if(!q)continue;if(q.h>hi)hi=q.h;if(q.l<lo)lo=q.l;lastC=q;k++}
+      var endP=xc?xc.o:(lastC?lastC.c:e.o),done=!!xc,ret2=(endP/e.o-1)*100;
+      h='<b>Después de las 16:30'+(done?' hasta las '+ei.ex:' (hasta ahora, aún no son las '+ei.ex+')')+':</b> Bitcoin <b class="'+(ret2>0?'up':'down')+'">'+dirTxt(ret2)+' '+sgn(ret2,2)+' %</b> (de '+fmt(e.o,2)+' a '+fmt(endP,2)+'). En ese tramo llegó a '+sgn((hi/e.o-1)*100,2)+' % arriba y '+sgn((lo/e.o-1)*100,2)+' % abajo.'+(last?verdict(ret2):'');
+      if(VCUR.cands[0]&&VCUR.cands[3]){var rg=(VCUR.cands[3].o/VCUR.cands[0].o-1)*100;if(rg){var rs=rg>0?1:-1;h+=' Tu regla (de 15:30 a 16:15 '+(rg>0?'subió → comprar':'bajó → vender')+'): <b>'+sgn(rs*ret2,2)+' %</b> entrando a las 16:30.'}}
+    }
+  }
+  box.innerHTML='<p style="margin:8px 0">'+h+'</p>';
+}
+function velaStats(){
+  var box=document.getElementById('vStats');
+  if(!HISTC||!histDays.length){box.innerHTML='<p class="warn">Esta estadística necesita el historial guardado (historial-btc.json). Lanza en GitHub la tarea «Guardar historial de Bitcoin» y vuelve a abrir la página.</p>';return}
+  var ei=exitInfo(),med=histVolMedian(),recs=[];
+  histDays.forEach(function(d){
+    var st=zoned(d,'15:30','Europe/Madrid'),cs=[0,1,2,3].map(function(k){return HISTC[st+900*k]}),e=HISTC[st+3600],xc=HISTC[zoned(d,ei.ex,'Europe/Madrid',ei.sh)];
+    if(!e||!xc)return;
+    var v=cs.map(function(c){return c.v>0?c.v:0}),tot=v[0]+v[1]+v[2]+v[3];if(!(tot>0))return;
+    var dirs=cs.map(function(c){return c.c>=c.o?1:-1}),ret=(xc.o/e.o-1)*100;
+    recs.push({d:d,dirs:dirs,ret:ret,hiVol:tot>med,lastBig:v[3]>(v[0]+v[1]+v[2])/3});
+  });
+  if(!recs.length){box.innerHTML='<p class="warn">Aún no hay días completos con velas, volumen y precio de salida.</p>';return}
+  function summ(list){var n=list.length,f=list.filter(function(r){return r.dirs[3]*r.ret>0}).length,c=list.filter(function(r){return r.dirs[3]*r.ret<0}).length,m=list.reduce(function(a,r){return a+r.dirs[3]*r.ret},0)/n,up=list.filter(function(r){return r.ret>0}).length;return {n:n,f:f,c:c,m:m,up:up,z:zscore(n,f)}}
+  function vd(x){var minN=Math.max(3,parseInt((document.getElementById('minN')||{}).value,10)||20),r=x.f/x.n;
+    var lean=(r>=0.5&&x.m>0)?'sigue':(r<0.5&&x.m<0)?'contrario':'nada';
+    if(x.n<minN)return '<span class="v P">Pocos datos'+(lean!=='nada'?' · tendencia '+(lean==='sigue'?'sigue':'al contrario'):'')+'</span>';
+    if(r>=0.58&&x.m>0)return '<span class="v L">Sigue a la última vela</span>';
+    if(r<=0.42&&x.m<0)return '<span class="v S">Va al contrario</span>';
+    return '<span class="v N">Sin ventaja</span>'}
+  function row(lbl,list){if(!list.length)return '<tr><td style="text-align:left">'+lbl+'</td><td colspan="7" class="mute">sin días</td></tr>';var x=summ(list);
+    return '<tr><td style="text-align:left">'+lbl+'</td><td>'+x.n+'</td><td>'+x.f+' ('+fmt(x.f/x.n*100,0)+' %)</td><td>'+x.c+' ('+fmt(x.c/x.n*100,0)+' %)</td><td>'+fmt(x.up/x.n*100,0)+' %</td><td class="'+(x.m>0?'up':x.m<0?'down':'')+'">'+sgn(x.m,2)+' %</td><td>'+chance(x.z)+'</td><td>'+vd(x)+'</td></tr>'}
+  var head='<thead><tr><th style="text-align:left">Grupo</th><th>Días</th><th>Se cumplió</th><th>No se cumplió</th><th>Bitcoin subió después</th><th>Media si sigues a la última vela</th><th>¿Casualidad?</th><th>Veredicto</th></tr></thead>';
+  function tbl(rowsH){return '<div class="scroll"><table>'+head+'<tbody>'+rowsH+'</tbody></table></div>'}
+  function by(fn){return recs.filter(fn)}
+  var up=function(r){return r.dirs[3]>0},dn=function(r){return r.dirs[3]<0};
+  var h='<h3>Estadística de velas y volumen</h3><p>Con <b>'+recs.length+'</b> días del historial (lunes a viernes). «Se cumplió» = después de las 16:30 y hasta las '+ei.ex+', Bitcoin siguió en la misma dirección que la <b>última vela</b> (la de 16:15 a 16:30): verde y luego sube, o roja y luego baja. «No se cumplió» = fue al contrario. Media = % medio si hubieras entrado a las 16:30 en la dirección de esa vela, sin stop.</p>';
+  h+='<h4>Última vela × volumen de toda la hora (mediana '+fmt(med,1)+' BTC)</h4>'+tbl(
+    row('Última verde · volumen alto',by(function(r){return up(r)&&r.hiVol}))+row('Última verde · volumen bajo',by(function(r){return up(r)&&!r.hiVol}))+
+    row('Última roja · volumen alto',by(function(r){return dn(r)&&r.hiVol}))+row('Última roja · volumen bajo',by(function(r){return dn(r)&&!r.hiVol}))+row('Todos los días',recs));
+  h+='<h4>Última vela × volumen de esa última vela (más o menos que la media de las 3 anteriores)</h4>'+tbl(
+    row('Última verde · con más volumen',by(function(r){return up(r)&&r.lastBig}))+row('Última verde · con menos volumen',by(function(r){return up(r)&&!r.lastBig}))+
+    row('Última roja · con más volumen',by(function(r){return dn(r)&&r.lastBig}))+row('Última roja · con menos volumen',by(function(r){return dn(r)&&!r.lastBig})));
+  var pats={};recs.forEach(function(r){var k=r.dirs.map(function(x){return x>0?'▲':'▼'}).join('');(pats[k]=pats[k]||[]).push(r)});
+  var keys=Object.keys(pats).sort(function(a,b){return pats[b].length-pats[a].length});
+  h+='<h4>Según el dibujo de las 4 velas (▲ verde, ▼ roja)</h4>'+tbl(keys.map(function(k){return row(k,pats[k])}).join(''));
+  h+='<p class="note">Cuenta las veces que se cumplió o no. Con pocos días, un 60 % o un 40 % puede ser pura suerte: mira la columna «¿Casualidad?» y no te fíes hasta tener bastantes días por grupo. Además, al mirar tantas filas, alguna saldrá llamativa solo por azar: una señal en la que puedas confiar tiene que repetirse en grupos distintos y seguir saliendo cuando pasen más semanas. Volumen de Coinbase en BTC; alto/bajo se mide con la mediana de tus días. Es práctica, no asesoramiento financiero.</p>';
+  box.innerHTML=h;
+}
+document.getElementById('vAfterBtn').addEventListener('click',function(){showAfter=!showAfter;renderAfter()});
+document.getElementById('vStatBtn').addEventListener('click',function(){velaStats();document.getElementById('vStats').scrollIntoView({behavior:'smooth',block:'start'})});
 setTimeout(renderCandle,0);loadHistC();
 })();
 </script>
