@@ -1,0 +1,30 @@
+{
+ "name": "Bitcoin en fin de semana",
+ "short_name": "BTC finde",
+ "start_url": "fin-de-semana.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#f7931a",
+ "theme_color": "#f7931a",
+ "lang": "es",
+ "icons": [
+  {
+   "src": "finde-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "finde-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "finde-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
