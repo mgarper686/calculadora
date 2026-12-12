@@ -17,7 +17,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px
 .scroll{overflow-x:auto}
 .up{color:var(--good);font-weight:600}.down{color:var(--bad);font-weight:600}
 .bar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}label{display:flex;flex-direction:column;font-size:14px;color:var(--mute)}
-input{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:120px}
+input,select{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:120px}
 .sig{font-size:20px;font-weight:700;padding:10px 12px;border-radius:10px;margin:8px 0}
 .sig.buy{background:#1f9d5522;color:var(--good)}.sig.sell{background:#d1434322;color:var(--bad)}.sig.wait{background:var(--soft)}
 ol{padding-left:22px}li{margin:4px 0}
@@ -80,6 +80,8 @@ a{color:var(--accent)}
   </ol>
   <h3>Entrada del sábado a las 00:00</h3>
   <p class="note">Las últimas 24 velas de 1 hora antes de las 00:00 del sábado (hora de España). Las líneas son el máximo y el mínimo de esas 24 horas y las zonas de color el 15 % de abajo (compra) y de arriba (venta). A la derecha de la línea azul, en tono más suave, lo que pasó después.</p>
+  <div class="bar"><label>Sábado<select id="entSat"><option value="">Último sábado</option></select></label></div>
+  <p class="note" id="histState"></p>
   <div id="entSig" class="sig wait">Cargando…</div>
   <svg id="entChart" viewBox="0 0 800 380" style="width:100%;height:auto;display:block" role="img" aria-label="Velas de 1 hora antes de la entrada del sábado a las 00:00"></svg>
   <div id="entInfo" class="note"></div>
@@ -113,7 +115,9 @@ a{color:var(--accent)}
 var $=function(s){return document.querySelector(s)};
 function fmt(x,d){return new Intl.NumberFormat('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d}).format(x)}
 function sgn(x,d){return (x>0?'+':'')+fmt(x,d)}
-var LAST=null;
+var LAST=null,HIST=[],HISTOK=false;
+async function loadHist(){try{var r=await fetch('historial-btc.json',{cache:'no-cache'});if(!r.ok)throw 0;var j=await r.json();HIST=j.candles.map(function(x){return {t:x[0],o:x[1],h:x[2],l:x[3],c:x[4]}});HISTOK=true}catch(e){HISTOK=false}}
+function mergeAll(d){var m={};HIST.forEach(function(x){m[x.t]=x});d.forEach(function(x){m[x.t]=x});return Object.keys(m).map(Number).sort(function(a,b){return a-b}).map(function(k){return m[k]})}
 async function fetchOHLC(){
   try{var r=await fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=900');if(!r.ok)throw 0;var j=await r.json();
     var o=j.map(function(x){return {t:x[0],l:x[1],h:x[2],o:x[3],c:x[4]}});o.src='Coinbase';return o}catch(e){}
@@ -168,7 +172,16 @@ function lastSat0(){
 }
 function drawEntry(d){
   var el=$('#entChart'),sg=$('#entSig'),inf=$('#entInfo');if(!el)return;
-  var t0=lastSat0(),H=hourly(d.filter(function(x){return true})).filter(function(x){return x.n===4||x.t===Math.floor(Date.now()/3600000)*3600});
+  d=mergeAll(d);
+  var curHour=Math.floor(Date.now()/3600000)*3600;
+  var H=hourly(d).filter(function(x){return x.n===4||x.t===curHour});
+  var hset={};H.forEach(function(x){hset[x.t]=1});
+  var sats=H.filter(function(x){var p=madParts(x.t*1000);return p.weekday==='Sat'&&p.hour==='00'}).map(function(x){return x.t}).filter(function(t){var c=0;for(var k=1;k<=24;k++)if(hset[t-k*3600])c++;return c>=22}).sort(function(a,b){return b-a});
+  var sel=$('#entSat'),want=sel.value;
+  sel.innerHTML='<option value="">Último sábado</option>'+sats.map(function(t){var p=madParts(t*1000);return '<option value="'+t+'">'+p.day+'-'+p.month+'-'+p.year+'</option>'}).join('');
+  sel.value=(want&&sats.indexOf(+want)>=0)?want:'';
+  var t0=sel.value?+sel.value:(sats[0]||null);
+  $('#histState').textContent=HISTOK?('Historial guardado cargado: '+HIST.length+' velas de 15 minutos, '+sats.length+' sábado(s) disponibles.'):'Sin historial guardado: solo se ven las últimas ~75 horas. Cuando la tarea de GitHub «Guardar historial de Bitcoin» haya corrido, aquí aparecerán todos los sábados guardados.';
   var sl=parseFloat($('#sl').value)||0.6;
   var before=H.filter(function(x){return x.t>=t0-24*3600&&x.t<t0});
   if(!t0||before.length<20){sg.className='sig wait';sg.textContent='Aún no hay datos de la entrada del sábado (se guardan unas 75 horas)';el.innerHTML='';inf.textContent='Vuelve a mirar tras el próximo sábado a las 00:00, o desde el viernes para ver la zona provisional en el gráfico en vivo de arriba.';return}
@@ -200,7 +213,7 @@ function drawEntry(d){
   var txt='Rango de las 24 h anteriores: <b>'+fmt(lo,0)+'</b> – <b>'+fmt(hi,0)+'</b>. Último cierre antes de las 00:00: <b>'+fmt(lastC,2)+'</b>.';
   if(side){
     txt+=' Entrada <b>'+fmt(entry,2)+'</b>, stop <b>'+fmt(stopP,2)+'</b>, objetivo <b>'+fmt(tgtP,2)+'</b> ('+fmt(sl,1)+' %).';
-    var m15=d.filter(function(x){return x.t>=t0}).sort(function(a,b){return a.t-b.t}),res=null,lim=t0+12*3600;
+    var m15=d.filter(function(x){return x.t>=t0}),res=null,lim=t0+12*3600;
     for(var i=0;i<m15.length&&m15[i].t<lim;i++){var c=m15[i],fav=side>0?(c.h/entry-1)*100:-(c.l/entry-1)*100,adv=side>0?-(c.l/entry-1)*100:(c.h/entry-1)*100;
       if(adv>=sl){res=['El stop saltó a las '+hhmm(c.t),-sl];break}if(fav>=sl){res=['El objetivo se alcanzó a las '+hhmm(c.t),sl];break}}
     if(!res){var lc=m15.filter(function(x){return x.t<lim}).pop();if(lc){var fl=side*(lc.c/entry-1)*100;res=[(lim<=Date.now()/1000?'A las 12 horas sin tocar stop ni objetivo, cierre':'Sin tocar stop ni objetivo todavía, ahora'),fl]}}
@@ -219,7 +232,8 @@ function calc(){
   $('#calc').innerHTML=h;
 }
 ['cap','risk','sl'].forEach(function(i){$('#'+i).addEventListener('input',function(){calc();if(window.__lastD)drawEntry(window.__lastD)})});
-live();setInterval(live,15000);
+$('#entSat').addEventListener('change',function(){if(window.__lastD)drawEntry(window.__lastD)});
+loadHist().then(function(){live();setInterval(live,15000)});
 })();
 </script>
 </body>
