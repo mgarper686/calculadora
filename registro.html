@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registro diario de Bitcoin, McDonald's y Monster</title>
+<meta name="claude:search" content="Diario en español para anotar cada día Bitcoin entre las 15:30 y las 16:30 (hora peninsular), las sesiones asiática y de Londres (alcista o bajista) y la acción de McDonald's y Monster. Tiene desplegables, guarda los datos y un botón que calcula la estadística a largo plazo: cuándo entrar en largo, en corto o no operar. Parecido a un trading journal o diario de operaciones.">
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1d2330;--mute:#5d6676;--line:#dcdfe6;--accent:#1f5fd6;--accent-ink:#fff;--hl:#fff3cf;--bad:#b3261e;--good:#17693a;--warn:#8a5a00;--soft:#eef1f7}
+@media (prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1d222b;--ink:#eceff5;--mute:#a1a9b8;--line:#323a48;--accent:#6ea0ff;--accent-ink:#0d1220;--hl:#3a3320;--bad:#ff8a80;--good:#6fd39a;--warn:#f2c46b;--soft:#262c37}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header,main{max-width:1180px;margin:0 auto;padding:0 16px}
+header{padding-top:24px}
+h1{font-size:1.5rem;margin:0 0 4px;line-height:1.2}
+h2{font-size:1.1rem;margin:0 0 10px}
+h3{font-size:1rem;margin:16px 0 6px}
+p{margin:6px 0}
+.mute{color:var(--mute)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
+label{font-size:.85rem;color:var(--mute);display:flex;flex-direction:column;gap:4px}
+select,input[type=text],input[type=date],input[type=number],textarea{font:inherit;font-size:1rem;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+select:focus,input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer}
+button.sec{background:transparent;color:var(--accent)}
+button.big{font-size:1.05rem;padding:11px 18px}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.bar>label{min-width:150px}
+.note{font-size:.85rem;color:var(--mute)}
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:70vh}
+table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:center;white-space:nowrap}
+thead th{background:var(--soft);font-size:.78rem;color:var(--mute);position:sticky;top:0;z-index:2}
+thead tr.g th{top:0}
+thead tr.h th{top:27px}
+td.sticky,th.sticky{position:sticky;left:0;background:var(--card);z-index:1;text-align:left;min-width:108px}
+thead th.sticky{background:var(--soft);z-index:3}
+td input[type=text]{width:112px;padding:5px 6px;text-align:right}
+td select{width:auto;min-width:92px;padding:5px 4px}
+td.dv{font-size:.88rem;min-width:70px}
+.up{color:var(--good);font-weight:600}.down{color:var(--bad);font-weight:600}
+tr.today td.sticky{background:var(--hl)}
+.gB{background:#fff3e0}.gM{background:#e3f2fd}.gN{background:#f3e5f5}
+@media (prefers-color-scheme:dark){.gB{background:#3a2e1a}.gM{background:#1c2f45}.gN{background:#32233d}}
+.del{padding:3px 8px;font-size:.8rem;background:transparent;color:var(--bad);border-color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:10px}
+.chips label{flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:.95rem}
+.chips input[type=checkbox]{width:18px;height:18px}
+.v{font-weight:700;padding:2px 9px;border-radius:99px;display:inline-block;font-size:.85rem}
+.v.L{background:var(--good);color:var(--accent-ink)}
+.v.S{background:var(--bad);color:var(--accent-ink)}
+.v.N{background:var(--line);color:var(--ink)}
+.v.P{background:transparent;border:1px dashed var(--mute);color:var(--mute)}
+.meter{display:inline-block;width:70px;height:8px;border-radius:4px;background:var(--line);vertical-align:middle;position:relative;overflow:hidden}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:var(--accent)}
+.meter b{position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--ink);opacity:.6}
+.warn{border-left:4px solid var(--warn);padding:6px 10px;background:var(--soft);border-radius:6px;font-size:.9rem}
+#status{font-size:.82rem;color:var(--mute)}
+textarea{min-height:90px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem}
+details>summary{cursor:pointer;color:var(--accent);margin:6px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Registro diario: Bitcoin, McDonald's y Monster</h1>
+  <p class="mute">Anota cada día lo que ves. Desde la primera anotación puedes pulsar el botón de estadística. Horas de España: 15:30 es la apertura de Wall Street. Solo para practicar; no es asesoramiento financiero.</p>
+</header>
+<main>
+
+<section class="card" aria-labelledby="h-add">
+  <h2 id="h-add">1. Añadir un día</h2>
+  <div class="bar">
+    <label>Fecha<input id="newDate" type="date"></label>
+    <label>Zona horaria de las horas que anotas
+      <select id="tz">
+        <option>Hora peninsular (España)</option>
+        <option>Hora de Nueva York</option>
+        <option>UTC</option>
+        <option>Hora de Londres</option>
+      </select>
+    </label>
+    <label>Salida para medir el resultado
+      <select id="exitSel">
+        <option value="17:30">17:30</option>
+        <option value="18:30">18:30</option>
+        <option value="22:00" selected>22:00 (cierre de Wall Street)</option>
+        <option value="01:00">01:00 (cierre diario de Bitcoin)</option>
+      </select>
+    </label>
+    <button id="addBtn" class="big" type="button">Añadir día</button>
+  </div>
+  <p class="note" id="addMsg" role="status"></p>
+  <p class="note">Rellena la fila nueva en la tabla de abajo. Los datos se guardan solos al escribir. <span id="status"></span></p>
+</section>
+
+
+<section class="card" aria-labelledby="h-auto">
+  <h2 id="h-auto">Precios automáticos</h2>
+  <p class="mute" id="autoState">Buscando precios…</p>
+  <div class="bar">
+    <button id="autoBtn" type="button" disabled>Rellenar y recalcular los precios automáticos</button>
+  </div>
+  <p class="note" id="autoMsg" role="status"></p>
+  <details><summary>Cómo se calculan las sesiones automáticas</summary>
+    <p class="note">Solo se rellenan los huecos que dejes vacíos y solo si tus horas son de España. Alcista = el precio al final de la sesión es mayor que al principio. Puedes cambiar las horas (hora peninsular):</p>
+    <div class="bar">
+      <label>Asiática, desde<input id="sw_as" type="text" value="01:00" maxlength="5"></label>
+      <label>Asiática, hasta<input id="sw_ae" type="text" value="08:00" maxlength="5"></label>
+      <label>Londres, desde<input id="sw_ls" type="text" value="09:00" maxlength="5"></label>
+      <label>Londres, hasta<input id="sw_le" type="text" value="15:30" maxlength="5"></label>
+    </div>
+    <p class="note">El precio de cada hora es el de la vela de 15 minutos que empieza a esa hora. Si no hay dato, se deja en blanco. Lo que se rellena solo se vuelve a calcular si cambias la zona horaria, la hora de salida o estas horas; lo que escribas tú no se toca.</p>
+  </details>
+</section>
+
+<section class="card" aria-labelledby="h-tab">
+  <h2 id="h-tab">2. Tabla diaria</h2>
+  <p class="note">Sesión asiática y de Londres: elige alcista o bajista. Bitcoin: apertura a las 15:30 y precios a las 15:45, 16:00, 16:15 y 16:30. Después elige qué habrías hecho si entraras a las 16:30 (comprar, vender o nada) y se calcula el resultado hasta la hora de salida elegida. McDonald's y Monster son solo para comparar: cierre de ayer y precio a las 16:30. En fin de semana las acciones no cotizan: déjalas en blanco.</p>
+  <div class="scroll"><table id="tbl">
+    <thead>
+      <tr class="g"><th class="sticky" rowspan="2">Fecha</th><th colspan="2">Sesiones</th><th colspan="9" class="gB">Bitcoin (BTC)</th><th colspan="3" class="gM">McDonald's (MCD)</th><th colspan="3" class="gN">Monster (MNST)</th><th rowspan="2"></th></tr>
+      <tr class="h"><th>Asiática</th><th>Londres</th><th class="gB">15:30 apertura</th><th class="gB">15:45</th><th class="gB">16:00</th><th class="gB">16:15</th><th class="gB">16:30</th><th class="gB">15:30→16:30</th><th class="gB">Si entro a las 16:30</th><th class="gB">Precio de salida</th><th class="gB">Resultado</th><th class="gM">Cierre ayer</th><th class="gM">16:30</th><th class="gM">Cambio</th><th class="gN">Cierre ayer</th><th class="gN">16:30</th><th class="gN">Cambio</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table></div>
+  <p class="note" id="empty">Todavía no hay días. Pulsa «Añadir día».</p>
+</section>
+
+<section class="card" aria-labelledby="h-st">
+  <h2 id="h-st">3. Estadística a largo plazo</h2>
+  <p class="mute">Mira qué pasó con Bitcoin según cómo venían las sesiones y, si quieres, las acciones, y cuándo ha salido mejor entrar en largo (comprar), en corto (vender) o no operar.</p>
+  <button id="statBtn" class="big" type="button">Crear la estadística</button>
+  <div id="stats" hidden>
+    <h3>¿Qué quieres medir?</h3>
+    <label style="max-width:520px">Medida<select id="mode">
+      <option value="ent" selected>Entrar a las 16:30 y salir a la hora de salida elegida</option>
+      <option value="win">Cómo se movió Bitcoin de 15:30 a 16:30</option>
+    </select></label>
+    <h3>¿Qué quieres cruzar?</h3>
+    <div class="chips" id="factors">
+      <label><input type="checkbox" data-f="asia" checked> Sesión asiática</label>
+      <label><input type="checkbox" data-f="lon" checked> Sesión de Londres</label>
+      <label><input type="checkbox" data-f="mcd"> McDonald's</label>
+      <label><input type="checkbox" data-f="mnst"> Monster</label>
+      <label><input type="checkbox" data-f="btc"> Bitcoin 15:30→16:30</label>
+      <label style="min-width:170px;flex-direction:column;align-items:stretch">Días mínimos por grupo<input id="minN" type="number" min="3" max="200" value="20"></label>
+    </div>
+    <div id="summary"></div>
+    <div class="scroll" style="margin-top:10px"><table id="gt"></table></div>
+    <h3 id="entH">Mejor hora de entrada</h3>
+    <label style="max-width:420px">Grupo<select id="grpSel"></select></label>
+    <div class="scroll" style="margin-top:8px"><table id="et"></table></div>
+    <h3>Tus decisiones de las 16:30</h3>
+    <div id="decis"></div>
+    <h3>Stop-loss recomendado</h3>
+    <div id="stopbox"></div>
+    <p class="warn" style="margin-top:12px"><b>Léelo con cuidado.</b> Con pocos días, cualquier resultado puede ser casualidad. Cuantos más factores cruces, más grupos pequeños salen y más fácil es encontrar patrones falsos. No incluye el diferencial ni costes del bróker. «Largo» y «Corto» solo se marcan cuando hay al menos los días mínimos y el 58 % de aciertos o más, con ganancia media positiva en esa dirección. Todo es histórico: no garantiza el futuro.</p>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Copia de seguridad</h2>
+  <details><summary>Exportar o importar los datos (CSV)</summary>
+    <p class="note">Copia el texto y guárdalo, o pega aquí uno anterior y pulsa Importar. Las filas importadas sustituyen a las del mismo día.</p>
+    <textarea id="csv" spellcheck="false" aria-label="Datos en CSV"></textarea>
+    <div class="bar" style="margin-top:8px">
+      <button id="expBtn" class="sec" type="button">Generar CSV</button>
+      <button id="copyBtn" class="sec" type="button">Copiar</button>
+      <button id="impBtn" type="button">Importar</button>
+    </div>
+    <p class="note" id="csvMsg" role="status"></p>
+  </details>
+</section>
+</main>
+
+<script>
+(function(){
+'use strict';
+var $=function(s,r){return (r||document).querySelector(s)};
+var LSK='registro-btc-v2';
+var rows={},cfg={tz:'Hora peninsular (España)',exit:'22:00'};
+var NUMF=['b330','b345','b400','b415','b430','mcdPrev','mcd430','mnstPrev','mnst430'];
+var ALLF=['asia','lon'].concat(NUMF).concat(['dec','exitP','auto']);
+var db=null,uid=null,synced=false,dirty=false;
+var DAYS=['dom','lun','mar','mié','jue','vie','sáb'];
+
+/* ---------- utilidades ---------- */
+function num(v){if(v===undefined||v===null||v==='')return NaN;var x=parseFloat(String(v).replace(',','.'));return isFinite(x)&&x>0?x:NaN}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function fmt(x,d){return new Intl.NumberFormat('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d}).format(x)}
+function sgn(x,d){return (x>0?'+':'')+fmt(x,d)}
+function today(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+function dlabel(s){var p=s.split('-');var d=new Date(+p[0],+p[1]-1,+p[2]);return DAYS[d.getDay()]+' '+p[2]+'-'+p[1]+'-'+p[0]}
+function chg(a,b){a=num(a);b=num(b);return a>0&&b>0?(b/a-1)*100:NaN}
+function dirOf(a,b){var c=chg(a,b);return isNaN(c)||c===0?'':(c>0?'U':'D')}
+
+/* ---------- almacenamiento ---------- */
+function lsSave(){try{localStorage.setItem(LSK,JSON.stringify({rows:rows,cfg:cfg}))}catch(e){}}
+function lsLoad(){try{var o=JSON.parse(localStorage.getItem(LSK)||'null');if(o){rows=o.rows||{};cfg=o.cfg||cfg}}catch(e){}}
+function clean(r){var o={date:r.date};ALLF.forEach(function(f){if(r[f]!==undefined&&r[f]!==''&&!(f==='auto'&&!r[f].length))o[f]=r[f]});return o}
+function remoteSave(date){
+  if(!db||!uid)return;
+  try{var ref=db.doc('data/users/'+uid+'/'+date);
+    if(rows[date])ref.set(clean(rows[date])).catch(function(){});else ref.delete().catch(function(){});}catch(e){}
+}
+function remoteCfg(){if(!db||!uid)return;try{db.doc('data/users/'+uid+'/config').set({tz:cfg.tz}).catch(function(){})}catch(e){}}
+function setStatus(t){$('#status').textContent=t||''}
+function persist(date){lsSave();remoteSave(date)}
+
+async function initDb(){
+  try{
+    if(!window.claude||!window.claude.use)return;
+    var user=await window.claude.use('user');var d=await window.claude.use('db');
+    if(!d||!user)return;
+    uid=await user.id();db=d;
+    var coll=db.collection('data/users/'+uid);
+    coll.onSnapshot(function(snap){
+      if(snap.metadata&&snap.metadata.hasPendingWrites)return;
+      if(snap.metadata&&snap.metadata.fromCache&&!synced)return;
+      var remote={},rcfg=null;
+      snap.docs.forEach(function(s){var v=s.data();if(!v)return;if(v.date)remote[v.date]=v;else if(v.tz)rcfg=v});
+      if(!synced){
+        synced=true;
+        Object.keys(rows).forEach(function(k){if(!remote[k]){remoteSave(k)}else{/* gana lo remoto */}});
+        Object.keys(remote).forEach(function(k){rows[k]=remote[k]});
+        if(rcfg&&rcfg.tz)cfg.tz=rcfg.tz;
+        setStatus('Guardado en tu cuenta y en este aparato.');
+      }else{
+        rows=remote;if(rcfg&&rcfg.tz)cfg.tz=rcfg.tz;
+      }
+      lsSave();
+      if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#tbl')){dirty=true}else{renderTable();syncTz()}
+      if(!$('#stats').hidden)renderStats();
+    },function(){});
+  }catch(e){}
+}
+
+/* ---------- tabla ---------- */
+function selHtml(r,f){
+  var v=r[f]||'';
+  return '<td><select data-d="'+r.date+'" data-f="'+f+'" aria-label="'+(f==='asia'?'Sesión asiática':'Sesión de Londres')+' del '+r.date+'">'
+   +'<option value=""'+(v===''?' selected':'')+'>—</option>'
+   +'<option value="U"'+(v==='U'?' selected':'')+'>▲ Alcista</option>'
+   +'<option value="D"'+(v==='D'?' selected':'')+'>▼ Bajista</option></select></td>';
+}
+function decHtml(r){
+  var v=r.dec||'';
+  return '<td><select data-d="'+r.date+'" data-f="dec" aria-label="Qué harías a las 16:30 del '+r.date+'">'
+   +'<option value=""'+(v===''?' selected':'')+'>—</option>'
+   +'<option value="C"'+(v==='C'?' selected':'')+'>Comprar</option>'
+   +'<option value="V"'+(v==='V'?' selected':'')+'>Vender</option>'
+   +'<option value="N"'+(v==='N'?' selected':'')+'>Nada</option></select></td>';
+}
+function inpHtml(r,f,lab){
+  return '<td><input type="text" inputmode="decimal" autocomplete="off" data-d="'+r.date+'" data-f="'+f+'" aria-label="'+lab+' del '+r.date+'" value="'+esc(r[f]===undefined?'':r[f])+'"></td>';
+}
+function rowHtml(r){
+  return '<tr data-d="'+r.date+'"'+(r.date===today()?' class="today"':'')+'><td class="sticky"><b>'+dlabel(r.date)+'</b></td>'
+   +selHtml(r,'asia')+selHtml(r,'lon')
+   +inpHtml(r,'b330','BTC 15:30')+inpHtml(r,'b345','BTC 15:45')+inpHtml(r,'b400','BTC 16:00')+inpHtml(r,'b415','BTC 16:15')+inpHtml(r,'b430','BTC 16:30')
+   +'<td class="dv" data-k="bd"></td>'
+   +decHtml(r)+inpHtml(r,'exitP','Precio de salida')+'<td class="dv" data-k="res"></td>'
+   +inpHtml(r,'mcdPrev','McDonald\'s cierre ayer')+inpHtml(r,'mcd430','McDonald\'s 16:30')+'<td class="dv" data-k="md"></td>'
+   +inpHtml(r,'mnstPrev','Monster cierre ayer')+inpHtml(r,'mnst430','Monster 16:30')+'<td class="dv" data-k="nd"></td>'
+   +'<td><button class="del" type="button" data-del="'+r.date+'">Borrar</button></td></tr>';
+}
+function setDv(td,c){
+  if(!td)return;
+  if(isNaN(c)){td.textContent='';td.className='dv';return}
+  td.textContent=(c>0?'▲ ':c<0?'▼ ':'')+sgn(c,2)+' %';td.className='dv '+(c>0?'up':c<0?'down':'');
+}
+function resOf(r){
+  if(r.dec!=='C'&&r.dec!=='V')return NaN;
+  var c=chg(r.b430,r.exitP);if(isNaN(c))return NaN;
+  return r.dec==='C'?c:-c;
+}
+function derive(tr){
+  var r=rows[tr.getAttribute('data-d')];if(!r)return;
+  setDv(tr.querySelector('[data-k=bd]'),chg(r.b330,r.b430));
+  setDv(tr.querySelector('[data-k=res]'),resOf(r));
+  setDv(tr.querySelector('[data-k=md]'),chg(r.mcdPrev,r.mcd430));
+  setDv(tr.querySelector('[data-k=nd]'),chg(r.mnstPrev,r.mnst430));
+}
+function renderTable(){
+  var keys=Object.keys(rows).sort().reverse();
+  $('#tbl tbody').innerHTML=keys.map(function(k){return rowHtml(rows[k])}).join('');
+  Array.prototype.forEach.call(document.querySelectorAll('#tbl tbody tr'),derive);
+  $('#empty').hidden=keys.length>0;
+  dirty=false;
+}
+function syncTz(){$('#exitSel').value=cfg.exit||'22:00';var s=$('#tz');var ok=false;Array.prototype.forEach.call(s.options,function(o){if(o.text===cfg.tz)ok=true});if(ok)s.value=cfg.tz}
+
+var timers={};
+function commit(date){clearTimeout(timers[date]);timers[date]=setTimeout(function(){persist(date)},350)}
+$('#tbl').addEventListener('input',function(ev){
+  var t=ev.target;var d=t.getAttribute('data-d'),f=t.getAttribute('data-f');if(!d||!f||!rows[d])return;
+  rows[d][f]=t.value.trim();if(rows[d].auto)rows[d].auto=rows[d].auto.filter(function(x){return x!==f});derive(t.closest('tr'));commit(d);
+});
+$('#tbl').addEventListener('change',function(ev){
+  var t=ev.target;var d=t.getAttribute('data-d'),f=t.getAttribute('data-f');if(!d||!f||!rows[d])return;
+  rows[d][f]=t.value.trim();commit(d);
+  if(!$('#stats').hidden)renderStats();
+});
+$('#tbl').addEventListener('focusout',function(){setTimeout(function(){
+  if(dirty&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#tbl'))){renderTable()}
+  if(!$('#stats').hidden)renderStats();
+},120)});
+$('#tbl').addEventListener('click',function(ev){
+  var b=ev.target.closest('button[data-del]');if(!b)return;
+  var d=b.getAttribute('data-del');
+  if(b.getAttribute('data-arm')){delete rows[d];persist(d);renderTable();if(!$('#stats').hidden)renderStats();return}
+  b.setAttribute('data-arm','1');b.textContent='¿Seguro?';
+  setTimeout(function(){if(b.isConnected){b.removeAttribute('data-arm');b.textContent='Borrar'}},3000);
+});
+$('#addBtn').addEventListener('click',function(){
+  var d=$('#newDate').value;var m=$('#addMsg');
+  if(!d){m.textContent='Elige una fecha.';return}
+  if(rows[d]){m.textContent='Ese día ya existe: búscalo en la tabla.';return}
+  rows[d]={date:d};persist(d);var got=fillRow(d,false);renderTable();m.textContent='Día añadido: rellena la fila de '+dlabel(d)+'.'+(got?' Se han puesto '+got+' dato(s) automáticos.':'');
+  var el=document.querySelector('#tbl tbody tr[data-d="'+d+'"] select');if(el)el.focus();
+});
+$('#tz').addEventListener('change',function(){cfg.tz=$('#tz').value;lsSave();remoteCfg();refillAuto('Cambié la zona horaria: ')});
+$('#exitSel').addEventListener('change',function(){cfg.exit=$('#exitSel').value;lsSave();refillAuto('Cambié la hora de salida: ')});
+
+/* ---------- estadística ---------- */
+var FL={asia:['Asia'],lon:['Londres'],mcd:["McDonald's"],mnst:['Monster'],btc:['Bitcoin 15:30→16:30']};
+function mode(){return $('#mode').value}
+function EF(){return mode()==='win'?['b330','b430']:['b430','exitP']}
+function exitLabel(){var o=$('#exitSel');return (cfg.exit||'22:00')}
+function factorVal(r,f){
+  if(f==='asia')return r.asia||'';
+  if(f==='lon')return r.lon||'';
+  if(f==='mcd')return dirOf(r.mcdPrev,r.mcd430);
+  if(f==='mnst')return dirOf(r.mnstPrev,r.mnst430);
+  return dirOf(r.b330,r.b430);
+}
+function lab(f,v){return FL[f][0]+(v==='U'?' ▲':' ▼')}
+function zscore(n,up){return (up/n-0.5)/Math.sqrt(0.25/n)}
+function groupRows(factors,m){
+  var ef=(m==='win')?['b330','b430']:['b430','exitP'];
+  var out={};
+  Object.keys(rows).sort().forEach(function(k){
+    var r=rows[k];if(!(num(r[ef[0]])>0&&num(r[ef[1]])>0))return;
+    var parts=[],ok=true;
+    factors.forEach(function(f){var v=factorVal(r,f);if(v!=='U'&&v!=='D'){ok=false;return}parts.push(lab(f,v))});
+    if(!ok)return;
+    var key=parts.length?parts.join(' · '):'Todos los días';
+    (out[key]=out[key]||[]).push(r);
+  });
+  return out;
+}
+function stat(list,entryF,exitF){
+  var rets=[];
+  list.forEach(function(r){var a=num(r[entryF]),b=num(r[exitF]);if(a>0&&b>0)rets.push((b/a-1)*100)});
+  var n=rets.length;if(!n)return null;
+  var up=rets.filter(function(x){return x>0}).length,dn=rets.filter(function(x){return x<0}).length;
+  var mean=rets.reduce(function(s,x){return s+x},0)/n;
+  return {n:n,up:up,dn:dn,wl:up/n,ws:dn/n,mean:mean,z:zscore(n,up)};
+}
+function verdict(s,minN){
+  var lean=(s.wl>s.ws&&s.mean>0)?'L':(s.ws>s.wl&&s.mean<0)?'S':'N';
+  if(s.n<minN)return {code:'P',lean:lean};
+  if(s.wl>=0.58&&s.mean>0)return {code:'L',lean:'L'};
+  if(s.ws>=0.58&&s.mean<0)return {code:'S',lean:'S'};
+  return {code:'N',lean:'N'};
+}
+function vtxt(v){
+  var t={L:'Largo',S:'Corto',N:'No operar'};
+  if(v.code==='P')return '<span class="v P">Pocos datos'+(v.lean!=='N'?' · tendencia '+t[v.lean].toLowerCase():'')+'</span>';
+  return '<span class="v '+v.code+'">'+t[v.code]+'</span>';
+}
+function chance(z){var a=Math.abs(z);return a>=1.96?'Poco probable':a>=1.28?'Posible':'Muy posible'}
+function meter(p){return '<span class="meter" title="'+fmt(p*100,0)+' %"><i style="width:'+(p*100).toFixed(0)+'%"></i><b></b></span>'}
+window.__stats={groupRows:groupRows,stat:stat,verdict:verdict,setRows:function(r){rows=r}};
+
+function activeFactors(){
+  var win=mode()==='win';
+  var b=document.querySelector('#factors input[data-f=btc]');b.disabled=win;
+  return Array.prototype.map.call(document.querySelectorAll('#factors input[data-f]:checked'),function(i){return i.getAttribute('data-f')}).filter(function(f){return !(win&&f==='btc')});
+}
+function renderStats(){
+  var m=mode(),ef=EF(),factors=activeFactors();var minN=Math.max(3,parseInt($('#minN').value,10)||20);
+  var g=groupRows(factors,m);var keys=Object.keys(g);
+  var all=Object.keys(rows).map(function(k){return rows[k]});
+  var base=stat(all,ef[0],ef[1]);
+  var sum=$('#summary');
+  var sentence=m==='win'?'Entrando a las 15:30 y saliendo a las 16:30':'Entrando a las 16:30 y saliendo a las '+exitLabel();
+  $('#entH').textContent='Mejor hora de entrada (salida a las '+(m==='win'?'16:30':exitLabel())+')';
+  if(!base){
+    sum.innerHTML='<p class="warn">Aún no hay ningún día con '+(m==='win'?'el precio de las 15:30 y de las 16:30':'el precio de las 16:30 y el de salida')+'. Rellénalos y vuelve a pulsar.</p>';
+    $('#gt').innerHTML='';$('#et').innerHTML='';$('#grpSel').innerHTML='';renderDecisions();renderStop();return
+  }
+  var total=base.n;
+  var res=keys.map(function(k){var s=stat(g[k],ef[0],ef[1]);return {k:k,s:s,v:verdict(s,minN)}}).sort(function(a,b){return b.s.n-a.s.n});
+  var good=res.filter(function(x){return x.v.code==='L'||x.v.code==='S'});
+  var h='<p>Días con datos: <b>'+total+'</b>. '+sentence+', Bitcoin sube el <b>'+fmt(base.wl*100,0)+' %</b> de los días (media '+sgn(base.mean,2)+' %).</p>';
+  if(total<minN)h+='<p class="warn">Con '+total+' día(s) todo es provisional. Hasta que cada grupo tenga unos '+minN+' días, no te fíes de las etiquetas «Largo» o «Corto».</p>';
+  if(good.length){h+='<p><b>Señales que ya cumplen las condiciones:</b> '+good.map(function(x){return esc(x.k)+' → '+(x.v.code==='L'?'largo':'corto')}).join('; ')+'.</p>'}
+  else h+='<p>Ningún grupo cumple todavía las condiciones para largo o corto.</p>';
+  sum.innerHTML=h;
+  var t='<thead><tr><th style="text-align:left">Grupo</th><th>Días</th><th>Sube</th><th>Baja</th><th>% sube</th><th>Media entrando largo</th><th>Media entrando corto</th><th>¿Casualidad?</th><th>Veredicto</th></tr></thead><tbody>';
+  res.forEach(function(x){var s=x.s;
+    t+='<tr><td style="text-align:left">'+esc(x.k)+'</td><td>'+s.n+'</td><td>'+s.up+'</td><td>'+s.dn+'</td><td>'+meter(s.wl)+' '+fmt(s.wl*100,0)+' %</td><td class="'+(s.mean>0?'up':s.mean<0?'down':'')+'">'+sgn(s.mean,2)+' %</td><td class="'+(s.mean<0?'up':s.mean>0?'down':'')+'">'+sgn(-s.mean,2)+' %</td><td>'+chance(s.z)+'</td><td>'+vtxt(x.v)+'</td></tr>';
+  });
+  $('#gt').innerHTML=t+'</tbody>';
+  var sel=$('#grpSel'),prev=sel.value;
+  var opts=['__all'].concat(keys);
+  sel.innerHTML=opts.map(function(k){return '<option value="'+esc(k)+'">'+(k==='__all'?'Todos los días':esc(k))+'</option>'}).join('');
+  sel.value=opts.indexOf(prev)>=0?prev:'__all';
+  renderEntry();renderDecisions();renderStop();
+}
+function renderEntry(){
+  var m=mode(),ef=EF(),k=$('#grpSel').value,g=groupRows(activeFactors(),m);
+  var list=(k==='__all'||!g[k])?Object.keys(rows).map(function(x){return rows[x]}):g[k];
+  var times=[['b330','15:30'],['b345','15:45'],['b400','16:00'],['b415','16:15']];
+  if(m==='ent')times.push(['b430','16:30']);
+  var out=times.map(function(t){return {t:t[1],s:stat(list,t[0],ef[1])}});
+  var best=null;out.forEach(function(o){if(o.s&&(!best||Math.abs(o.s.mean)>Math.abs(best.s.mean)))best=o});
+  var h='<thead><tr><th>Entrada</th><th>Días</th><th>% sube</th><th>Media largo</th><th>Media corto</th></tr></thead><tbody>';
+  out.forEach(function(o){if(!o.s){h+='<tr><td>'+o.t+'</td><td colspan="4" class="mute">sin datos</td></tr>';return}
+    h+='<tr'+(o===best?' style="background:var(--hl)"':'')+'><td><b>'+o.t+'</b></td><td>'+o.s.n+'</td><td>'+fmt(o.s.wl*100,0)+' %</td><td class="'+(o.s.mean>0?'up':o.s.mean<0?'down':'')+'">'+sgn(o.s.mean,2)+' %</td><td class="'+(o.s.mean<0?'up':o.s.mean>0?'down':'')+'">'+sgn(-o.s.mean,2)+' %</td></tr>'});
+  $('#et').innerHTML=h+'</tbody>';
+}
+function renderDecisions(){
+  var arr=[],pend=0,nada=0;
+  Object.keys(rows).sort().forEach(function(k){var r=rows[k];
+    if(r.dec==='N'){nada++;return}
+    if(r.dec!=='C'&&r.dec!=='V')return;
+    var x=resOf(r);if(isNaN(x))pend++;else arr.push({x:x,d:r.dec})});
+  var box=$('#decis');
+  if(!arr.length){box.innerHTML='<p class="mute">Aún no hay decisiones con resultado. Elige «Comprar» o «Vender» en la columna «Si entro a las 16:30» y que haya precio de salida.'+(pend?' Pendientes de precio de salida: '+pend+'.':'')+'</p>';return}
+  function line(lbl,a){
+    if(!a.length)return '';
+    var w=a.filter(function(y){return y.x>0}).length,mean=a.reduce(function(s,y){return s+y.x},0)/a.length,tot=a.reduce(function(s,y){return s+y.x},0);
+    return '<tr><td style="text-align:left"><b>'+lbl+'</b></td><td>'+a.length+'</td><td>'+fmt(w/a.length*100,0)+' %</td><td class="'+(mean>0?'up':mean<0?'down':'')+'">'+sgn(mean,2)+' %</td><td class="'+(tot>0?'up':tot<0?'down':'')+'">'+sgn(tot,2)+' %</td></tr>';
+  }
+  var h='<div class="scroll"><table><thead><tr><th style="text-align:left">Decisión</th><th>Días</th><th>Acertaste</th><th>Media por operación</th><th>Suma</th></tr></thead><tbody>'
+   +line('Todas',arr)+line('Comprar',arr.filter(function(y){return y.d==='C'}))+line('Vender',arr.filter(function(y){return y.d==='V'}))+'</tbody></table></div>'
+   +'<p class="note">Resultado = % ganado o perdido entre las 16:30 y las '+exitLabel()+', sin stop y sin costes. '+(nada?'Días en que elegiste «Nada»: '+nada+'. ':'')+(pend?'Pendientes de precio de salida: '+pend+'.':'')+'</p>';
+  box.innerHTML=h;
+}
+var GRID=[0.3,0.5,0.75,1,1.5,2,3,4];
+function stopStudy(){
+  if(!ID)return null;
+  var tz=TZN[cfg.tz]||'Europe/Madrid',ex=cfg.exit||'22:00',sh=(+ex.split(':')[0]<12)?1:0;
+  var L=[],S=[],t0=new Date();
+  for(var i=0;i<47;i++){
+    var dd=new Date(t0.getFullYear(),t0.getMonth(),t0.getDate()-i);
+    var d=dd.getFullYear()+'-'+('0'+(dd.getMonth()+1)).slice(-2)+'-'+('0'+dd.getDate()).slice(-2);
+    var e=zoned(d,'16:30',tz),x=zoned(d,ex,tz,sh),p0=ID.btc[e];
+    if(!(p0>0)||x<=e)continue;
+    var up=0,dn=0,ok=true,last=p0;
+    for(var t=e;t<=x;t+=900){var p=ID.btc[t];if(!(p>0)){ok=false;break}dn=Math.max(dn,(p0-p)/p0*100);up=Math.max(up,(p-p0)/p0*100);last=p}
+    if(!ok)continue;
+    var fin=(last/p0-1)*100;L.push({mae:dn,fin:fin});S.push({mae:up,fin:-fin});
+  }
+  return {n:L.length,L:L,S:S};
+}
+function withStop(a,st){var hit=0,sum=0;a.forEach(function(x){if(x.mae>=st){hit++;sum-=st}else sum+=x.fin});return {hit:hit/a.length,mean:sum/a.length}}
+function recStop(a){for(var i=0;i<GRID.length;i++){if(withStop(a,GRID[i]).hit<=0.25)return GRID[i]}return GRID[GRID.length-1]}
+function renderStop(){
+  var box=$('#stopbox'),st=stopStudy();
+  if(!st){box.innerHTML='<p class="mute">El cálculo del stop usa los precios automáticos de cada 15 minutos, que solo están en la versión de GitHub.</p>';return}
+  if(st.n<8){box.innerHTML='<p class="mute">Hay solo '+st.n+' día(s) con precios de 16:30 a '+exitLabel()+'. Pulsa «Rellenar y recalcular los precios automáticos» o espera a tener más.</p>';return}
+  var rl=recStop(st.L),rs=recStop(st.S);
+  var h='<p>Con los últimos <b>'+st.n+'</b> días, entrando a las 16:30 y manteniendo hasta las '+exitLabel()+':</p>'
+   +'<p>Para <b>comprar</b>: stop del <b>'+fmt(rl,2)+' %</b> por debajo del precio de entrada. Para <b>vender</b>: stop del <b>'+fmt(rs,2)+' %</b> por encima.</p>'
+   +'<div class="scroll"><table><thead><tr><th>Stop</th><th>Comprar: salta</th><th>Comprar: media</th><th>Vender: salta</th><th>Vender: media</th></tr></thead><tbody>';
+  var n0L=st.L.reduce(function(s,x){return s+x.fin},0)/st.n,n0S=st.S.reduce(function(s,x){return s+x.fin},0)/st.n;
+  h+='<tr><td><b>Sin stop</b></td><td>—</td><td class="'+(n0L>0?'up':'down')+'">'+sgn(n0L,2)+' %</td><td>—</td><td class="'+(n0S>0?'up':'down')+'">'+sgn(n0S,2)+' %</td></tr>';
+  GRID.forEach(function(gv){
+    var a=withStop(st.L,gv),b=withStop(st.S,gv);
+    h+='<tr'+((gv===rl||gv===rs)?' style="background:var(--hl)"':'')+'><td><b>'+fmt(gv,2)+' %</b>'+(gv===rl?' ← comprar':'')+(gv===rs?' ← vender':'')+'</td><td>'+fmt(a.hit*100,0)+' %</td><td class="'+(a.mean>0?'up':'down')+'">'+sgn(a.mean,2)+' %</td><td>'+fmt(b.hit*100,0)+' %</td><td class="'+(b.mean>0?'up':'down')+'">'+sgn(b.mean,2)+' %</td></tr>';
+  });
+  h+='</tbody></table></div><p class="note">«Salta» = % de días en que el precio habría tocado el stop. Recomendado: el stop más pequeño que habría saltado en un 25 % de los días o menos; así no te saca por ruido normal. Se mide con precios cada 15 minutos, así que los picos reales dentro de cada vela pueden ser algo mayores: deja un pequeño margen. Es histórico y no garantiza nada.</p>';
+  box.innerHTML=h;
+}
+$('#statBtn').addEventListener('click',function(){$('#stats').hidden=false;renderStats();$('#stats').scrollIntoView({behavior:'smooth',block:'start'})});
+$('#factors').addEventListener('change',renderStats);
+$('#minN').addEventListener('input',renderStats);
+$('#mode').addEventListener('change',renderStats);
+$('#grpSel').addEventListener('change',renderEntry);
+
+/* ---------- precios automaticos ---------- */
+var ID=null;
+var TZN={'Hora de Nueva York':'America/New_York','Hora peninsular (España)':'Europe/Madrid','UTC':'UTC','Hora de Londres':'Europe/London'};
+var SW={as:'01:00',ae:'08:00',ls:'09:00',le:'15:30'};
+function tzOff(tz,ms){
+  var f=new Intl.DateTimeFormat('en-US',{timeZone:tz,hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  var p={};f.formatToParts(new Date(ms)).forEach(function(x){p[x.type]=x.value});
+  return (Date.UTC(+p.year,+p.month-1,+p.day,(+p.hour)%24,+p.minute,+p.second)-ms)/60000;
+}
+function zoned(dateStr,hhmm,tz,shift){
+  var d=dateStr.split('-'),t=hhmm.split(':');
+  var base=Date.UTC(+d[0],+d[1]-1,+d[2]+(shift||0),+t[0],+(t[1]||0));
+  var g=base-tzOff(tz,base)*60000;g=base-tzOff(tz,g*1)*60000;
+  return Math.round(g/1000);
+}
+function nyDate(epoch){
+  var p={};new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(epoch*1000)).forEach(function(x){p[x.type]=x.value});
+  return p.year+'-'+p.month+'-'+p.day;
+}
+function prevClose(k,epoch){
+  var arr=(ID.daily&&ID.daily[k])||[],d=nyDate(epoch),v=null;
+  for(var i=0;i<arr.length;i++){if(arr[i][0]<d)v=arr[i][1];else break}
+  return v;
+}
+function toMap(a){var m={};(a||[]).forEach(function(p){if(p[1]>0)m[p[0]]=p[1]});return m}
+function r2(x){return String(Math.round(x*100)/100)}
+function validT(t){return /^\d{1,2}:\d{2}$/.test(t)}
+function readSW(){['as','ae','ls','le'].forEach(function(k){var v=$('#sw_'+k).value.trim();if(validT(v))SW[k]=v})}
+var BT={b330:'15:30',b345:'15:45',b400:'16:00',b415:'16:15',b430:'16:30'};
+function candidate(date,tz){return !!ID.btc[zoned(date,BT.b330,tz)]&&!!ID.btc[zoned(date,BT.b430,tz)]}
+function fillRow(date,create){
+  if(!ID)return 0;
+  var tz=TZN[cfg.tz]||'Europe/Madrid';
+  var r=rows[date];
+  if(!r){if(!create||!candidate(date,tz))return 0;r={date:date};rows[date]=r}
+  var n=0;
+  function put(f,v){if(v>0&&(r[f]===undefined||r[f]==='')){r[f]=r2(v);(r.auto=r.auto||[]).push(f);n++}}
+  Object.keys(BT).forEach(function(f){put(f,ID.btc[zoned(date,BT[f],tz)])});
+  var e430=zoned(date,'16:30',tz);
+  var ex=cfg.exit||'22:00';put('exitP',ID.btc[zoned(date,ex,tz,+ex.split(':')[0]<12?1:0)]);
+  [['mcd','mcdPrev','mcd430'],['mnst','mnstPrev','mnst430']].forEach(function(a){
+    var v=ID[a[0]]&&ID[a[0]][e430];
+    if(v>0){var pc=prevClose(a[0],e430);put(a[2],v);if(pc>0)put(a[1],pc)}
+  });
+  if(tz==='Europe/Madrid'){
+    var as=(SW.as>SW.ae)?-1:0;
+    function dir(s0,s1,sh0){var a=ID.btc[zoned(date,s0,tz,sh0)],b=ID.btc[zoned(date,s1,tz,0)];return a>0&&b>0?(b>a?'U':b<a?'D':''):''}
+    if(!r.asia){var d1=dir(SW.as,SW.ae,as);if(d1){r.asia=d1;(r.auto=r.auto||[]).push('asia');n++}}
+    if(!r.lon){var d2=dir(SW.ls,SW.le,0);if(d2){r.lon=d2;(r.auto=r.auto||[]).push('lon');n++}}
+  }
+  if(!n&&!Object.keys(r).some(function(k){return k!=='date'&&k!=='auto'}))delete rows[date];
+  if(n)persist(date);
+  return n;
+}
+function clearAuto(){
+  Object.keys(rows).forEach(function(k){var r=rows[k];(r.auto||[]).forEach(function(f){delete r[f]});r.auto=[]});
+}
+function refillAuto(prefix){
+  if(!ID){return}
+  readSW();clearAuto();var n=fillAll(false);
+  Object.keys(rows).forEach(function(k){persist(k)});
+  renderTable();$('#autoMsg').textContent=prefix+'recalculé '+n+' dato(s) automáticos. Lo que escribiste tú no se ha tocado.';
+  if(!$('#stats').hidden)renderStats();
+}
+function fillAll(create){
+  var n=0,days=[];
+  if(create){var t=new Date();for(var i=0;i<46;i++){var d=new Date(t.getFullYear(),t.getMonth(),t.getDate()-i);days.push(d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2))}}
+  Object.keys(rows).forEach(function(k){if(days.indexOf(k)<0)days.push(k)});
+  days.forEach(function(d){n+=fillRow(d,create)});
+  return n;
+}
+async function loadIntraday(){
+  try{
+    var r=await fetch('intraday.json?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw new Error(r.status);
+    var j=await r.json();
+    ID={btc:toMap(j.series&&j.series.btc),mcd:toMap(j.series&&j.series.mcd),mnst:toMap(j.series&&j.series.mnst),daily:j.daily||{}};
+    var when='';try{when=new Date(j.updated).toLocaleString('es-ES',{timeZone:'Europe/Madrid',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+' (hora peninsular)'}catch(e){}
+    $('#autoState').textContent='Precios cargados. Última actualización: '+when+'. Puede ir unas horas por detrás: el día de hoy se completa cuando pasa la hora de salida.';
+    $('#autoBtn').disabled=false;
+    if(fillAll(false)){renderTable()}
+  }catch(e){
+    $('#autoState').textContent='Los precios automáticos solo funcionan en la versión alojada en GitHub (junto al archivo intraday.json). Aquí anota los precios a mano.';
+  }
+}
+$('#autoBtn').addEventListener('click',function(){
+  readSW();clearAuto();var n=fillAll(true);Object.keys(rows).forEach(function(k){persist(k)});renderTable();
+  $('#autoMsg').textContent=n?('Hecho: '+n+' dato(s) automáticos. Revisa la tabla; lo que escribiste tú no se toca.'):'No había nada nuevo que rellenar.';
+  if(!$('#stats').hidden)renderStats();
+});
+
+/* ---------- copia de seguridad ---------- */
+var HEAD=['fecha','asia','londres','btc1530','btc1545','btc1600','btc1615','btc1630','mcd_cierre_ayer','mcd1630','mnst_cierre_ayer','mnst1630','decision','salida'];
+function toCsv(){
+  var lines=[HEAD.join(',')];
+  Object.keys(rows).sort().forEach(function(k){var r=rows[k];
+    lines.push([k,r.asia||'',r.lon||''].concat(NUMF.map(function(f){return r[f]===undefined?'':String(r[f]).replace(',','.')})).concat([r.dec||'',r.exitP===undefined?'':String(r.exitP).replace(',','.')]).join(','))});
+  return lines.join('\n');
+}
+$('#expBtn').addEventListener('click',function(){$('#csv').value=toCsv();$('#csvMsg').textContent='CSV generado. Pulsa Copiar.'});
+$('#copyBtn').addEventListener('click',function(){
+  var ta=$('#csv');if(!ta.value)ta.value=toCsv();ta.select();
+  try{navigator.clipboard.writeText(ta.value).then(function(){$('#csvMsg').textContent='Copiado.'},function(){$('#csvMsg').textContent='Selecciona el texto y cópialo a mano.'})}catch(e){$('#csvMsg').textContent='Selecciona el texto y cópialo a mano.'}
+});
+$('#impBtn').addEventListener('click',function(){
+  var lines=$('#csv').value.split(/\r?\n/).filter(function(l){return l.trim()});var n=0;
+  lines.forEach(function(l,i){
+    var c=l.split(',');if(i===0&&/fecha/i.test(c[0]))return;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(c[0]))return;
+    var r={date:c[0]};if(c[1]==='U'||c[1]==='D')r.asia=c[1];if(c[2]==='U'||c[2]==='D')r.lon=c[2];
+    NUMF.forEach(function(f,j){if(c[3+j]!==undefined&&c[3+j]!=='')r[f]=c[3+j]});
+    if(c[12]==='C'||c[12]==='V'||c[12]==='N')r.dec=c[12];if(c[13])r.exitP=c[13];
+    rows[c[0]]=r;persist(c[0]);n++;
+  });
+  renderTable();$('#csvMsg').textContent=n+' día(s) importado(s).';
+});
+
+/* ---------- arranque ---------- */
+lsLoad();
+$('#newDate').value=today();
+syncTz();renderTable();
+setStatus('Guardado en este aparato.');
+initDb();
+loadIntraday();
+})();
+</script>
+</body>
+</html>
