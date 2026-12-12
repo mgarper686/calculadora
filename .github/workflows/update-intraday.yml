@@ -1,0 +1,31 @@
+name: Actualizar velas de 15 minutos
+on:
+  schedule:
+    - cron: "20 11,15,23 * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: intraday
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/update_intraday.py
+      - name: Guardar cambios
+        run: |
+          git config user.name "precios-bot"
+          git config user.email "precios-bot@users.noreply.github.com"
+          git add intraday.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Actualizar velas de 15 minutos"
+            for i in 1 2 3; do
+              git pull --rebase origin main && git push && break
+              sleep 5
+            done
+          fi
