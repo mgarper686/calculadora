@@ -65,6 +65,7 @@ tr.today td.sticky{background:var(--hl)}
 #status{font-size:.82rem;color:var(--mute)}
 textarea{min-height:90px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem}
 details>summary{cursor:pointer;color:var(--accent);margin:6px 0}
+#vSvg .lt{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
 #vBox.vfull{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:8px}
 #vBox.vfull #vWrap{width:100%!important;max-width:1200px}
 #vBox.vfull #vSvg{max-height:calc(100vh - 70px)}
@@ -156,7 +157,6 @@ details>summary{cursor:pointer;color:var(--accent);margin:6px 0}
     <div style="margin-top:6px"><label class="note">📷 O elige una captura de la tabla: <input type="file" id="vLiqImg" accept="image/*"></label><span class="note"> (también puedes pegar la imagen en la casilla)</span></div>
     <div class="bar" style="margin-top:6px"><button id="vLiqDraw" type="button" class="big">✔ Dibujar en las velas</button><button id="vLiqClear" type="button">🗑 Borrar todo</button></div>
     <label style="display:block;margin-top:4px"><input type="checkbox" id="vLiqShow" checked> Mostrar las líneas de liquidez</label>
-    <label style="display:block"><input type="checkbox" id="vLiqFit"> Ajustar el gráfico para ver también los niveles lejanos (las velas se aplastan)</label>
     <label style="display:block"><input type="checkbox" id="vLiqFileOn" checked> Incluir los niveles automáticos de liquidez.json (los que te preparo yo)</label>
     <label style="display:block"><input type="checkbox" id="vLiqAll"> Usar los mismos puntos en todos los días (si no, se guardan solo para el día elegido)</label>
     <div id="vLiqMsg" class="note"></div></details>
@@ -779,7 +779,7 @@ var LFILE=null;
 function liqManual(day){return LQ.useAll?(LQ.all||[]):((LQ.days||{})[day]||[])}
 function liqFor(day){if(LQ.show===false)return [];var a=liqManual(day).slice();if(LFILE&&LFILE.levels&&LQ.fileOff!==true&&day===madDate(Date.now()))LFILE.levels.forEach(function(q){if(a.indexOf(q)<0)a.push(q)});return a}
 function loadLiqFile(){fetch('liquidez.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){if(j&&j.levels&&j.levels.length){LFILE=j;if(VCUR)drawView(VCUR,document.getElementById('vInfo').innerHTML)}}).catch(function(){})}
-function liqShow(day){document.getElementById('vLiqShow').checked=LQ.show!==false;document.getElementById('vLiqFit').checked=!!LQ.fit;document.getElementById('vLiqFileOn').checked=LQ.fileOff!==true;var t=document.getElementById('vLiq');if(!t)return;t.value=liqManual(day).join('\n');document.getElementById('vLiqAll').checked=!!LQ.useAll}
+function liqShow(day){document.getElementById('vLiqShow').checked=LQ.show!==false;document.getElementById('vLiqFileOn').checked=LQ.fileOff!==true;var t=document.getElementById('vLiq');if(!t)return;t.value=liqManual(day).join('\n');document.getElementById('vLiqAll').checked=!!LQ.useAll}
 function dirOC(o,c){return c>=o?'U':'D'}
 function sessDir(v,key){
   if(v[key])return dirOC(v[key].o,v[key].c);
@@ -836,7 +836,7 @@ function drawView(v,infoHtml){
   renderSessions(v);renderArrows(v);
   if(!pres.length){svg.innerHTML='<text x="400" y="230" text-anchor="middle" fill="currentColor" font-size="18">Todavía no hay velas en esta ventana.</text>';renderAfter();return}
   var mx=Math.max.apply(null,pres.map(function(x){return x.h})),mn=Math.min.apply(null,pres.map(function(x){return x.l})),rg0=(mx-mn)||mx*0.004;
-  var liq=liqFor(v.day),liqIn=[],liqOut=[];liq.forEach(function(q){(LQ.fit||(q>=mn-rg0&&q<=mx+rg0))?liqIn.push(q):liqOut.push(q)});
+  var liq=liqFor(v.day),liqIn=[],liqOut=[];liq.forEach(function(q){(q>=mn-rg0&&q<=mx+rg0)?liqIn.push(q):liqOut.push(q)});
   liqIn.forEach(function(q){if(q>mx)mx=q;if(q<mn)mn=q});
   var pad=(mx-mn)*0.08||mx*0.002;mx+=pad;mn-=pad;
   function X(m){return L+pw*m/180}function Y(p){return T+(PB-T)*(1-(p-mn)/(mx-mn))}
@@ -846,14 +846,17 @@ function drawView(v,infoHtml){
   for(var g=0;g<=4;g++){var pv=mn+(mx-mn)*g/4;h+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+Y(pv)+'" y2="'+Y(pv)+'" stroke="currentColor" opacity="0.1"/><text x="'+(L-8)+'" y="'+(Y(pv)+4)+'" text-anchor="end" font-size="12" fill="currentColor" opacity="0.75">'+fmt(pv,0)+'</text>'}
   tt.forEach(function(m,i){h+='<line x1="'+X(m)+'" x2="'+X(m)+'" y1="'+T+'" y2="'+VB+'" stroke="currentColor" opacity="'+(m===105?0.5:0.12)+'" '+(m===105?'stroke-dasharray="6 4"':'')+'/><text x="'+X(m)+'" y="'+(PB+20)+'" text-anchor="middle" font-size="12" font-weight="'+(m===105?700:500)+'" fill="currentColor">'+tl[i]+'</text>'});
   // lineas de la vela de 14:30-15:30
-  if(v.pre){h+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+Y(v.pre.h)+'" y2="'+Y(v.pre.h)+'" stroke="#1f5fd6" stroke-width="2.5" stroke-dasharray="10 5"/><text x="'+(L+pw-2)+'" y="'+(Y(v.pre.h)-5)+'" text-anchor="end" font-size="12" font-weight="700" fill="#1f5fd6">Máx 14:30–15:30: '+fmt(v.pre.h,0)+'</text>';
-    h+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+Y(v.pre.l)+'" y2="'+Y(v.pre.l)+'" stroke="#1f5fd6" stroke-width="2.5" stroke-dasharray="10 5"/><text x="'+(L+pw-2)+'" y="'+(Y(v.pre.l)+16)+'" text-anchor="end" font-size="12" font-weight="700" fill="#1f5fd6">Mín 14:30–15:30: '+fmt(v.pre.l,0)+'</text>'}
+  if(v.pre){h+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+Y(v.pre.h)+'" y2="'+Y(v.pre.h)+'" stroke="#1f5fd6" stroke-width="2.5" stroke-dasharray="10 5"/><text class="lt" x="'+(L+pw-2)+'" y="'+(Y(v.pre.h)-5)+'" text-anchor="end" font-size="12" font-weight="700" fill="#1f5fd6">Máx 14:30–15:30: '+fmt(v.pre.h,0)+'</text>';
+    h+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+Y(v.pre.l)+'" y2="'+Y(v.pre.l)+'" stroke="#1f5fd6" stroke-width="2.5" stroke-dasharray="10 5"/><text class="lt" x="'+(L+pw-2)+'" y="'+(Y(v.pre.l)+16)+'" text-anchor="end" font-size="12" font-weight="700" fill="#1f5fd6">Mín 14:30–15:30: '+fmt(v.pre.l,0)+'</text>'}
   liqIn.forEach(function(q){var hit=pres.some(function(c){return c.h>=q&&c.l<=q});
-    h+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+Y(q)+'" y2="'+Y(q)+'" stroke="#9b30d9" stroke-width="2.5" stroke-dasharray="3 3"/><text x="'+(L+4)+'" y="'+(Y(q)-4)+'" font-size="12" font-weight="700" fill="#9b30d9">Liquidez '+fmt(q,0)+(hit?' ✓ tocado':'')+'</text>'});
+    h+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+Y(q)+'" y2="'+Y(q)+'" stroke="#9b30d9" stroke-width="2.5" stroke-dasharray="3 3"/><text class="lt" x="'+(L+4)+'" y="'+(Y(q)-4)+'" font-size="12" font-weight="700" fill="#9b30d9">Liquidez '+fmt(q,0)+(hit?' ✓ tocado':'')+'</text>'});
+  var pxl=pres[pres.length-1].c,upO=liqOut.filter(function(q){return q>mx}).sort(function(a,b){return a-b}),dnO=liqOut.filter(function(q){return q<mn}).sort(function(a,b){return b-a});
+  upO.forEach(function(q,i){var y=T+30+i*16;h+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+(T+2)+'" y2="'+(T+2)+'" stroke="#9b30d9" stroke-width="2.5" stroke-dasharray="3 3"/><text class="lt" x="'+(L+pw-4)+'" y="'+y+'" text-anchor="end" font-size="13" font-weight="700" fill="#9b30d9">▲ Liquidez '+fmt(q,0)+' ('+sgn((q/pxl-1)*100,1)+' %)</text>'});
+  dnO.forEach(function(q,i){var y=PB-10-i*16;h+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+PB+'" y2="'+PB+'" stroke="#9b30d9" stroke-width="2.5" stroke-dasharray="3 3"/><text class="lt" x="'+(L+pw-4)+'" y="'+y+'" text-anchor="end" font-size="13" font-weight="700" fill="#9b30d9">▼ Liquidez '+fmt(q,0)+' ('+sgn((q/pxl-1)*100,1)+' %)</text>'});
   var kk=v.k.filter(Boolean);
   if(kk.length){var kh=Math.max.apply(null,kk.map(function(x){return x.h})),kl=Math.min.apply(null,kk.map(function(x){return x.l}));
     h+='<line x1="'+X(60)+'" x2="'+(L+pw)+'" y1="'+Y(kh)+'" y2="'+Y(kh)+'" stroke="#1f9d55" stroke-width="1.5" stroke-dasharray="3 4" opacity="0.8"/><line x1="'+X(60)+'" x2="'+(L+pw)+'" y1="'+Y(kl)+'" y2="'+Y(kl)+'" stroke="#d14343" stroke-width="1.5" stroke-dasharray="3 4" opacity="0.8"/>';
-    h+='<text x="'+(X(60)+2)+'" y="'+(Y(kh)-4)+'" font-size="11" fill="#1f9d55">máx 15:30–16:30</text><text x="'+(X(60)+2)+'" y="'+(Y(kl)+13)+'" font-size="11" fill="#d14343">mín 15:30–16:30</text>'}
+    h+='<text class="lt" x="'+(X(60)+2)+'" y="'+(Y(kh)-4)+'" font-size="11" fill="#1f9d55">máx 15:30–16:30</text><text class="lt" x="'+(X(60)+2)+'" y="'+(Y(kl)+13)+'" font-size="11" fill="#d14343">mín 15:30–16:30</text>'}
   var vmax=Math.max.apply(null,cs.map(function(c,i){return c&&c.v>0?c.v/((COLS[i].b-COLS[i].a)/15):0}))||1;
   cs.forEach(function(c,i){if(!c)return;var col=COLS[i],up=c.c>=c.o,cl=up?'#1f9d55':'#d14343',cx=X((col.a+col.b)/2),w=Math.max(16,(X(col.b)-X(col.a))*0.6),top=Y(Math.max(c.o,c.c)),bh=Math.max(3,Math.abs(Y(c.o)-Y(c.c))),post=i>=5,op=(post&&!inclPost)?0.45:(c.live?0.5:0.9);
     if(!c.nowick)h+='<line x1="'+cx+'" x2="'+cx+'" y1="'+Y(c.h)+'" y2="'+Y(c.l)+'" stroke="'+cl+'" stroke-width="2.5" opacity="'+op+'"/>';
@@ -863,6 +866,7 @@ function drawView(v,infoHtml){
     h+='<rect class="hit" data-i="'+i+'" x="'+X(col.a)+'" y="'+T+'" width="'+(X(col.b)-X(col.a))+'" height="'+(VB-T)+'" fill="transparent"/>';
   });
   h+='<text x="'+L+'" y="'+(VT-4)+'" font-size="12" font-weight="700" fill="currentColor" opacity="0.8">Volumen (BTC; las velas largas se ajustan a 15 minutos para comparar)</text><line x1="'+L+'" x2="'+(L+pw)+'" y1="'+VB+'" y2="'+VB+'" stroke="currentColor" opacity="0.3"/>';
+  var lts=h.match(/<text class="lt"[^>]*>[^<]*<\/text>/g)||[];h=h.replace(/<text class="lt"[^>]*>[^<]*<\/text>/g,'')+lts.join('');
   svg.innerHTML=h;
   var fnote='';if(LFILE&&v.day===madDate(Date.now())){var age=(Date.now()-new Date(LFILE.updated).getTime())/3600000,px0=v.k[3]?v.k[3].c:(v.lastP||pres[pres.length-1].c),med=LFILE.levels.slice().sort(function(a,b){return a-b})[Math.floor(LFILE.levels.length/2)];fnote='Niveles automáticos de Coinglass ('+LFILE.levels.length+') guardados el '+esc(LFILE.updated.replace('T',' ').slice(0,16))+(age>6?' <b class="down">— tienen más de 6 horas: pide que se actualicen</b>':'')+(Math.abs(med/px0-1)>0.1?' <b class="down">— ATENCIÓN: no se parecen al precio actual ('+fmt(px0,0)+'); no te fíes</b>':'')+'. '}
   document.getElementById('vLiqOut').innerHTML=fnote+(liqOut.length?'Fuera de la vista: '+liqOut.map(function(q){return '<b style="color:#9b30d9">'+fmt(q,0)+'</b>'}).join(', ')+' (muy lejos del precio de estas velas).':'');
@@ -1074,12 +1078,12 @@ document.getElementById('vLiqDraw').addEventListener('click',function(){
   if(a.length){if(LQ.useAll)LQ.all=a;else{LQ.days=LQ.days||{};LQ.days[d]=a}}
   LQ.show=true;liqSave();t.value=a.join('\n');liqShow(d);liqRedraw();
   var n=liqFor(d).length,msg=document.getElementById('vLiqMsg');
-  msg.textContent=n?('Dibujados '+n+' niveles. Si no los ves junto a las velas, mira «Fuera de la vista» bajo el gráfico o marca «Ajustar el gráfico para ver también los niveles lejanos».'):'No hay ningún precio que dibujar: pega la tabla o escribe los precios.';
+  msg.textContent=n?('Dibujados '+n+' niveles. Los niveles lejanos salen como flechas ▲▼ en el borde del gráfico, con la distancia que le falta al precio.'):'No hay ningún precio que dibujar: pega la tabla o escribe los precios.';
   document.getElementById('vBox').scrollIntoView({behavior:'smooth',block:'start'})});
 document.getElementById('vLiqClear').addEventListener('click',function(){
   LQ={all:[],days:{},useAll:LQ.useAll,show:true,fit:false,fileOff:true};liqSave();document.getElementById('vLiq').value='';liqShow((VCUR&&VCUR.day)||'');liqRedraw();
   document.getElementById('vLiqMsg').textContent='Todo borrado (también los automáticos). Para volver a usar los automáticos, marca «Incluir los niveles automáticos».'});
-['vLiqShow','vLiqFit','vLiqFileOn'].forEach(function(id){document.getElementById(id).addEventListener('change',function(){LQ.show=document.getElementById('vLiqShow').checked;LQ.fit=document.getElementById('vLiqFit').checked;LQ.fileOff=!document.getElementById('vLiqFileOn').checked;liqSave();liqRedraw()})});
+['vLiqShow','vLiqFileOn'].forEach(function(id){document.getElementById(id).addEventListener('change',function(){LQ.show=document.getElementById('vLiqShow').checked;LQ.fileOff=!document.getElementById('vLiqFileOn').checked;liqSave();liqRedraw()})});
 document.getElementById('vLiqAll').addEventListener('change',function(){var d=(VCUR&&VCUR.day)||'',a=parseLiq(document.getElementById('vLiq').value);LQ.useAll=this.checked;if(this.checked&&!(LQ.all||[]).length)LQ.all=a;liqSave();liqShow(d);if(VCUR)drawView(VCUR,document.getElementById('vInfo').innerHTML)});
 setTimeout(renderCandle,0);loadDays();loadLiqFile();
 })();
