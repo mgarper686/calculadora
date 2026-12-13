@@ -33,10 +33,15 @@ button.big{font-size:17px;font-weight:600;background:var(--accent);color:#fff;bo
 ol{padding-left:22px}li{margin:4px 0}
 a{color:var(--accent)}
 .v{padding:2px 8px;border-radius:8px;font-weight:600;font-size:13px}.v.L{background:#1f9d5528;color:var(--good)}.v.S{background:#d1434328;color:var(--bad)}.v.N,.v.P{background:var(--soft);color:var(--mute)}
+#topbar{position:sticky;top:0;z-index:20;background:var(--bg);padding:6px 0;display:flex;flex-wrap:wrap;gap:8px}
+.fbox.vfull{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:8px}
+.fbox.vfull .cw{width:100%!important;max-width:1200px}.fbox.vfull .cw svg{max-height:calc(100vh - 70px)}
+body.nohelp .help{display:none!important}
 </style>
 </head>
 <body>
 <main>
+<div id="topbar"><button id="btnReload" type="button">🔄 Recargar</button><button id="btnHelp" type="button">📖 Ocultar instrucciones</button></div>
 <h1>Bitcoin en fin de semana</h1>
 <p class="note">Solo para practicar y simular. No es consejo financiero. <a href="registro.html">Registro diario</a> · <a href="index.html">Calculadora</a></p>
 
@@ -194,7 +199,7 @@ function chart(wrap,cs,o){
   Array.prototype.forEach.call(svg.querySelectorAll('.hit'),function(el){
     function show(){var i=+el.getAttribute('data-i'),x=cs[i];tip.innerHTML='<b>'+lbl(x.t)+'</b><br>Abre '+fmt(x.o,2)+' · cierra '+fmt(x.c,2)+'<br>Máx '+fmt(x.h,2)+' · Mín '+fmt(x.l,2)+'<br>Volumen '+fmt(x.v||0,1)+' BTC · '+sgn((x.c/x.o-1)*100,2)+' %';
       var sr=svg.getBoundingClientRect(),k=sr.width/W;tip.style.display='block';tip.style.left=Math.min(Math.max(X(i)*k-70,0),sr.width-tip.offsetWidth)+'px';tip.style.top=Math.max(Y(x.h)*k-86,0)+'px'}
-    ['mouseenter','touchstart','click'].forEach(function(ev){el.addEventListener(ev,show)});
+    ['mouseenter','touchstart'].forEach(function(ev){el.addEventListener(ev,show)});el.addEventListener('touchend',function(){tip.style.display='none'});el.addEventListener('touchcancel',function(){tip.style.display='none'});
     el.addEventListener('mouseleave',function(){tip.style.display='none'});
   });
 }
@@ -357,6 +362,34 @@ function runStats(){
 $('#wStatBtn').addEventListener('click',function(){runStats();$('#wStats').scrollIntoView({behavior:'smooth',block:'start'})});
 
 loadHist().then(function(){buildWeekends();live();setInterval(live,15000)});
+})();
+</script>
+<script>
+(function(){
+  function $(s){return document.querySelector(s)}
+  // instrucciones: todos los parrafos explicativos y el texto de la estrategia
+  Array.prototype.forEach.call(document.querySelectorAll('p.note:not([id]),ol,ul:not(.chk)'),function(e){if(!e.closest('#topbar')&&e.id!=='liveInfo')e.classList.add('help')});
+  var sec1=document.querySelector('section.card');if(sec1)Array.prototype.forEach.call(sec1.children,function(e){if(e.tagName!=='H2'&&e.id!=='verdictBox')e.classList.add('help')});
+  var hb=$('#btnHelp');
+  function setHelp(off){document.body.classList.toggle('nohelp',off);hb.textContent=off?'📖 Mostrar instrucciones':'📖 Ocultar instrucciones';try{localStorage.setItem('fds-nohelp',off?'1':'0')}catch(e){}}
+  try{if(localStorage.getItem('fds-nohelp')==='1')setHelp(true)}catch(e){}
+  hb.addEventListener('click',function(){setHelp(!document.body.classList.contains('nohelp'))});
+  $('#btnReload').addEventListener('click',function(){location.reload()});
+  // lupas y pantalla completa para cada grafico
+  var VZ=[50,65,80,100];
+  [['liveW','Gráfico en vivo'],['wW','Gráfico del fin de semana']].forEach(function(a){
+    var cw=document.getElementById(a[0]);if(!cw)return;
+    var box=document.createElement('div');box.className='fbox';cw.parentNode.insertBefore(box,cw);
+    var bar=document.createElement('div');bar.className='bar';bar.style.cssText='margin:4px 0;gap:6px';
+    bar.innerHTML='<span class="note">Gráfico:</span><button type="button" class="zo" aria-label="Reducir gráfico">🔍 −</button><button type="button" class="zi" aria-label="Ampliar gráfico">🔍 +</button><button type="button" class="fu">⛶ Pantalla completa</button>';
+    box.appendChild(bar);box.appendChild(cw);cw.style.margin='0 auto';
+    var z=3;function ap(){cw.style.width=VZ[z]+'%'}
+    bar.querySelector('.zo').onclick=function(){if(z>0){z--;ap()}};bar.querySelector('.zi').onclick=function(){if(z<3){z++;ap()}};
+    function tg(){var on=!box.classList.contains('vfull');box.classList.toggle('vfull',on);document.body.style.overflow=on?'hidden':'';bar.querySelector('.fu').textContent=on?'✕ Salir de pantalla completa':'⛶ Pantalla completa';if(on)box.scrollTop=0}
+    bar.querySelector('.fu').onclick=tg;
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&box.classList.contains('vfull'))tg()});
+  });
+  document.addEventListener('touchstart',function(e){if(!e.target.closest||!e.target.closest('.cw svg'))Array.prototype.forEach.call(document.querySelectorAll('.tip'),function(t){t.style.display='none'})},{passive:true});
 })();
 </script>
 </body>
