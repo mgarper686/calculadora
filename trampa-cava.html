@@ -24,6 +24,7 @@ button.big{font-size:17px;font-weight:600;background:var(--accent);color:#fff;bo
 .sig{font-size:20px;font-weight:700;padding:10px 12px;border-radius:10px;margin:8px 0}
 .sig.buy{background:#1f9d5522;color:var(--good)}.sig.sell{background:#d1434322;color:var(--bad)}.sig.wait{background:var(--soft)}
 .leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;margin:8px 0;color:var(--mute,#666)}.leg span{display:inline-flex;align-items:center;gap:5px}.leg .sw{display:inline-block;width:18px;height:4px;border-radius:2px}.leg .bd{display:inline-flex;width:18px;height:18px;border-radius:50%;color:#fff;font-size:11px;align-items:center;justify-content:center}
+.card>h2.fold{cursor:pointer;user-select:none;display:flex;align-items:center;gap:8px;justify-content:space-between}.card>h2.fold::after{content:'▾';font-size:.9em;opacity:.7;flex:none;border:1px solid currentColor;border-radius:6px;padding:0 7px}.card.collapsed>h2.fold::after{content:'▸ Mostrar'}.card.collapsed>*:not(h2){display:none!important}.card.collapsed{padding-bottom:12px}
 .cw{position:relative;width:100%}.cw svg{width:100%;height:auto;display:block;touch-action:manipulation}
 .tip{position:absolute;pointer-events:none;display:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap;z-index:5}
 .chk{list-style:none;padding:0;margin:6px 0}.chk li{padding:3px 0}
@@ -45,7 +46,7 @@ body.nohelp .help{display:none!important}
 </head>
 <body>
 <main>
-<div id="topbar"><button id="btnReload" type="button">🔄 Recargar</button><button id="btnHelp" type="button">📖 Ocultar instrucciones</button></div>
+<div id="topbar"><button id="btnReload" type="button">🔄 Recargar</button><button id="btnHelp" type="button">📖 Ocultar instrucciones</button><button id="btnFold" type="button">▴ Recoger todos los cuadros</button></div>
 <h1>Trampa alcista y bajista (método Cava)</h1>
 <p class="note">Solo para practicar y simular. No es consejo financiero. <a href="index.html">Calculadora</a> · <a href="registro.html">Registro diario</a> · <a href="fin-de-semana.html">Fin de semana</a></p>
 
@@ -510,6 +511,22 @@ init();
   function tg(){var on=!box.classList.contains('vfull');box.classList.toggle('vfull',on);document.body.style.overflow=on?'hidden':'';$('#fu').textContent=on?'✕ Salir de pantalla completa':'⛶ Pantalla completa';if(on)box.scrollTop=0}
   $('#fu').onclick=tg;document.addEventListener('keydown',function(e){if(e.key==='Escape'&&box.classList.contains('vfull'))tg()});
   document.addEventListener('touchstart',function(e){if(!e.target.closest||!e.target.closest('.cw svg'))$('#cTip').style.display='none'},{passive:true});
+})();
+
+(function(){
+  var cards=Array.prototype.slice.call(document.querySelectorAll('section.card')).filter(function(c){return c.querySelector(':scope>h2')});
+  var KEY='cava-plegados',saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+  function keyOf(c){return c.querySelector(':scope>h2').textContent.trim().slice(0,40)}
+  function save(){var o={};cards.forEach(function(c){if(c.classList.contains('collapsed'))o[keyOf(c)]=1});try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+  function setC(c,on){c.classList.toggle('collapsed',on);var h=c.querySelector(':scope>h2');h.setAttribute('aria-expanded',on?'false':'true');
+    if(!on){var sv=c.querySelector('svg');if(sv&&window.AN&&typeof render==='function'&&c.querySelector('#cSvg')){try{render()}catch(e){}}}}
+  function btn(){var anyOpen=cards.some(function(c){return !c.classList.contains('collapsed')});document.getElementById('btnFold').textContent=anyOpen?'▴ Recoger todos los cuadros':'▾ Mostrar todos los cuadros'}
+  cards.forEach(function(c){var h=c.querySelector(':scope>h2');h.classList.add('fold');h.setAttribute('role','button');h.setAttribute('tabindex','0');
+    h.addEventListener('click',function(){setC(c,!c.classList.contains('collapsed'));save();btn()});
+    h.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();h.click()}});
+    setC(c,!!saved[keyOf(c)])});
+  document.getElementById('btnFold').addEventListener('click',function(){var anyOpen=cards.some(function(c){return !c.classList.contains('collapsed')});cards.forEach(function(c){setC(c,anyOpen)});save();btn()});
+  btn();
 })();
 </script>
 </body>
