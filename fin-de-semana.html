@@ -36,6 +36,7 @@ a{color:var(--accent)}
 #topbar{position:sticky;top:0;z-index:20;background:var(--bg);padding:6px 0;display:flex;flex-wrap:wrap;gap:8px}
 .fbox.vfull{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:8px}
 .fbox.vfull .cw{width:100%!important;max-width:1200px}.fbox.vfull .cw svg{max-height:calc(100vh - 70px)}
+svg .lt{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
 body.nohelp .help{display:none!important}
 </style>
 </head>
@@ -186,15 +187,16 @@ function chart(wrap,cs,o){
     h+='<rect class="hit" data-i="'+i+'" x="'+(cx-step/2)+'" y="'+T+'" width="'+step+'" height="'+(VB-T)+'" fill="transparent"/>';
   });
   h+='<text x="'+L+'" y="'+(VT-6)+'" font-size="13" font-weight="700" fill="currentColor" opacity="0.8">Volumen (BTC por vela)</text><line x1="'+L+'" x2="'+(L+pw)+'" y1="'+VB+'" y2="'+VB+'" stroke="currentColor" opacity="0.3"/>';
-  h+='<line x1="'+L+'" x2="'+(W-4)+'" y1="'+Y(hi)+'" y2="'+Y(hi)+'" stroke="#1f9d55" stroke-width="2.5" stroke-dasharray="10 5"/><text x="'+(W-4)+'" y="'+(Y(hi)-6)+'" text-anchor="end" font-size="13" font-weight="700" fill="#1f9d55">Máx '+fmt(hi,0)+'</text>';
-  h+='<line x1="'+L+'" x2="'+(W-4)+'" y1="'+Y(lo)+'" y2="'+Y(lo)+'" stroke="#d14343" stroke-width="2.5" stroke-dasharray="10 5"/><text x="'+(W-4)+'" y="'+(Y(lo)+17)+'" text-anchor="end" font-size="13" font-weight="700" fill="#d14343">Mín '+fmt(lo,0)+'</text>';
-  if(o.last){var lc=cs[n-1].c;h+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+Y(lc)+'" y2="'+Y(lc)+'" stroke="#1f5fd6" stroke-width="1.3"/><text x="'+(L+pw+2)+'" y="'+(Y(lc)+4)+'" font-size="11" font-weight="700" fill="#1f5fd6">'+fmt(lc,0)+'</text>'}
+  h+='<line x1="'+L+'" x2="'+(W-4)+'" y1="'+Y(hi)+'" y2="'+Y(hi)+'" stroke="#1f9d55" stroke-width="2.5" stroke-dasharray="10 5"/><text class="lt" x="'+(W-4)+'" y="'+(Y(hi)-6)+'" text-anchor="end" font-size="13" font-weight="700" fill="#1f9d55">Máx '+fmt(hi,0)+'</text>';
+  h+='<line x1="'+L+'" x2="'+(W-4)+'" y1="'+Y(lo)+'" y2="'+Y(lo)+'" stroke="#d14343" stroke-width="2.5" stroke-dasharray="10 5"/><text class="lt" x="'+(W-4)+'" y="'+(Y(lo)+17)+'" text-anchor="end" font-size="13" font-weight="700" fill="#d14343">Mín '+fmt(lo,0)+'</text>';
+  if(o.last){var lc=cs[n-1].c;h+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+Y(lc)+'" y2="'+Y(lc)+'" stroke="#1f5fd6" stroke-width="1.3"/><text class="lt" x="'+(L+pw-3)+'" y="'+(Y(lc)-5)+'" text-anchor="end" font-size="13" font-weight="700" fill="#1f5fd6">Ahora '+fmt(lc,0)+'</text>'}
   (o.trades||[]).forEach(function(tr){
     var xi=X(tr.i),yi=Y(tr.entry),col=tr.side>0?'#1f9d55':'#d14343',xe=X(tr.j),ye=Y(tr.exit),rc=tr.res>0?'#1f9d55':'#d14343';
     h+='<line x1="'+xi+'" y1="'+yi+'" x2="'+xe+'" y2="'+ye+'" stroke="'+rc+'" stroke-width="2" stroke-dasharray="4 3"/>';
     h+=tr.side>0?'<path d="M'+xi+' '+(yi+4)+' l-8 14 l16 0 z" fill="'+col+'" stroke="#fff" stroke-width="1.5"/>':'<path d="M'+xi+' '+(yi-4)+' l-8 -14 l16 0 z" fill="'+col+'" stroke="#fff" stroke-width="1.5"/>';
     h+='<circle cx="'+xe+'" cy="'+ye+'" r="5" fill="'+rc+'" stroke="#fff" stroke-width="1.5"/><text x="'+xe+'" y="'+(ye+(tr.res>0?-9:18))+'" text-anchor="middle" font-size="12" font-weight="700" fill="'+rc+'">'+sgn(tr.res,2)+' %</text>';
   });
+  var lts=h.match(/<text class="lt"[^>]*>[^<]*<\/text>/g)||[];h=h.replace(/<text class="lt"[^>]*>[^<]*<\/text>/g,'')+lts.join('');
   svg.innerHTML=h;
   Array.prototype.forEach.call(svg.querySelectorAll('.hit'),function(el){
     function show(){var i=+el.getAttribute('data-i'),x=cs[i];tip.innerHTML='<b>'+lbl(x.t)+'</b><br>Abre '+fmt(x.o,2)+' · cierra '+fmt(x.c,2)+'<br>Máx '+fmt(x.h,2)+' · Mín '+fmt(x.l,2)+'<br>Volumen '+fmt(x.v||0,1)+' BTC · '+sgn((x.c/x.o-1)*100,2)+' %';
