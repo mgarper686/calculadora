@@ -2,10 +2,15 @@
 """Guarda el historial de Bitcoin en velas de 15 minutos (apertura, maximo, minimo, cierre y volumen en BTC)
 en historial-btc.json, sin borrar lo anterior. Fuente: Coinbase; respaldo: Kraken."""
 import json, sys, time, urllib.request, urllib.error, datetime as dt
+from zoneinfo import ZoneInfo
 
 FILE = "historial-btc.json"
 STEP = 900
-BACKFILL_DAYS = 120          # solo la primera vez
+BACKFILL_DAYS = 120          # solo la primera vez (velas de 15 minutos guardadas)
+KEEP_RAW_DAYS = 150          # velas de 15 minutos que se conservan en el archivo
+DAYS_BACK = 740              # dias (unos 2 anos) de resumenes diarios
+MAD = ZoneInfo("Europe/Madrid")
+EXITS = ["17:30", "18:30", "22:00", "01:00"]
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; historial-bot)", "Accept": "application/json"}
 
 
@@ -51,13 +56,73 @@ def kraken(p1):
     return out
 
 
+def mad_epoch(d, hhmm, shift=0):
+    y, m, dd = map(int, d.split("-"))
+    h, mi = map(int, hhmm.split(":"))
+    base = dt.datetime(y, m, dd, h, mi, tzinfo=MAD) + dt.timedelta(days=shift)
+    return int(base.timestamp())
+
+
+def agg(pool, t0, n):
+    """Junta n velas de 15 minutos desde t0 en una: [apertura, maximo, minimo, cierre, volumen]."""
+    cs = [pool.get(t0 + STEP * i) for i in range(n)]
+    if any(c is None for c in cs):
+        return None
+    v = sum(c[5] if len(c) > 5 else 0 for c in cs)
+    return [cs[0][1], max(c[2] for c in cs), min(c[3] for c in cs), cs[-1][4], round(v, 3)]
+
+
+def build_day(pool, d):
+    """Resumen de un dia (hora de Madrid) a partir de velas de 15 min, o None si faltan datos."""
+    e = lambda hh, sh=0: mad_epoch(d, hh, sh)
+    o = lambda hh, sh=0: (pool.get(e(hh, sh)) or [None, None])[1]
+    a0, a1, l0, l1 = o("01:00"), o("08:00"), o("09:00"), o("15:30")
+    pre = agg(pool, e("14:30"), 4)
+    k = [agg(pool, e("15:30") + STEP * i, 1) for i in range(4)]
+    q = [agg(pool, e("16:30") + 1800 * i, 2) for i in range(2)]
+    if None in (a0, a1, l0, l1, pre) or any(c is None for c in k):
+        return None
+    rec = {"a": [a0, a1], "l": [l0, l1], "p": pre, "k": k, "x": {}}
+    rec["q"] = [c for c in q if c is not None]
+    x = {}
+    for hh in EXITS:
+        v = o(hh, 1 if hh == "01:00" else 0)
+        if v is not None:
+            x[hh] = v
+    rec["x"] = x
+    hs, ls = [], []
+    t = e("16:30")
+    while t < e("22:00"):
+        c = pool.get(t)
+        if c:
+            hs.append(c[2]); ls.append(c[3])
+        t += STEP
+    if hs:
+        rec["m"] = [max(hs), min(ls)]
+    return rec
+
+
+def build_days(pool, days, from_day):
+    """Recalcula los dias desde from_day (YYYY-MM-DD) hasta hoy y los junta con days."""
+    d = dt.date.fromisoformat(from_day)
+    today = dt.datetime.now(MAD).date()
+    while d <= today:
+        if d.weekday() < 5:
+            r = build_day(pool, d.isoformat())
+            if r:
+                days[d.isoformat()] = r
+        d += dt.timedelta(days=1)
+    return days
+
+
 def main():
     now = int(time.time())
     try:
-        old = json.load(open(FILE, encoding="utf-8"))["candles"]
+        old = json.load(open(FILE, encoding="utf-8"))
     except Exception:
-        old = []
-    have = {c[0]: c for c in old}
+        old = {}
+    have = {c[0]: c for c in old.get("candles", [])}
+    days = old.get("days", {})
     p1 = (max(have) - 2 * 3600) if have else now - BACKFILL_DAYS * 86400
     # velas guardadas antes sin volumen: se vuelven a bajar para completarlas
     sinvol = [t for t, c in have.items() if len(c) < 6]
@@ -77,10 +142,29 @@ def main():
     for t, c in new.items():
         if t + STEP <= now:          # solo velas ya cerradas
             have[t] = c
-    out = [have[t] for t in sorted(have)]
-    json.dump({"updated": iso(now), "step": STEP, "source": src, "candles": out},
+
+    # resumenes diarios de los ultimos ~2 anos (hora de Madrid)
+    pool = dict(have)
+    if days:
+        from_day = (dt.date.fromisoformat(max(days)) - dt.timedelta(days=3)).isoformat()
+        need_from = mad_epoch(from_day, "00:00", -1)
+    else:
+        from_day = (dt.datetime.now(MAD).date() - dt.timedelta(days=DAYS_BACK)).isoformat()
+        need_from = mad_epoch(from_day, "00:00", -1)
+    if min(pool) > need_from:
+        try:
+            extra = coinbase(need_from // STEP * STEP, min(pool))
+            for t, c in extra.items():
+                pool.setdefault(t, c)
+        except Exception as e:
+            print("No se pudo bajar el historial largo:", e, file=sys.stderr)
+    days = build_days(pool, days, from_day)
+
+    limit = now - KEEP_RAW_DAYS * 86400
+    out = [have[t] for t in sorted(have) if t >= limit]
+    json.dump({"updated": iso(now), "step": STEP, "source": src, "candles": out, "days": days},
               open(FILE, "w", encoding="utf-8"), separators=(",", ":"))
-    print("OK", len(out), "velas, desde", iso(out[0][0]), "hasta", iso(out[-1][0]), "fuente", src)
+    print("OK", len(out), "velas de 15 min,", len(days), "dias resumidos, fuente", src)
 
 
 if __name__ == "__main__":
