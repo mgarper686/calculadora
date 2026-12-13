@@ -1,12 +1,15 @@
 {
+ "id": "index.html",
  "name": "Calculadora y señales",
  "short_name": "Calculadora",
  "start_url": "index.html",
- "scope": "./",
+ "scope": "index.html",
  "display": "standalone",
+ "orientation": "any",
  "background_color": "#f7931a",
  "theme_color": "#f7931a",
  "lang": "es",
+ "prefer_related_applications": false,
  "icons": [
   {
    "src": "calc-192.png",

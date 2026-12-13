@@ -1,12 +1,15 @@
 {
+ "id": "registro.html",
  "name": "Registro diario de Bitcoin",
  "short_name": "Registro BTC",
  "start_url": "registro.html",
- "scope": "./",
+ "scope": "registro.html",
  "display": "standalone",
- "background_color": "#f7931a",
- "theme_color": "#f7931a",
+ "orientation": "any",
+ "background_color": "#1f9d55",
+ "theme_color": "#1f9d55",
  "lang": "es",
+ "prefer_related_applications": false,
  "icons": [
   {
    "src": "diario-192.png",
