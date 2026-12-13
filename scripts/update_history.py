@@ -90,15 +90,20 @@ def build_day(pool, d):
         if v is not None:
             x[hh] = v
     rec["x"] = x
-    hs, ls = [], []
+    hs, ls, path = [], [], []
     t = e("16:30")
     while t < e("22:00"):
         c = pool.get(t)
         if c:
             hs.append(c[2]); ls.append(c[3])
+            path.append([c[2], c[3]])
+        else:
+            path.append(None)
         t += STEP
     if hs:
         rec["m"] = [max(hs), min(ls)]
+    rec["r"] = path          # maximo y minimo de cada vela de 15 min de 16:30 a 22:00
+    rec["e"] = (pool.get(e("16:30")) or [None, None])[1]   # precio a las 16:30
     return rec
 
 
@@ -147,6 +152,9 @@ def main():
     pool = dict(have)
     if days:
         from_day = (dt.date.fromisoformat(max(days)) - dt.timedelta(days=3)).isoformat()
+        sin_ruta = [d for d in days if "r" not in days[d]]
+        if sin_ruta:                       # dias guardados antes de existir la ruta: se rehacen
+            from_day = min(from_day, min(sin_ruta))
         need_from = mad_epoch(from_day, "00:00", -1)
     else:
         from_day = (dt.datetime.now(MAD).date() - dt.timedelta(days=DAYS_BACK)).isoformat()
