@@ -1,0 +1,31 @@
+name: Guardar 3 años por horas
+on:
+  schedule:
+    - cron: "25 4,10,16,22 * * *"   # cuatro veces al dia (UTC)
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: hourly
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/update_hourly.py
+      - name: Guardar cambios
+        run: |
+          git config user.name "precios-bot"
+          git config user.email "precios-bot@users.noreply.github.com"
+          git add historial-horas.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Actualizar historial por horas"
+            for i in 1 2 3; do
+              git pull --rebase origin main && git push && break
+              sleep 5
+            done
+          fi
