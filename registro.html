@@ -146,10 +146,19 @@ details>summary{cursor:pointer;color:var(--accent);margin:6px 0}
   <div id="vSess" style="margin:6px 0;font-size:15px"></div>
   <div id="vBox"><div id="vTools" class="bar" style="margin:4px 0;gap:6px"><span style="font-size:14px;color:var(--mute)">Gráfico:</span><button id="vZoomOut" type="button" aria-label="Reducir gráfico">🔍 −</button><button id="vZoomIn" type="button" aria-label="Ampliar gráfico">🔍 +</button><button id="vFull" type="button">⛶ Pantalla completa</button></div>
   <div id="vWrap" style="position:relative;width:100%;margin:0 auto"><svg id="vSvg" viewBox="0 0 800 560" style="width:100%;height:auto;display:block;touch-action:manipulation" role="img" aria-label="Velas de Bitcoin de 14:30 a 17:30"></svg><div id="vTip" style="position:absolute;pointer-events:none;display:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap;z-index:5"></div></div></div>
-  <details id="vLiqBox" style="margin:8px 0"><summary style="cursor:pointer;font-weight:700">Puntos de liquidez (los que marcan otras plataformas)</summary>
-    <p class="note">Escribe los precios donde hay liquidez (un precio por línea o separados por comas, por ejemplo 101500, 99800). También puedes copiar y pegar la tabla «Niveles clave de liquidación» de Coinglass: se queda solo con el primer número de cada línea. Se dibujan en las velas con una línea morada: son zonas que suelen visitar los creadores de mercado. Si una vela ya los ha tocado, lo indica.</p>
-    <textarea id="vLiq" rows="3" placeholder="101500&#10;99800" style="width:100%"></textarea>
-    <label style="display:block;margin-top:4px"><input type="checkbox" id="vLiqAll"> Usar los mismos puntos en todos los días (si no, se guardan solo para el día elegido)</label></details>
+  <details id="vLiqBox" style="margin:8px 0"><summary style="cursor:pointer;font-weight:700">Puntos de liquidez (Coinglass u otra plataforma)</summary>
+    <ol class="note" style="margin:6px 0 6px 18px;padding:0">
+      <li>Pulsa <a id="vCg" href="https://www.coinglass.com/es/LiquidationHeatMap/BTC" target="_blank" rel="noopener">Abrir Coinglass</a> y copia la tabla «Niveles clave de liquidación».</li>
+      <li>Vuelve aquí y pégala en la casilla: se quedan solo los precios.</li>
+      <li>Pulsa «Dibujar en las velas». Las líneas moradas aparecen junto a las velas.</li>
+    </ol>
+    <textarea id="vLiq" rows="5" placeholder="Pega aquí la tabla de Coinglass, o escribe un precio por línea (101500)" style="width:100%"></textarea>
+    <div class="bar" style="margin-top:6px"><button id="vLiqDraw" type="button" class="big">✔ Dibujar en las velas</button><button id="vLiqClear" type="button">🗑 Borrar todo</button></div>
+    <label style="display:block;margin-top:4px"><input type="checkbox" id="vLiqShow" checked> Mostrar las líneas de liquidez</label>
+    <label style="display:block"><input type="checkbox" id="vLiqFit"> Ajustar el gráfico para ver también los niveles lejanos (las velas se aplastan)</label>
+    <label style="display:block"><input type="checkbox" id="vLiqFileOn" checked> Incluir los niveles automáticos de liquidez.json (los que te preparo yo)</label>
+    <label style="display:block"><input type="checkbox" id="vLiqAll"> Usar los mismos puntos en todos los días (si no, se guardan solo para el día elegido)</label>
+    <div id="vLiqMsg" class="note"></div></details>
   <div id="vArrowRow" class="bar" style="margin-top:8px;justify-content:space-between;align-items:center"><div id="vArrows" style="font-size:20px;font-weight:700"></div><button id="vProbBtn" type="button" class="big">Calcular la probabilidad: ¿comprar o vender?</button></div>
   <div id="vLiqRec" class="note"></div>
   <div id="vLiqOut" class="note"></div>
@@ -767,9 +776,9 @@ function parseLiq(t){
   return out}
 var LFILE=null;
 function liqManual(day){return LQ.useAll?(LQ.all||[]):((LQ.days||{})[day]||[])}
-function liqFor(day){var a=liqManual(day).slice();if(LFILE&&LFILE.levels&&day===madDate(Date.now()))LFILE.levels.forEach(function(q){if(a.indexOf(q)<0)a.push(q)});return a}
+function liqFor(day){if(LQ.show===false)return [];var a=liqManual(day).slice();if(LFILE&&LFILE.levels&&LQ.fileOff!==true&&day===madDate(Date.now()))LFILE.levels.forEach(function(q){if(a.indexOf(q)<0)a.push(q)});return a}
 function loadLiqFile(){fetch('liquidez.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){if(j&&j.levels&&j.levels.length){LFILE=j;if(VCUR)drawView(VCUR,document.getElementById('vInfo').innerHTML)}}).catch(function(){})}
-function liqShow(day){var t=document.getElementById('vLiq');if(!t)return;t.value=liqManual(day).join('\n');document.getElementById('vLiqAll').checked=!!LQ.useAll}
+function liqShow(day){document.getElementById('vLiqShow').checked=LQ.show!==false;document.getElementById('vLiqFit').checked=!!LQ.fit;document.getElementById('vLiqFileOn').checked=LQ.fileOff!==true;var t=document.getElementById('vLiq');if(!t)return;t.value=liqManual(day).join('\n');document.getElementById('vLiqAll').checked=!!LQ.useAll}
 function dirOC(o,c){return c>=o?'U':'D'}
 function sessDir(v,key){
   if(v[key])return dirOC(v[key].o,v[key].c);
@@ -826,7 +835,7 @@ function drawView(v,infoHtml){
   renderSessions(v);renderArrows(v);
   if(!pres.length){svg.innerHTML='<text x="400" y="230" text-anchor="middle" fill="currentColor" font-size="18">Todavía no hay velas en esta ventana.</text>';renderAfter();return}
   var mx=Math.max.apply(null,pres.map(function(x){return x.h})),mn=Math.min.apply(null,pres.map(function(x){return x.l})),rg0=(mx-mn)||mx*0.004;
-  var liq=liqFor(v.day),liqIn=[],liqOut=[];liq.forEach(function(q){(q>=mn-rg0&&q<=mx+rg0)?liqIn.push(q):liqOut.push(q)});
+  var liq=liqFor(v.day),liqIn=[],liqOut=[];liq.forEach(function(q){(LQ.fit||(q>=mn-rg0&&q<=mx+rg0))?liqIn.push(q):liqOut.push(q)});
   liqIn.forEach(function(q){if(q>mx)mx=q;if(q<mn)mn=q});
   var pad=(mx-mn)*0.08||mx*0.002;mx+=pad;mn-=pad;
   function X(m){return L+pw*m/180}function Y(p){return T+(PB-T)*(1-(p-mn)/(mx-mn))}
@@ -1048,6 +1057,18 @@ document.getElementById('vFull').addEventListener('click',toggleFull);
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.getElementById('vBox').classList.contains('vfull'))toggleFull()});
 document.getElementById('vLiq').addEventListener('input',function(){var d=(VCUR&&VCUR.day)||document.getElementById('vDay').value,a=parseLiq(this.value);if(LQ.useAll)LQ.all=a;else{LQ.days=LQ.days||{};LQ.days[d]=a}liqSave();if(VCUR)drawView(VCUR,document.getElementById('vInfo').innerHTML)});
 document.getElementById('vLiq').addEventListener('paste',function(){var t=this;setTimeout(function(){var a=parseLiq(t.value);t.value=a.join('\n');t.dispatchEvent(new Event('input'))},50)});
+function liqRedraw(){if(VCUR)drawView(VCUR,document.getElementById('vInfo').innerHTML)}
+document.getElementById('vLiqDraw').addEventListener('click',function(){
+  var t=document.getElementById('vLiq'),a=parseLiq(t.value),d=(VCUR&&VCUR.day)||document.getElementById('vDay').value;
+  if(a.length){if(LQ.useAll)LQ.all=a;else{LQ.days=LQ.days||{};LQ.days[d]=a}}
+  LQ.show=true;liqSave();t.value=a.join('\n');liqShow(d);liqRedraw();
+  var n=liqFor(d).length,msg=document.getElementById('vLiqMsg');
+  msg.textContent=n?('Dibujados '+n+' niveles. Si no los ves junto a las velas, mira «Fuera de la vista» bajo el gráfico o marca «Ajustar el gráfico para ver también los niveles lejanos».'):'No hay ningún precio que dibujar: pega la tabla o escribe los precios.';
+  document.getElementById('vBox').scrollIntoView({behavior:'smooth',block:'start'})});
+document.getElementById('vLiqClear').addEventListener('click',function(){
+  LQ={all:[],days:{},useAll:LQ.useAll,show:true,fit:false,fileOff:true};liqSave();document.getElementById('vLiq').value='';liqShow((VCUR&&VCUR.day)||'');liqRedraw();
+  document.getElementById('vLiqMsg').textContent='Todo borrado (también los automáticos). Para volver a usar los automáticos, marca «Incluir los niveles automáticos».'});
+['vLiqShow','vLiqFit','vLiqFileOn'].forEach(function(id){document.getElementById(id).addEventListener('change',function(){LQ.show=document.getElementById('vLiqShow').checked;LQ.fit=document.getElementById('vLiqFit').checked;LQ.fileOff=!document.getElementById('vLiqFileOn').checked;liqSave();liqRedraw()})});
 document.getElementById('vLiqAll').addEventListener('change',function(){var d=(VCUR&&VCUR.day)||'',a=parseLiq(document.getElementById('vLiq').value);LQ.useAll=this.checked;if(this.checked&&!(LQ.all||[]).length)LQ.all=a;liqSave();liqShow(d);if(VCUR)drawView(VCUR,document.getElementById('vInfo').innerHTML)});
 setTimeout(renderCandle,0);loadDays();loadLiqFile();
 })();
