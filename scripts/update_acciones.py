@@ -26,7 +26,25 @@ TICKERS = {  # clave: (nombre, simbolo Yahoo, simbolo Stooq)
     "XBI":  ("Biotecnología (ETF XBI)", "XBI", "xbi.us"),
     "BTC":  ("Bitcoin (referencia)", "BTC-USD", None),
 }
+EXTRA = {  # rastreador: otras acciones para ver donde funciona el metodo (se guardan 2 anos)
+    "META":  ("Meta", "META", "meta.us"), "GOOGL": ("Alphabet (Google)", "GOOGL", "googl.us"),
+    "AVGO":  ("Broadcom", "AVGO", "avgo.us"), "AMD": ("AMD", "AMD", "amd.us"),
+    "NFLX":  ("Netflix", "NFLX", "nflx.us"), "CRWD": ("CrowdStrike (ciberseguridad)", "CRWD", "crwd.us"),
+    "PANW":  ("Palo Alto (ciberseguridad)", "PANW", "panw.us"), "PLTR": ("Palantir", "PLTR", "pltr.us"),
+    "MU":    ("Micron", "MU", "mu.us"), "INTC": ("Intel", "INTC", "intc.us"),
+    "DIS":   ("Disney", "DIS", "dis.us"), "COST": ("Costco", "COST", "cost.us"),
+    "PEP":   ("PepsiCo", "PEP", "pep.us"), "MRK": ("Merck", "MRK", "mrk.us"),
+    "LLY":   ("Eli Lilly", "LLY", "lly.us"), "UNH": ("UnitedHealth", "UNH", "unh.us"),
+    "ABBV":  ("AbbVie", "ABBV", "abbv.us"), "HD": ("Home Depot", "HD", "hd.us"),
+    "V":     ("Visa", "V", "v.us"), "BRK-B": ("Berkshire Hathaway", "BRK-B", "brk-b.us"),
+    "GS":    ("Goldman Sachs", "GS", "gs.us"), "BAC": ("Bank of America", "BAC", "bac.us"),
+    "CVX":   ("Chevron", "CVX", "cvx.us"), "CAT": ("Caterpillar", "CAT", "cat.us"),
+    "BA":    ("Boeing", "BA", "ba.us"), "NEM": ("Newmont (oro)", "NEM", "nem.us"),
+    "FCX":   ("Freeport (cobre)", "FCX", "fcx.us"), "QQQ": ("Nasdaq 100 (ETF QQQ)", "QQQ", "qqq.us"),
+    "TLT":   ("Bonos EEUU largo plazo (ETF TLT)", "TLT", "tlt.us"), "IWM": ("Small caps (ETF IWM)", "IWM", "iwm.us"),
+}
 KEEP_BARS = 1000
+KEEP_EXTRA = 640
 WAITS = [6, 15, 30, 60]
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
            "Accept": "application/json,text/plain,*/*", "Accept-Language": "en-US,en;q=0.9"}
@@ -110,7 +128,8 @@ def main():
         old = {}
     tick = old.get("tickers", {})
     fails = []
-    for key, (name, ysym, ssym) in TICKERS.items():
+    todo = [(k, v, False) for k, v in TICKERS.items()] + [(k, v, True) for k, v in EXTRA.items()]
+    for key, (name, ysym, ssym), extra in todo:
         new, src = None, None
         try:
             new, src = yahoo(ysym), "Yahoo"
@@ -125,8 +144,10 @@ def main():
         if new:
             bars.update(new)
         if bars:
-            ordered = [bars[d] for d in sorted(bars)][-KEEP_BARS:]
+            ordered = [bars[d] for d in sorted(bars)][-(KEEP_EXTRA if extra else KEEP_BARS):]
             tick[key] = {"name": name, "src": src or tick.get(key, {}).get("src", ""), "bars": ordered}
+            if extra:
+                tick[key]["extra"] = True
         time.sleep(2)
     if not tick:
         sys.exit("No se pudo bajar ninguna accion")
