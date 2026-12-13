@@ -140,7 +140,7 @@ details>summary{cursor:pointer;color:var(--accent);margin:6px 0}
 <section class="card" aria-labelledby="h-vela">
   <p class="note"><a href="fin-de-semana.html">Ver la página de fin de semana →</a></p>
   <h2 id="h-vela">Velas del día (14:30 → 17:30)</h2>
-  <p class="note">Se ve la vela de 1 hora anterior (14:30–15:30) con su máximo y su mínimo en líneas azules, las 4 velas de 15 minutos de 15:30 a 16:30 y, <b>solo para ver</b>, las dos velas siguientes de 30 minutos (no cuentan en el cálculo salvo que pulses el botón). Los días con ● vienen del historial guardado en GitHub (lunes a viernes, hasta año y medio) y llevan mechas y volumen reales. «En vivo (hoy)» se dibuja solo con precios de Coinbase y se actualiza cada 15 segundos; la vela en curso va con borde discontinuo.</p>
+  <p class="note">Se ve la vela de 1 hora anterior (14:30–15:30) con su máximo y su mínimo en líneas azules, las 4 velas de 15 minutos de 15:30 a 16:30 y, <b>solo para ver</b>, las dos velas siguientes de 30 minutos (no cuentan en el cálculo salvo que pulses el botón). Los días con ● vienen del historial guardado en GitHub (lunes a viernes, hasta 2 años) y llevan mechas y volumen reales. «En vivo (hoy)» se dibuja solo con precios de Coinbase y se actualiza cada 15 segundos; la vela en curso va con borde discontinuo.</p>
   <p class="note"><a href="fin-de-semana.html">Ver la página de fin de semana →</a></p>
   <div class="bar"><button id="vPrev" type="button">◀ Día más antiguo</button><label>Día<select id="vDay"></select></label><button id="vNext" type="button">Día más reciente ▶</button><button id="vReload" type="button">🔄 Recargar</button></div>
   <div id="vInfo" class="note" role="status" style="margin-top:8px"></div>
@@ -164,7 +164,7 @@ details>summary{cursor:pointer;color:var(--accent);margin:6px 0}
   <div id="vLiqRec" class="note"></div>
   <div id="vLiqOut" class="note"></div>
   <div id="vProb" style="margin-top:8px"></div>
-  <div class="bar" style="margin-top:8px"><button id="vTrendBtn" type="button">Tener en cuenta si el mercado es alcista o bajista: SÍ</button><button id="vPostBtn" type="button">Incluir las 2 velas de 30 min en el cálculo: NO</button><button id="vAfterBtn" type="button">¿Qué pasó después?</button><button id="vStatBtn" type="button">Calcular la estadística de año y medio</button></div>
+  <div class="bar" style="margin-top:8px"><button id="vWdBtn" type="button">Calcular solo con este día de la semana: NO</button><button id="vTpBtn" type="button">Calculadora de objetivo y stop</button><button id="vRobBtn" type="button">¿Qué se repite en grupos distintos?</button><button id="vWdStatBtn" type="button">Estadística por día de la semana</button><button id="vTrendBtn" type="button">Tener en cuenta si el mercado es alcista o bajista: SÍ</button><button id="vPostBtn" type="button">Incluir las 2 velas de 30 min en el cálculo: NO</button><button id="vAfterBtn" type="button">¿Qué pasó después?</button><button id="vStatBtn" type="button">Calcular la estadística de 2 años</button></div>
   <div id="vAfter" class="note" role="status"></div>
 <div id="vStats" style="margin-top:10px"></div>
 </section>
@@ -224,7 +224,7 @@ details>summary{cursor:pointer;color:var(--accent);margin:6px 0}
 'use strict';
 var $=function(s,r){return (r||document).querySelector(s)};
 var LSK='registro-btc-v2';
-var HD=null,histDays=[],VCUR=null,LIVED=null,showAfter=false,inclPost=false,inclTrend=true,VMED=0,VLASTP=null;
+var HD=null,histDays=[],VCUR=null,LIVED=null,showAfter=false,inclPost=false,inclTrend=true,inclWd=false,VMED=0,VLASTP=null;
 var rows={},cfg={tz:'Hora peninsular (España)',exit:'22:00'};
 var NUMF=['b330','b345','b400','b415','b430','mcdPrev','mcd430','mnstPrev','mnst430'];
 var ALLF=['asia','lon'].concat(NUMF).concat(['dec','exitP','vol','auto']);
@@ -694,7 +694,7 @@ function cd(a){return a?{o:a[0],h:a[1],l:a[2],c:a[3],v:a[4]}:null}
 function medianOf(a){if(!a.length)return 0;a=a.slice().sort(function(x,y){return x-y});return a[Math.floor((a.length-1)/2)]}
 function loadDays(){fetch('historial-btc.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
   if(!j.days){HD=null;histDays=[];renderCandle();return}
-  var lim=shiftDay(madDate(Date.now()),-548);HD={};Object.keys(j.days).forEach(function(d){if(d>=lim)HD[d]=j.days[d]});histDays=Object.keys(HD).sort();
+  var lim=shiftDay(madDate(Date.now()),-730);HD={};Object.keys(j.days).forEach(function(d){if(d>=lim)HD[d]=j.days[d]});histDays=Object.keys(HD).sort();
   VMED=medianOf(histDays.map(function(d){return HD[d].k.reduce(function(a,c){return a+(c[4]||0)},0)}).filter(function(x){return x>0}));
   var nv=ID?fillAll(false):0;if(nv){Object.keys(rows).forEach(function(k){persist(k)});renderTable()}else renderCandle()}).catch(function(){})}
 function renderCandle(){
@@ -809,9 +809,11 @@ var FL2={tend:{n:'Tendencia del mercado (últimas semanas)',U:'alcista',D:'bajis
   brk:{n:'A las 16:30 frente a esa vela',U:'por encima de su máximo',D:'por debajo de su mínimo',I:'dentro de su rango'},last:{n:'Última vela (16:15–16:30)',U:'verde',D:'roja'},
   pat:{n:'Dibujo de las 4 velas (▲ verde, ▼ roja)'},nup:{n:'Velas verdes de las 4',0:'0',1:'1',2:'2',3:'3',4:'4'},vol:{n:'Volumen de la hora 15:30–16:30',H:'alto',L:'bajo'},post:{n:'Las 2 velas de 30 min',U:'suben',D:'bajan'}};
 var FKEYS=['tend','asia','lon','pre','brk','last','pat','nup','vol'];
-function trainSet(post,excludeDay){
+var WDN=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+function wdOf(d){return new Date(d+'T12:00:00Z').getUTCDay()}
+function trainSet(post,excludeDay,wd){
   var out=[];if(!HD)return out;
-  histDays.forEach(function(d){if(d===excludeDay)return;var v=viewFromRec(d),r=retOf(v,post);if(r===null)return;out.push({d:d,f:featuresOf(v,post),ret:r,v:v})});
+  histDays.forEach(function(d){if(d===excludeDay)return;if(wd!==undefined&&wdOf(d)!==wd)return;var v=viewFromRec(d),r=retOf(v,post);if(r===null)return;out.push({d:d,f:featuresOf(v,post),ret:r,v:v})});
   return out}
 function nbFit(recs,keys){
   var up=recs.filter(function(r){return r.ret>0}).length,m={n:recs.length,up:up,p0:(up+1)/(recs.length+2),st:{}};
@@ -829,7 +831,7 @@ function wilson(up,n){if(!n)return [0,1];var z=1.96,p=up/n,d=1+z*z/n,c=p+z*z/(2*
 var COLS=[{id:'pre',a:0,b:60,lab:'14:30–15:30'},{id:'k0',a:60,b:75,lab:'15:30–15:45'},{id:'k1',a:75,b:90,lab:'15:45–16:00'},{id:'k2',a:90,b:105,lab:'16:00–16:15'},{id:'k3',a:105,b:120,lab:'16:15–16:30'},{id:'q0',a:120,b:150,lab:'16:30–17:00'},{id:'q1',a:150,b:180,lab:'17:00–17:30'}];
 function colCands(v){return [v.pre,v.k[0],v.k[1],v.k[2],v.k[3],v.q[0]||null,v.q[1]||null]}
 function drawView(v,infoHtml){
-  VCUR=v;if(document.activeElement!==document.getElementById('vLiq'))liqShow(v.day);
+  VCUR=v;var wb=document.getElementById('vWdBtn');if(wb&&v.day)wb.textContent='Calcular solo con los '+WDN[wdOf(v.day)]+': '+(inclWd?'SÍ':'NO');if(document.activeElement!==document.getElementById('vLiq'))liqShow(v.day);
   var svg=document.getElementById('vSvg'),W=800,H=560,L=70,R=20,T=14,PB=386,VT=448,VB=548,pw=W-L-R;
   var cs=colCands(v),pres=cs.filter(Boolean);
   document.getElementById('vInfo').innerHTML=infoHtml;
@@ -973,12 +975,13 @@ function renderAfter(){
 function calcProb(){
   var box=document.getElementById('vProb'),v=VCUR;
   if(!v||!v.k[3]){box.innerHTML='<p class="warn">Hace falta la vela de las 16:15 a las 16:30 para calcular.</p>';return}
-  if(!HD){box.innerHTML='<p class="warn">Falta el historial de año y medio: lanza en GitHub la tarea «Guardar historial de Bitcoin» (con el programa nuevo) y recarga la página.</p>';return}
+  if(!HD){box.innerHTML='<p class="warn">Falta el historial de 2 años: lanza en GitHub la tarea «Guardar historial de Bitcoin» (con el programa nuevo) y recarga la página.</p>';return}
   var ex=cfg.exit||'22:00';
   if(inclPost&&(ex==='17:30'||v.q.length<2)){box.innerHTML='<p class="warn">Para incluir las 2 velas de 30 min hacen falta esas velas (hasta las 17:30) y una hora de salida posterior a las 17:30.</p>';return}
   var post=inclPost,f=featuresOf(v,post),keys=FKEYS.filter(function(k){return inclTrend||k!=='tend'}).concat(post?['post']:[]);
-  var recs=trainSet(post,v.type==='hist'?v.day:null);
-  if(recs.length<60){box.innerHTML='<p class="warn">Hay pocos días de historial ('+recs.length+'). Espera a que la tarea de GitHub complete el año y medio.</p>';return}
+  var wd=(inclWd&&v.day)?wdOf(v.day):undefined,wn=wd!==undefined?'los '+WDN[wd]:'';
+  var recs=trainSet(post,v.type==='hist'?v.day:null,wd);
+  if(recs.length<(wd!==undefined?30:60)){box.innerHTML='<p class="warn">Hay pocos días de historial ('+recs.length+'). Espera a que la tarea de GitHub complete los 2 años.</p>';return}
   var m=nbFit(recs,keys),SHR=0.5,pr=nbPredict(m,f,keys,SHR),P=pr.p;
   var side=P>=0.58?'buy':P<=0.42?'sell':'wait';
   // validacion: ajustar con el 60 % mas antiguo y probar con el resto
@@ -992,7 +995,13 @@ function calcProb(){
   var tit=side==='buy'?'COMPRAR':side==='sell'?'VENDER (simulación)':'NO OPERAR';
   var succ=side==='buy'?up:side==='sell'?dn:Math.max(up,dn);
   h+='<div class="sig '+cls+'" style="font-size:22px">'+tit+' · probabilidad de éxito '+fmt(succ*100,0)+' %</div>';
-  h+='<p>Comprar: <b>'+fmt(up*100,0)+' %</b> de éxito · Vender: <b>'+fmt(dn*100,0)+' %</b>. «Éxito» = que a las <b>'+ex+'</b> Bitcoin esté '+(side==='sell'?'más bajo':'más alto')+' que a las '+(post?'17:30':'16:30')+' (sin stop). Se ha calculado con <b>'+recs.length+'</b> días de el último año y medio'+(v.type==='hist'?' (sin contar este día)':'')+', con las señales de abajo.</p>';
+  var allr=trainSet(post,v.type==='hist'?v.day:null).sort(function(x,y){return x.d<y.d?-1:1}),rb=robustCompute(allr,post,10),okRob=rb.found.length>rb.chanceAvg*1.5+1,
+    match=rb.found.filter(function(e){return e.R.every(function(c){return f[c[0]]===c[1]})}),bM=match.filter(function(e){return e.dir>0}).length,sM=match.filter(function(e){return e.dir<0}).length,
+    fin=(side==='buy'&&okRob&&bM>0&&sM===0)?'buy':(side==='sell'&&okRob&&sM>0&&bM===0)?'sell':'wait',
+    why=side==='wait'?'el cálculo con señales no llega a 58 % / 42 %.':!okRob?'las reglas que se repiten en grupos distintos no superan lo que saldría por azar ('+rb.found.length+' frente a '+fmt(rb.chanceAvg,1)+' esperadas).':(bM+sM===0)?'ninguna regla que se repita coincide con las señales de hoy.':'las reglas que se repiten apuntan en sentidos contrarios.';
+  h+='<div class="sig '+fin+'" style="font-size:24px;margin-top:6px">DECISIÓN A LAS 16:30: '+(fin==='buy'?'COMPRAR':fin==='sell'?'VENDER (simulación)':'NO OPERAR')+'</div><p>'+(fin==='wait'?'No se opera porque '+why:'Hay acuerdo entre el cálculo con señales y '+(fin==='buy'?bM:sM)+' regla(s) que se repiten en grupos distintos (mitad 1, mitad 2 y días de la semana) y coinciden con hoy.')+'</p>';
+  if(match.length)h+='<div class="scroll"><table><thead><tr><th style="text-align:left">Regla que se repite y coincide hoy</th><th>Días</th><th>Subió después</th><th>1.ª / 2.ª mitad</th><th>Dirección</th></tr></thead><tbody>'+match.slice(0,8).map(function(e){return '<tr><td style="text-align:left">'+e.R.map(function(c){var fl=FL2[c[0]];return fl.n+': '+(fl[c[1]]||c[1])}).join(' + ')+'</td><td>'+e.n+'</td><td>'+fmt(e.sh*100,0)+' %</td><td>'+fmt(e.s1*100,0)+' % / '+fmt(e.s2*100,0)+' %</td><td>'+(e.dir>0?'<span class="up">comprar</span>':'<span class="down">vender</span>')+'</td></tr>'}).join('')+'</tbody></table></div>';
+  h+='<p>Comprar: <b>'+fmt(up*100,0)+' %</b> de éxito · Vender: <b>'+fmt(dn*100,0)+' %</b>. «Éxito» = que a las <b>'+ex+'</b> Bitcoin esté '+(side==='sell'?'más bajo':'más alto')+' que a las '+(post?'17:30':'16:30')+' (sin stop). Se ha calculado con <b>'+recs.length+'</b> días '+(wn?'(solo <b>'+wn+'</b>) ':'')+'de los últimos 2 años'+(v.type==='hist'?' (sin contar este día)':'')+', con las señales de abajo.</p>';
   h+='<div class="scroll"><table><thead><tr><th style="text-align:left">Señal de este día</th><th>Días con esa señal</th><th>% que subió después</th><th>Media comprando</th><th>Empuja hacia</th></tr></thead><tbody>';
   pr.det.forEach(function(d){var fl=FL2[d.k];h+='<tr><td style="text-align:left">'+fl.n+': <b>'+(fl[d.v]||d.v)+'</b></td><td>'+d.n+'</td><td>'+fmt(d.up/d.n*100,0)+' %</td><td class="'+(d.mean>0?'up':'down')+'">'+sgn(d.mean,2)+' %</td><td>'+(d.lr>0.03?'<span class="up">comprar</span>':d.lr<-0.03?'<span class="down">vender</span>':'neutro')+'</td></tr>'});
   var miss=keys.filter(function(k){return f[k]===undefined});
@@ -1005,10 +1014,10 @@ function calcProb(){
   box.innerHTML=h;box.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 
-/* ---------- estadistica de año y medio ---------- */
+/* ---------- estadistica de 2 años ---------- */
 function velaStats(){
   var box=document.getElementById('vStats');
-  if(!HD||!histDays.length){box.innerHTML='<p class="warn">Esta estadística necesita el historial de año y medio (en historial-btc.json). Sube el programa nuevo update_history.py, lanza «Guardar historial de Bitcoin» y recarga.</p>';return}
+  if(!HD||!histDays.length){box.innerHTML='<p class="warn">Esta estadística necesita el historial de 2 años (en historial-btc.json). Sube el programa nuevo update_history.py, lanza «Guardar historial de Bitcoin» y recarga.</p>';return}
   var ex=cfg.exit||'22:00',post=inclPost;
   if(post&&ex==='17:30'){box.innerHTML='<p class="warn">Con las 2 velas de 30 min incluidas hay que elegir una hora de salida posterior a las 17:30.</p>';return}
   var recs=trainSet(post,null);
@@ -1021,7 +1030,7 @@ function velaStats(){
   var head='<thead><tr><th style="text-align:left">Cuando…</th><th>Días</th><th>Bitcoin subió después</th><th>Media comprando</th><th>¿Casualidad?</th><th>Veredicto</th></tr></thead>';
   function tbl(r){return '<div class="scroll"><table>'+head+'<tbody>'+r+'</tbody></table></div>'}
   function by(k,v){return recs.filter(function(r){return r.f[k]===v})}
-  var h='<h3>Estadística de el último año y medio ('+recs.length+' días, lunes a viernes)</h3><p>Resultado = de las '+(post?'17:30':'16:30')+' a las <b>'+ex+'</b>: «subió después» si el precio de salida es mayor que el de entrada. «Media comprando» = % medio si hubieras comprado; si hubieras vendido, es el mismo número con el signo cambiado. Sin stop.</p>';
+  var h='<h3>Estadística de los últimos 2 años ('+recs.length+' días, lunes a viernes)</h3><p>Resultado = de las '+(post?'17:30':'16:30')+' a las <b>'+ex+'</b>: «subió después» si el precio de salida es mayor que el de entrada. «Media comprando» = % medio si hubieras comprado; si hubieras vendido, es el mismo número con el signo cambiado. Sin stop.</p>';
   h+='<h4>Cada señal por separado</h4>'+tbl(
     row('Mercado alcista (últimas semanas)',by('tend','U'))+row('Mercado bajista (últimas semanas)',by('tend','D'))+row('Mercado lateral (últimas semanas)',by('tend','L'))+row('Asia alcista',by('asia','U'))+row('Asia bajista',by('asia','D'))+row('Londres alcista',by('lon','U'))+row('Londres bajista',by('lon','D'))+
     row('Vela 14:30–15:30 verde',by('pre','U'))+row('Vela 14:30–15:30 roja',by('pre','D'))+
@@ -1034,9 +1043,122 @@ function velaStats(){
   var pats={};recs.forEach(function(r){if(r.f.pat)(pats[r.f.pat]=pats[r.f.pat]||[]).push(r)});
   var keys=Object.keys(pats).sort(function(a,b){return pats[b].length-pats[a].length});
   h+='<h4>Según el dibujo de las 4 velas (▲ verde, ▼ roja)</h4>'+tbl(keys.map(function(k){return row(k,pats[k])}).join(''));
-  h+='<p class="note">Con año y medio hay unos 390 días, pero al repartirlos en tantos grupos algunos quedan con pocos días. Un 60 % o un 40 % en un grupo pequeño puede ser suerte, y al mirar tantas filas alguna saldrá llamativa solo por azar. Fíate de lo que se repita en grupos distintos y mira siempre «¿Casualidad?». Volumen de Coinbase en BTC. Es práctica, no asesoramiento financiero.</p>';
+  h+='<p class="note">Con 2 años hay unos 520 días, pero al repartirlos en tantos grupos algunos quedan con pocos días. Un 60 % o un 40 % en un grupo pequeño puede ser suerte, y al mirar tantas filas alguna saldrá llamativa solo por azar. Fíate de lo que se repita en grupos distintos y mira siempre «¿Casualidad?». Volumen de Coinbase en BTC. Es práctica, no asesoramiento financiero.</p>';
   box.innerHTML=h;
 }
+
+/* ---------- estadistica por dia de la semana ---------- */
+function wdStats(){
+  var box=document.getElementById('vStats');
+  if(!HD||!histDays.length){box.innerHTML='<p class="warn">Hace falta el historial (historial-btc.json con los días). Lanza «Guardar historial de Bitcoin» y recarga.</p>';return}
+  var ex=cfg.exit||'22:00',post=inclPost;
+  if(post&&ex==='17:30'){box.innerHTML='<p class="warn">Con las 2 velas de 30 min incluidas hay que elegir una hora de salida posterior a las 17:30.</p>';return}
+  var all=trainSet(post,null),minN=Math.max(3,parseInt((document.getElementById('minN')||{}).value,10)||20);
+  var cur=(VCUR&&VCUR.day)?wdOf(VCUR.day):-1;
+  function summ(l){var n=l.length,up=l.filter(function(r){return r.ret>0}).length;return {n:n,up:up,m:l.reduce(function(a,r){return a+r.ret},0)/n,z:zscore(n,up)}}
+  function vd(x){var r=x.up/x.n;if(x.n<minN)return '<span class="v P">Pocos datos</span>';if(r>=0.58&&x.m>0)return '<span class="v L">Tiende a subir</span>';if(r<=0.42&&x.m<0)return '<span class="v S">Tiende a bajar</span>';return '<span class="v N">Sin ventaja</span>'}
+  function row(l,list){if(!list.length)return '<tr><td style="text-align:left">'+l+'</td><td colspan="5" class="mute">sin días</td></tr>';var x=summ(list);return '<tr><td style="text-align:left">'+l+'</td><td>'+x.n+'</td><td>'+fmt(x.up/x.n*100,0)+' %</td><td class="'+(x.m>0?'up':'down')+'">'+sgn(x.m,2)+' %</td><td>'+chance(x.z)+'</td><td>'+vd(x)+'</td></tr>'}
+  var head='<thead><tr><th style="text-align:left">Cuando…</th><th>Días</th><th>Bitcoin subió después</th><th>Media comprando</th><th>¿Casualidad?</th><th>Veredicto</th></tr></thead>';
+  function tbl(r){return '<div class="scroll"><table>'+head+'<tbody>'+r+'</tbody></table></div>'}
+  var h='<h3>Estadística por día de la semana (2 años)</h3><p>Resultado = de las '+(post?'17:30':'16:30')+' a las <b>'+ex+'</b>: «subió después» si el precio de salida es mayor que el de entrada. Cada día de la semana se calcula solo con sus propios días (unos 100 lunes, 75 martes…).</p>';
+  var sum='';for(var w=1;w<=5;w++)sum+=row((w===cur?'👉 ':'')+'Todos los '+WDN[w],all.filter(function(r){return wdOf(r.d)===w}));
+  h+='<h4>Resumen</h4>'+tbl(sum);
+  for(var w2=1;w2<=5;w2++){(function(w){
+    var L=all.filter(function(r){return wdOf(r.d)===w});if(!L.length)return;
+    function by(k,x){return L.filter(function(r){return r.f[k]===x})}
+    var rr=row('<b>Todos los '+WDN[w]+'</b>',L)+row('Mercado alcista',by('tend','U'))+row('Mercado bajista',by('tend','D'))+row('Mercado lateral',by('tend','L'))+row('Asia alcista',by('asia','U'))+row('Asia bajista',by('asia','D'))+row('Londres alcista',by('lon','U'))+row('Londres bajista',by('lon','D'))+row('Vela 14:30–15:30 verde',by('pre','U'))+row('Vela 14:30–15:30 roja',by('pre','D'))+row('Última vela verde',by('last','U'))+row('Última vela roja',by('last','D'))+row('Volumen alto',by('vol','H'))+row('Volumen bajo',by('vol','L'))+row('Asia ▲ + Londres ▲',L.filter(function(r){return r.f.asia==='U'&&r.f.lon==='U'}))+row('Asia ▼ + Londres ▼',L.filter(function(r){return r.f.asia==='D'&&r.f.lon==='D'}));
+    h+='<details'+(w===cur?' open':'')+' style="margin:8px 0"><summary style="cursor:pointer;font-weight:700">'+(w===cur?'👉 ':'')+WDN[w].charAt(0).toUpperCase()+WDN[w].slice(1)+' ('+L.length+' días)</summary>'+tbl(rr)+'</details>'})(w2)}
+  h+='<p class="note">Con unos 100 días por cada día de la semana, cualquier fila con pocos días puede ser casualidad, y al mirar tantas filas alguna saldrá llamativa solo por azar. Para calcular la probabilidad de hoy con solo los '+(cur>0?WDN[cur]:'mismos días')+', pulsa «Calcular solo con los … : SÍ» y luego «Calcular la probabilidad». Es práctica, no asesoramiento financiero.</p>';
+  box.innerHTML=h}
+
+/* ---------- ¿se repite en grupos distintos? ---------- */
+function robustCompute(recs,post,RUN){
+  var keys=['tend','asia','lon','pre','brk','last','vol'].concat(post?['post']:[]),N=recs.length,mid=Math.floor(N/2),wdA=recs.map(function(r){return wdOf(r.d)});
+  var vals={};keys.forEach(function(k){var m={};recs.forEach(function(r){if(r.f[k]!==undefined)m[r.f[k]]=1});vals[k]=Object.keys(m)});
+  // reglas: una señal, o dos señales a la vez
+  var rules=[];
+  keys.forEach(function(k){vals[k].forEach(function(v){rules.push([[k,v]])})});
+  for(var i=0;i<keys.length;i++)for(var j=i+1;j<keys.length;j++)vals[keys[i]].forEach(function(a){vals[keys[j]].forEach(function(b){rules.push([[keys[i],a],[keys[j],b]])})});
+  var masks=rules.map(function(R){var idx=[];for(var t=0;t<N;t++){var ok=true;for(var q=0;q<R.length;q++)if(recs[t].f[R[q][0]]!==R[q][1]){ok=false;break}if(ok)idx.push(t)}return idx});
+  function side(sh,m){return sh>=0.5+m?1:sh<=0.5-m?-1:0}
+  function evalRule(idx,up){ // up[t]=1/0
+    var n=idx.length;if(n<40)return null;
+    var u=0,u1=0,n1=0,u2=0,n2=0,wu=[0,0,0,0,0,0],wn=[0,0,0,0,0,0];
+    idx.forEach(function(t){var x=up[t];u+=x;if(t<mid){n1++;u1+=x}else{n2++;u2+=x}wn[wdA[t]]++;wu[wdA[t]]+=x});
+    if(n1<15||n2<15)return null;
+    var so=side(u/n,0.06);if(!so)return null;
+    if(side(u1/n1,0.03)!==so||side(u2/n2,0.03)!==so)return null;
+    var agree=0,have=0;for(var w=1;w<=5;w++)if(wn[w]>=5){have++;if(side(wu[w]/wn[w],0)===so)agree++}
+    if(have<4||agree<have-1)return null;
+    return {n:n,sh:u/n,s1:u1/n1,n1:n1,s2:u2/n2,n2:n2,agree:agree,have:have,dir:so}}
+  var upReal=recs.map(function(r){return r.ret>0?1:0}),found=[];
+  rules.forEach(function(R,i){var e=evalRule(masks[i],upReal);if(e){e.R=R;e.mean=masks[i].reduce(function(a,t){return a+recs[t].ret},0)/e.n;found.push(e)}});
+  // prueba con el azar: se barajan los resultados y se cuentan cuantas reglas "pasarian" igualmente
+  var tot=0,seed=12345;function rnd(){seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296}
+  for(var it=0;it<RUN;it++){var perm=upReal.slice();for(var a=N-1;a>0;a--){var b=Math.floor(rnd()*(a+1)),tmp=perm[a];perm[a]=perm[b];perm[b]=tmp}
+    for(var i2=0;i2<rules.length;i2++)if(evalRule(masks[i2],perm))tot++}
+  var chanceAvg=tot/RUN;
+  return {found:found,rules:rules,chanceAvg:chanceAvg,keys:keys}}
+
+function robustCheck(){
+  var box=document.getElementById('vStats');
+  if(!HD||!histDays.length){box.innerHTML='<p class="warn">Hace falta el historial de 2 años.</p>';return}
+  var ex=cfg.exit||'22:00',post=inclPost;
+  if(post&&ex==='17:30'){box.innerHTML='<p class="warn">Con las 2 velas de 30 min incluidas hay que elegir una hora de salida posterior a las 17:30.</p>';return}
+  var recs=trainSet(post,null).sort(function(a,b){return a.d<b.d?-1:1});
+  if(recs.length<150){box.innerHTML='<p class="warn">Hay pocos días ('+recs.length+') para esta comprobación.</p>';return}
+  var RB=robustCompute(recs,post,30),found=RB.found,rules=RB.rules,chanceAvg=RB.chanceAvg,N=recs.length;
+  function name(R){return R.map(function(c){var fl=FL2[c[0]];return fl.n+': '+(fl[c[1]]||c[1])}).join(' + ')}
+  found.sort(function(a,b){return Math.abs(b.sh-0.5)*Math.sqrt(b.n)-Math.abs(a.sh-0.5)*Math.sqrt(a.n)});
+  var h='<h3>¿Se repite en grupos distintos? (2 años, '+N+' días)</h3><p>Resultado = de las '+(post?'17:30':'16:30')+' a las <b>'+ex+'</b>. Una regla solo se da por buena si cumple <b>a la vez</b>: tener al menos 40 días; que el porcentaje esté claramente por encima de 56 % (o por debajo de 44 %); que en <b>la primera mitad y en la segunda mitad</b> de los 2 años vaya en el mismo sentido; y que en <b>al menos 4 de los 5 días de la semana</b> también vaya en ese sentido.</p>';
+  h+='<div class="'+(found.length>chanceAvg*1.5+1?'sig buy':'sig wait')+'" style="font-size:18px">Se probaron <b>'+rules.length+'</b> reglas. Pasan la prueba: <b>'+found.length+'</b>. Con los resultados barajados al azar pasarían de media: <b>'+fmt(chanceAvg,1)+'</b>.</div>';
+  if(!found.length)h+='<p>Ninguna regla se repite en los grupos distintos: con estos datos <b>no hay ninguna señal que merezca fiarse</b>.</p>';
+  else{
+    h+='<p>'+(found.length>chanceAvg*1.5+1?'Hay más reglas que pasan de las que saldrían por azar, así que alguna podría ser real (aun así, con prudencia).':'Pasan <b>más o menos las mismas</b> que saldrían por pura casualidad: lo más probable es que sean suerte y no una ventaja real.')+'</p>';
+    h+='<div class="scroll"><table><thead><tr><th style="text-align:left">Regla</th><th>Días</th><th>Subió después</th><th>1.ª mitad</th><th>2.ª mitad</th><th>Días semana acordes</th><th>Media comprando</th><th>Dirección</th></tr></thead><tbody>'+found.slice(0,40).map(function(e){return '<tr><td style="text-align:left">'+name(e.R)+'</td><td>'+e.n+'</td><td>'+fmt(e.sh*100,0)+' %</td><td>'+fmt(e.s1*100,0)+' % ('+e.n1+')</td><td>'+fmt(e.s2*100,0)+' % ('+e.n2+')</td><td>'+e.agree+' de '+e.have+'</td><td class="'+(e.mean>0?'up':'down')+'">'+sgn(e.mean,2)+' %</td><td>'+(e.dir>0?'<span class="up">comprar</span>':'<span class="down">vender</span>')+'</td></tr>'}).join('')+'</tbody></table></div>'+(found.length>40?'<p class="note">Se muestran las 40 más fuertes.</p>':'')}
+  h+='<p class="note">Cómo leerlo: la prueba del azar baraja los resultados de los días (rompiendo cualquier relación real con las señales) y cuenta cuántas reglas aprobarían igualmente. Si aprueban tantas como en los datos reales, no hay ventaja demostrada. Aunque una regla apruebe, son 2 años de un mercado que cambia: úsala solo para practicar. No es asesoramiento financiero.</p>';
+  box.innerHTML=h}
+
+/* ---------- calculadora de objetivo y stop ---------- */
+var TPSC={scope:'all',cost:0.05};
+function tpslSim(rec,dir,tp,sl,nb,ex){
+  // dir=1 compra, -1 venta. Entrada a las 16:30. En una vela que toca objetivo y stop a la vez se cuenta el stop (lo malo primero).
+  var en=rec.e;if(!(en>0)||!rec.r)return null;
+  var tpP=en*(1+dir*tp/100),slP=en*(1-dir*sl/100);
+  for(var i=0;i<nb;i++){var b=rec.r[i];if(!b)return null;var hi=b[0],lo=b[1];
+    var hitSl=dir>0?lo<=slP:hi>=slP,hitTp=dir>0?hi>=tpP:lo<=tpP;
+    if(hitSl)return {r:-sl,w:0};if(hitTp)return {r:tp,w:1}}
+  var xp=rec.x&&rec.x[ex];if(!(xp>0))return null;
+  var r=dir*(xp/en-1)*100;return {r:r,w:r>0?1:0,t:1}}
+function tpslCalc(){
+  var box=document.getElementById('vStats');
+  if(!HD||!histDays.length){box.innerHTML='<p class="warn">Hace falta el historial de 2 años.</p>';return}
+  var ex0=cfg.exit||'22:00',ex=(ex0==='01:00')?'22:00':ex0,nb={'17:30':2,'18:30':6,'22:00':22}[ex]||22;
+  var days=histDays.filter(function(d){return HD[d].r&&HD[d].e>0});
+  if(!days.length){box.innerHTML='<p class="warn">El historial aún no tiene el recorrido de cada día. Sube el update_history.py nuevo y lanza «Guardar historial de Bitcoin» otra vez (la primera vez rehace los 2 años).</p>';return}
+  var curWd=(VCUR&&VCUR.day)?wdOf(VCUR.day):-1,list=days;
+  if(TPSC.scope==='wd'&&curWd>0)list=days.filter(function(d){return wdOf(d)===curWd});
+  var TPS=[0.2,0.3,0.5,0.75,1,1.5],SLS=[0.2,0.3,0.5,0.75,1,1.5,2,3],cost=TPSC.cost;
+  var res=[];
+  [1,-1].forEach(function(dir){TPS.forEach(function(tp){SLS.forEach(function(sl){
+    var n=0,w=0,sum=0;list.forEach(function(d){var o=tpslSim(HD[d],dir,tp,sl,nb,ex);if(o){n++;w+=o.w;sum+=o.r-cost}});
+    if(n)res.push({dir:dir,tp:tp,sl:sl,n:n,win:w/n,mean:sum/n})})})});
+  function tab(dir){var r=res.filter(function(x){return x.dir===dir});
+    var h='<div class="scroll"><table><thead><tr><th style="text-align:left">Objetivo \\ Stop</th>'+SLS.map(function(x){return '<th>'+x+' %</th>'}).join('')+'</tr></thead><tbody>';
+    TPS.forEach(function(tp){h+='<tr><td style="text-align:left"><b>Objetivo '+tp+' %</b></td>'+SLS.map(function(sl){var x=r.filter(function(y){return y.tp===tp&&y.sl===sl})[0];if(!x)return '<td>–</td>';
+      return '<td style="'+(x.win>=0.75?'background:#1f9d5533;font-weight:700':'')+'">'+fmt(x.win*100,0)+' %<br><span class="'+(x.mean>0?'up':'down')+'" style="font-size:12px">'+sgn(x.mean,2)+' %</span></td>'}).join('')+'</tr>'});
+    return h+'</tbody></table></div>'}
+  var best=res.filter(function(x){return x.n>=30}).sort(function(a,b){return b.mean-a.mean})[0],hi=res.filter(function(x){return x.win>=0.75&&x.n>=30});
+  var h='<h3>Objetivo y stop con tus 2 años ('+list.length+' días'+(TPSC.scope==='wd'&&curWd>0?', solo '+WDN[curWd]:'')+')</h3><p>Entrada a las 16:30, salida cuando el precio toca el <b>objetivo</b> o el <b>stop</b>, o a las <b>'+ex+'</b> si no toca ninguno. Si una misma vela de 15 min toca los dos, se cuenta el stop (lo peor). En cada casilla: arriba el <b>% de veces que gana</b>; abajo la <b>media por operación</b>, ya con el coste.</p>';
+  h+='<div class="bar" style="margin:6px 0"><label>Días<select id="tpScope"><option value="all"'+(TPSC.scope==='all'?' selected':'')+'>Todos</option><option value="wd"'+(TPSC.scope==='wd'?' selected':'')+'>Solo '+(curWd>0?WDN[curWd]:'el mismo día de la semana')+'</option></select></label><label>Coste por operación (%)<input id="tpCost" type="number" step="0.01" min="0" value="'+cost+'" style="min-width:80px"></label></div>';
+  h+='<div class="'+(best&&best.mean>0.05?'sig buy':'sig wait')+'" style="font-size:17px">'+(hi.length?'Hay <b>'+hi.length+'</b> combinaciones con 75 % o más de acierto (sombreadas). Mira su media (debajo): ':'Ninguna combinación llega al 75 %. ')+(best?'La que mejor media da es '+(best.dir>0?'COMPRAR':'VENDER')+' con objetivo '+best.tp+' % y stop '+best.sl+' %: gana '+fmt(best.win*100,0)+' % y la media es '+sgn(best.mean,2)+' % por operación.':'')+'</div>';
+  var hiPos=hi.filter(function(x){return x.mean>0.03});
+  h+='<p>'+(hi.length&&!hiPos.length?'<b>Todas las que llegan a 75 % tienen media negativa o casi cero</b>: ganan muchas veces poco y pierden pocas veces mucho. No son rentables.':hiPos.length?'Algunas con 75 % tienen media positiva ('+hiPos.length+'). Antes de fiarte, comprueba que se mantiene en las dos mitades de los 2 años y con días sueltos; con tantas casillas probadas, alguna positiva sale por casualidad.':'')+'</p>';
+  h+='<h4>Comprar</h4>'+tab(1)+'<h4>Vender (simulación)</h4>'+tab(-1);
+  h+='<p class="note">Cada casilla usa los mismos días, y entre sí no son independientes. Verde = 75 % o más de acierto. No hay comisiones, pero el coste incluye diferencia de precio y deslizamiento. Es práctica, no asesoramiento financiero.</p>';
+  box.innerHTML=h;
+  document.getElementById('tpScope').addEventListener('change',function(){TPSC.scope=this.value;tpslCalc()});
+  document.getElementById('tpCost').addEventListener('change',function(){TPSC.cost=Math.max(0,parseFloat(this.value)||0);tpslCalc()})}
 
 /* ---------- eventos ---------- */
 document.getElementById('vDay').addEventListener('change',function(){vShow(this.value)});
@@ -1049,6 +1171,10 @@ document.getElementById('autoBtn').addEventListener('click',function(){setTimeou
 document.getElementById('vAfterBtn').addEventListener('click',function(){showAfter=!showAfter;renderAfter()});
 document.getElementById('vStatBtn').addEventListener('click',function(){velaStats();document.getElementById('vStats').scrollIntoView({behavior:'smooth',block:'start'})});
 document.getElementById('vProbBtn').addEventListener('click',calcProb);
+document.getElementById('vTpBtn').addEventListener('click',function(){tpslCalc();document.getElementById('vStats').scrollIntoView({behavior:'smooth',block:'start'})});
+document.getElementById('vRobBtn').addEventListener('click',function(){var b=this;b.textContent='Calculando…';setTimeout(function(){robustCheck();b.textContent='¿Qué se repite en grupos distintos?';document.getElementById('vStats').scrollIntoView({behavior:'smooth',block:'start'})},30)});
+document.getElementById('vWdStatBtn').addEventListener('click',function(){wdStats();document.getElementById('vStats').scrollIntoView({behavior:'smooth',block:'start'})});
+document.getElementById('vWdBtn').addEventListener('click',function(){inclWd=!inclWd;if(VCUR)drawView(VCUR,document.getElementById('vInfo').innerHTML);if(document.getElementById('vProb').innerHTML)calcProb()});
 document.getElementById('vTrendBtn').addEventListener('click',function(){inclTrend=!inclTrend;this.textContent='Tener en cuenta si el mercado es alcista o bajista: '+(inclTrend?'SÍ':'NO');if(document.getElementById('vProb').innerHTML)calcProb()});
 document.getElementById('vPostBtn').addEventListener('click',function(){inclPost=!inclPost;this.textContent='Incluir las 2 velas de 30 min en el cálculo: '+(inclPost?'SÍ':'NO');document.getElementById('vProb').innerHTML='';if(VCUR)drawView(VCUR,document.getElementById('vInfo').innerHTML)});
 document.addEventListener('pointerdown',function(e){var t=document.getElementById('vTip');if(t&&!(e.target&&e.target.closest&&e.target.closest('#vSvg')))t.style.display='none'});
