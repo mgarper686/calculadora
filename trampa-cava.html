@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1f5fd6">
+<title>Trampa alcista y bajista (método Cava)</title>
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1d2330;--mute:#5d6676;--line:#dcdfe6;--accent:#1f5fd6;--hl:#fff3cf;--bad:#b3261e;--good:#17693a;--soft:#eef1f7}
+@media (prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1d222b;--ink:#eceff5;--mute:#a1a9b8;--line:#323a48;--accent:#6ea0ff;--hl:#3a3320;--bad:#ff8a80;--good:#6fd39a;--soft:#262c37}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:920px;margin:0 auto;padding:14px}
+h1{font-size:24px;margin:8px 0}h2{font-size:19px;margin:0 0 8px}h3{font-size:16px;margin:14px 0 4px}h4{font-size:15px;margin:12px 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.note,.mute{color:var(--mute);font-size:14px}
+.warn{background:var(--hl);border-radius:10px;padding:10px;font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right}th:first-child,td:first-child{text-align:left}th{background:var(--soft);font-weight:600}
+.scroll{overflow-x:auto}
+.up{color:var(--good);font-weight:600}.down{color:var(--bad);font-weight:600}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}label{display:flex;flex-direction:column;font-size:14px;color:var(--mute)}
+input,select{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-width:110px}
+button{font:inherit;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+button.big{font-size:17px;font-weight:600;background:var(--accent);color:#fff;border-color:var(--accent)}
+.sig{font-size:20px;font-weight:700;padding:10px 12px;border-radius:10px;margin:8px 0}
+.sig.buy{background:#1f9d5522;color:var(--good)}.sig.sell{background:#d1434322;color:var(--bad)}.sig.wait{background:var(--soft)}
+.cw{position:relative;width:100%}.cw svg{width:100%;height:auto;display:block;touch-action:manipulation}
+.tip{position:absolute;pointer-events:none;display:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap;z-index:5}
+.chk{list-style:none;padding:0;margin:6px 0}.chk li{padding:3px 0}
+ol{padding-left:22px}li{margin:4px 0}
+a{color:var(--accent)}
+.v{padding:2px 8px;border-radius:8px;font-weight:600;font-size:13px}.v.L{background:#1f9d5528;color:var(--good)}.v.S{background:#d1434328;color:var(--bad)}.v.N,.v.P{background:var(--soft);color:var(--mute)}
+#topbar{position:sticky;top:0;z-index:20;background:var(--bg);padding:6px 0;display:flex;flex-wrap:wrap;gap:8px}
+.fbox.vfull{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:8px}
+.fbox.vfull .cw{width:100%!important;max-width:1200px}.fbox.vfull .cw svg{max-height:calc(100vh - 70px)}
+svg .lt{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+body.nohelp .help{display:none!important}
+.sig.buy,.sig.sell,.sig.wait{font-size:18px}
+</style>
+<link rel="icon" href="iconos/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="iconos/favicon-32.png">
+<link rel="apple-touch-icon" href="iconos/apple-touch-icon.png">
+<link rel="manifest" href="iconos/manifest-cava.json">
+<meta name="theme-color" content="#a02830">
+</head>
+<body>
+<main>
+<div id="topbar"><button id="btnReload" type="button">🔄 Recargar</button><button id="btnHelp" type="button">📖 Ocultar instrucciones</button></div>
+<h1>Trampa alcista y bajista (método Cava)</h1>
+<p class="note">Solo para practicar y simular. No es consejo financiero. <a href="index.html">Calculadora</a> · <a href="registro.html">Registro diario</a> · <a href="fin-de-semana.html">Fin de semana</a></p>
+
+<section class="card">
+  <h2>1. El método, en claro</h2>
+  <p><b>Idea:</b> cuando el precio supera un máximo anterior importante <b>con menos volumen</b> del que había cuando se formó ese máximo, la subida no la sostiene dinero grande: puede ser una <b>trampa alcista</b> (se empuja el precio sobre el nivel para cazar stops y atraer a quien compra rupturas). Lo mismo al revés con un mínimo: <b>trampa bajista</b>.</p>
+  <h3>Reglas que usa esta página (velas diarias)</h3>
+  <ol class="help">
+    <li><b>Nivel clave:</b> el máximo más alto de las últimas <i>N</i> velas (por defecto 120 ≈ 6 meses), que tenga al menos 5 velas de antigüedad. Para la trampa bajista, el mínimo más bajo.</li>
+    <li><b>Ruptura:</b> una vela supera ese nivel (máximo) o lo pierde (mínimo).</li>
+    <li><b>Volumen bajo:</b> el volumen de la vela de ruptura es menor que el 80 % del que había al formarse el nivel (media de 3 velas alrededor del máximo anterior). Si el volumen es normal o alto, es una ruptura válida y <b>no se opera contra ella</b>.</li>
+    <li><b>Gatillo (no se anticipa):</b> en las 5 velas siguientes, una vela <b>cierra de vuelta</b> al otro lado del nivel. Ahí está la señal. Sin gatillo, solo se vigila.</li>
+    <li><b>Apoyo:</b> divergencia en el RSI y en el MACD (el nuevo máximo con menos fuerza). Suma confianza, pero no es obligatoria aquí.</li>
+    <li><b>Stop:</b> un poco por encima del pico de la trampa (pico + 0,25 × ATR). <b>Objetivo:</b> 2 veces el riesgo (se puede cambiar). Máximo 20 velas.</li>
+  </ol>
+  <p class="help"><b>Lo que añade el libro de Cava (cap. I y IX):</b> (1) <b>Clímax de volumen</b>: el volumen suele marcar un máximo justo antes del techo (o del suelo); si el nivel previo se formó con un volumen disparado y luego se rompe con poco, la señal es más fuerte. (2) <b>Tendencia</b> medida como él: precio sobre o bajo la media exponencial de 55 velas y MACD semanal sobre o bajo cero. Una trampa alcista en plena subida es operar contra tendencia: solo cuenta de verdad cuando la tendencia ya está agotada. (3) <b>Velas semanales</b>: opción para ver el mismo método en escala mayor (la semana en curso es provisional hasta el viernes).</p>
+  <p class="help"><b>¿Velas diarias o menores?</b> Cava trabaja sobre todo con velas <b>diarias y semanales</b>, porque los máximos importantes están en semanas o meses atrás y los fondos grandes se ven mejor en esa escala. Con velas de minutos hay mucho más ruido y más falsas rupturas. Por eso esta página es diaria; si quieres probar semanal, dime y lo añado.</p>
+</section>
+
+<section class="card">
+  <h2>2. Elige la acción</h2>
+  <div class="bar">
+    <label>Acción<select id="selK"></select></label>
+    <label>Nivel = máx/mín de las últimas<select id="pL"><option value="60">60 velas (3 meses)</option><option value="120" selected>120 velas (6 meses)</option><option value="250">250 velas (1 año)</option></select></label>
+    <label>Margen para el gatillo<select id="pM"><option value="3">3 velas</option><option value="5" selected>5 velas</option><option value="8">8 velas</option></select></label>
+    <label>Volumen bajo = menos de<select id="pR"><option value="0.6">60 %</option><option value="0.7">70 %</option><option value="0.8" selected>80 %</option><option value="0.9">90 %</option></select></label>
+    <label>Método de Cava completo<span style="display:flex;gap:6px;align-items:center;padding:8px 0;color:var(--ink)"><input type="checkbox" id="pLow" checked style="min-width:0"> exigir volumen bajo</span></label>
+    <label>Mercado<span style="display:flex;gap:6px;align-items:center;padding:8px 0;color:var(--ink)"><input type="checkbox" id="pTr" style="min-width:0"> exigir tendencia previa a favor</span></label>
+    <label>Velas<select id="pTF"><option value="D" selected>Diarias</option><option value="W">Semanales</option></select></label>
+    <label>Tendencia se mide con<select id="pTM"><option value="C" selected>Cava: media exp. de 55 + MACD semanal</option><option value="M">Medias de 50 y 200 + máximos/mínimos</option></select></label>
+    <label>Clímax de volumen<span style="display:flex;gap:6px;align-items:center;padding:8px 0;color:var(--ink)"><input type="checkbox" id="pClx" style="min-width:0"> exigir clímax en el nivel previo</span></label>
+    <label>Objetivo (veces el riesgo)<select id="pRR"><option value="1">1 R</option><option value="1.5">1,5 R</option><option value="2" selected>2 R</option><option value="3">3 R</option></select></label>
+  </div>
+  <p class="note" id="dataInfo">Cargando datos…</p>
+</section>
+
+<section class="card">
+  <h2>3. Señal de hoy</h2>
+  <div id="sigBox"><p class="note">Elige una acción.</p></div>
+</section>
+
+<section class="card">
+  <h2>4. Gráfico diario</h2>
+  <div class="fbox"><div class="bar" style="margin:4px 0;gap:6px;align-items:center"><label>Ver<select id="selV"><option value="63">3 meses</option><option value="126" selected>6 meses</option><option value="252">1 año</option></select></label><span class="note">Gráfico:</span><button type="button" id="zo" aria-label="Reducir gráfico">🔍 −</button><button type="button" id="zi" aria-label="Ampliar gráfico">🔍 +</button><button type="button" id="fu">⛶ Pantalla completa</button><button type="button" id="btnTV">📈 Ver también en TradingView</button></div>
+  <div class="cw" id="cW" style="margin:0 auto"><svg id="cSvg" viewBox="0 0 800 520" role="img" aria-label="Velas diarias"></svg><div class="tip" id="cTip"></div></div></div>
+  <p class="note help">Líneas: roja discontinua = máximo previo roto (trampa alcista); verde = mínimo previo roto (trampa bajista); punto naranja = vela de ruptura; ▼/▲ = gatillo; stop (rojo) y objetivo (verde) tras una señal reciente; violeta fina = media de 50 velas; línea discontinua del volumen = media de 20 días.</p>
+  <div id="tvBox" style="display:none;margin-top:10px"></div>
+</section>
+
+<section class="card">
+  <h2>5. Qué pasó con este método en este valor (último año)</h2>
+  <div id="stBox"></div>
+</section>
+
+<section class="card">
+  <h2>6. Comparativa de las acciones</h2>
+  <p class="note help">Defensivas: McDonald's, Coca-Cola, Procter &amp; Gamble. Tecnológicas: Nvidia, Tesla, Apple. Otras: oro (GLD), Exxon (energía), JPMorgan (banca). Bitcoin sale solo como referencia para la correlación.</p>
+  <div id="cmpBox"></div>
+</section>
+</main>
+<script>
+/* ===== motor del metodo Cava (velas diarias) ===== */
+function weekKey(d){var t=Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)),dow=(new Date(t).getUTCDay()+6)%7;return Math.round((t-dow*86400000)/86400000)}
+function toWeekly(b){var out=[],cur=null,k=null;b.forEach(function(x){var wk=weekKey(x[0]);if(wk!==k){if(cur)out.push(cur);k=wk;cur=[x[0],x[1],x[2],x[3],x[4],x[5]||0]}else{cur[0]=x[0];cur[2]=Math.max(cur[2],x[2]);cur[3]=Math.min(cur[3],x[3]);cur[4]=x[4];cur[5]+=(x[5]||0)}});if(cur)out.push(cur);return out}
+function weeklyMacd(b){var n=b.length,out=new Array(n).fill(null),m12=2/13,m26=2/27,e12=null,e26=null,l12=null,l26=null,cw=0,k=null;
+  for(var i=0;i<n;i++){var wk=weekKey(b[i][0]);if(wk!==k){if(k!==null){e12=l12;e26=l26;cw++}k=wk}
+    var c=b[i][4],t12=e12===null?c:c*m12+e12*(1-m12),t26=e26===null?c:c*m26+e26*(1-m26);l12=t12;l26=t26;if(cw>=26)out[i]=t12-t26}
+  return out}
+function calcInd(b,weekly){
+  var n=b.length,sma200=new Array(n).fill(null),rsi=new Array(n).fill(null),atr=new Array(n).fill(null),mh=new Array(n).fill(null),av=new Array(n).fill(null),sma50=new Array(n).fill(null);
+  var g=0,l=0;
+  for(var i=1;i<n;i++){var ch=b[i][4]-b[i-1][4],up=Math.max(ch,0),dn=Math.max(-ch,0);
+    if(i<=14){g+=up;l+=dn;if(i===14){g/=14;l/=14;rsi[i]=l===0?100:100-100/(1+g/l)}}
+    else{g=(g*13+up)/14;l=(l*13+dn)/14;rsi[i]=l===0?100:100-100/(1+g/l)}}
+  var a=0;for(var i2=1;i2<n;i2++){var tr=Math.max(b[i2][2]-b[i2][3],Math.abs(b[i2][2]-b[i2-1][4]),Math.abs(b[i2][3]-b[i2-1][4]));
+    if(i2<=14){a+=tr;if(i2===14){a/=14;atr[i2]=a}}else{a=(a*13+tr)/14;atr[i2]=a}}
+  function ema(arr,k,start){var out=new Array(arr.length).fill(null),m=2/(k+1),e=null;for(var i=start;i<arr.length;i++){if(arr[i]===null)continue;e=e===null?arr[i]:arr[i]*m+e*(1-m);out[i]=e}return out}
+  var cl=b.map(function(x){return x[4]}),e12=ema(cl,12,0),e26=ema(cl,26,0),macd=cl.map(function(_,i){return (e12[i]!==null&&e26[i]!==null&&i>=25)?e12[i]-e26[i]:null}),sig=ema(macd,9,0);
+  for(var i3=0;i3<n;i3++)if(macd[i3]!==null&&sig[i3]!==null&&i3>=34)mh[i3]=macd[i3]-sig[i3];
+  for(var i4=19;i4<n;i4++){var s=0;for(var q=i4-19;q<=i4;q++)s+=b[q][5];av[i4]=s/20}
+  for(var i5=49;i5<n;i5++){var s2=0;for(var q2=i5-49;q2<=i5;q2++)s2+=b[q2][4];sma50[i5]=s2/50}
+  for(var i6=199;i6<n;i6++){var s3=0;for(var q3=i6-199;q3<=i6;q3++)s3+=b[q3][4];sma200[i6]=s3/200}
+  var ema55=ema(cl,55,0).map(function(v,i){return i>=54?v:null}),wm=weekly?macd:weeklyMacd(b);
+  return {rsi:rsi,atr:atr,mh:mh,av:av,sma50:sma50,sma200:sma200,ema55:ema55,wm:wm,tm:'C'}}
+
+function trendAt(b,ind,i){
+  if(i<60||ind.sma50[i]===null)return {d:'L',sc:0,ch:0};
+  if(ind.tm==='C'){var cc=b[i][4],e=ind.ema55[i],w=ind.wm[i],ch2=(cc/b[i-60][4]-1)*100;
+    if(e===null||w===null)return {d:'L',sc:0,ch:ch2,mode:'C'};
+    var up=cc>e,wu=w>0,d=(up&&wu)?'U':(!up&&!wu)?'D':'L';
+    return {d:d,sc:(up?1:-1)+(wu?1:-1),ch:ch2,mode:'C',above:up,wpos:wu}}
+  var c=b[i][4],sc=(c>ind.sma50[i]?1:-1),s200=ind.sma200[i];
+  if(s200!==null)sc+=(ind.sma50[i]>s200?1:-1);
+  var ch=(c/b[i-60][4]-1)*100;sc+=ch>5?1:ch<-5?-1:0;
+  var h1=-1e18,h0=-1e18,l1=1e18,l0=1e18;for(var q=i-29;q<=i;q++){h1=Math.max(h1,b[q][2]);l1=Math.min(l1,b[q][3])}for(q=i-59;q<=i-30;q++){h0=Math.max(h0,b[q][2]);l0=Math.min(l0,b[q][3])}
+  sc+=(h1>h0&&l1>l0)?1:(h1<h0&&l1<l0)?-1:0;
+  return {d:sc>=3?'U':sc<=-3?'D':'L',sc:sc,ch:ch}}
+function detect(b,ind,P,dir){ // dir=1: ruptura de un maximo (trampa alcista); dir=-1: ruptura de un minimo (trampa bajista)
+  var n=b.length,ev=[],j=Math.max(P.L,30);
+  while(j<n){
+    var s=Math.max(0,j-P.L),lv=null,r=-1;
+    for(var q=s;q<=j-1;q++){var v=dir>0?b[q][2]:b[q][3];if(lv===null||(dir>0?v>=lv:v<=lv)){lv=v;r=q}}
+    var breach=dir>0?b[j][2]>lv*1.0003:b[j][3]<lv*0.9997;
+    if(!breach||r>j-P.g){j++;continue}
+    var vs=[];for(var z=r-1;z<=r+1;z++)if(z>=0&&z<=j-1)vs.push(b[z][5]);
+    var vref=vs.reduce(function(a,c){return a+c},0)/vs.length,vb=b[j][5],volOk=vref>0&&vb>0,ratio=volOk?vb/vref:null;
+    var cmx=0,cav=ind.av[r];for(var z2=Math.max(0,r-5);z2<=Math.min(r+1,j-1);z2++)cmx=Math.max(cmx,b[z2][5]);
+    var clxR=(cav&&cmx>0)?cmx/cav:null;
+    var tr0=trendAt(b,ind,j-1),e={clxR:clxR,clx:clxR!==null&&clxR>=P.clx,trend:tr0,aligned:(dir>0&&tr0.d==='U')||(dir<0&&tr0.d==='D'),dir:dir,j:j,r:r,level:lv,vref:vref,vb:vb,ratio:ratio,low:volOk&&ratio<P.ratio,volOk:volOk,date:b[j][0],trig:null,pending:false};
+    var peak=dir>0?b[j][2]:b[j][3],pk=j,k=-1;
+    for(var t=j;t<=Math.min(j+P.M,n-1);t++){
+      if(dir>0?b[t][2]>peak:b[t][3]<peak){peak=dir>0?b[t][2]:b[t][3];pk=t}
+      if(dir>0?b[t][4]<lv:b[t][4]>lv){k=t;break}}
+    e.peak=peak;e.pk=pk;
+    e.divRsi=(ind.rsi[pk]!==null&&ind.rsi[r]!==null)?(dir>0?ind.rsi[pk]<ind.rsi[r]-1:ind.rsi[pk]>ind.rsi[r]+1):null;
+    e.divMacd=(ind.mh[pk]!==null&&ind.mh[r]!==null)?(dir>0?ind.mh[pk]<ind.mh[r]:ind.mh[pk]>ind.mh[r]):null;
+    if(k>=0){
+      var entry=b[k][4],at=ind.atr[k]||Math.abs(entry)*0.01,stop=dir>0?peak+P.stopAtr*at:peak-P.stopAtr*at,risk=Math.abs(stop-entry);
+      if(risk>0){
+        var tgt=dir>0?entry-P.rr*risk:entry+P.rr*risk,res=null,endI=Math.min(k+P.H,n-1);
+        for(var u=k+1;u<=endI;u++){
+          var hitS=dir>0?b[u][2]>=stop:b[u][3]<=stop,hitT=dir>0?b[u][3]<=tgt:b[u][2]>=tgt;
+          if(hitS){res={R:-1,exit:'stop',at:u};break}
+          if(hitT){res={R:P.rr,exit:'objetivo',at:u};break}}
+        var open=false;
+        if(!res){var cx=b[endI][4];res={R:dir>0?(entry-cx)/risk:(cx-entry)/risk,exit:(k+P.H>n-1)?'abierta':'tiempo',at:endI};open=(k+P.H>n-1)}
+        function retAt(h){var q2=k+h;return q2<=n-1?(dir>0?(entry/b[q2][4]-1):(b[q2][4]/entry-1))*100:null}
+        e.trig={k:k,date:b[k][0],entry:entry,stop:stop,target:tgt,risk:risk,riskPct:risk/entry*100,res:res,open:open,r5:retAt(5),r10:retAt(10),r20:retAt(20)}}
+      j=k+1}
+    else{e.pending=(j+P.M>=n-1);j=j+P.M+1}
+    ev.push(e)}
+  return ev}
+
+function analyze(b,P){
+  var ind=calcInd(b,P.tf==='W');ind.tm=P.tm;var up=detect(b,ind,P,1),dn=detect(b,ind,P,-1),n=b.length,all=up.concat(dn).sort(function(a,c){return a.j-c.j});
+  return {b:b,ind:ind,up:up,dn:dn,all:all,P:P}}
+
+/* resumen de resultados de los ultimos nBars velas */
+function summarize(A,nBars){
+  var n=A.b.length,from=n-nBars,ev=A.all.filter(function(e){return e.j>=from}),tr=ev.filter(function(e){return e.trig&&!e.trig.open&&e.trig.res.exit!=='abierta'&&(!A.P.needLow||e.low)&&(!A.P.needTr||e.aligned)&&(!A.P.needClx||e.clx)});
+  var wins=tr.filter(function(e){return e.trig.res.R>0}).length,mean=tr.length?tr.reduce(function(a,e){return a+e.trig.res.R},0)/tr.length:0;
+  var done=ev.filter(function(e){return !e.pending}),low=done.filter(function(e){return e.low}),high=done.filter(function(e){return e.volOk&&!e.low});
+  function fail(l){return l.filter(function(e){return e.trig}).length}
+  return {ev:ev,trades:tr,n:tr.length,wins:wins,win:tr.length?wins/tr.length:0,meanR:mean,lowN:low.length,lowFail:fail(low),highN:high.length,highFail:fail(high),brk:done.length}}
+
+/* estado actual (ultima vela) */
+function currentState(A){
+  var b=A.b,n=b.length,P=A.P,last=n-1,out={signals:[],pending:[],weak:[],near:[]};
+  A.all.forEach(function(e){
+    if(e.trig&&e.trig.k>=last-3&&!(e.trig.res.exit==='stop')){if((!P.needLow||e.low)&&(!P.needTr||e.aligned)&&(!P.needClx||e.clx))out.signals.push(e);else out.weak.push(e)}
+    else if(e.pending&&!e.trig)out.pending.push(e)});
+  // niveles cercanos aunque no haya ruptura
+  var s=Math.max(0,last-P.L+1),hi=-1,hr=-1,lo=1e18,lr=-1;
+  for(var q=s;q<=last;q++){if(b[q][2]>=hi){hi=b[q][2];hr=q}if(b[q][3]<=lo){lo=b[q][3];lr=q}}
+  out.hi={v:hi,i:hr,dist:(hi/b[last][4]-1)*100};out.lo={v:lo,i:lr,dist:(b[last][4]/lo-1)*100};
+  return out}
+
+function correl(a,b){var n=Math.min(a.length,b.length);if(n<20)return null;var ma=0,mb=0;for(var i=0;i<n;i++){ma+=a[i];mb+=b[i]}ma/=n;mb/=n;var sa=0,sb=0,sab=0;for(i=0;i<n;i++){sa+=(a[i]-ma)*(a[i]-ma);sb+=(b[i]-mb)*(b[i]-mb);sab+=(a[i]-ma)*(b[i]-mb)}return (sa&&sb)?sab/Math.sqrt(sa*sb):null}
+function corrWith(bars,ref,nBars){ // rentabilidades diarias de la accion frente a las de Bitcoin en las mismas fechas
+  var rm={};ref.forEach(function(x){rm[x[0]]=x[4]});var xs=[],ys=[],from=Math.max(1,bars.length-nBars);
+  for(var i=from;i<bars.length;i++){var d0=bars[i-1][0],d1=bars[i][0];if(rm[d0]&&rm[d1]){xs.push(bars[i][4]/bars[i-1][4]-1);ys.push(rm[d1]/rm[d0]-1)}}
+  return correl(xs,ys)}
+if(typeof module!=='undefined')module.exports={calcInd:calcInd,detect:detect,analyze:analyze,summarize:summarize,currentState:currentState,corrWith:corrWith};
+
+/* ===== interfaz ===== */
+var GRP=[['Defensivas (suelen ir a la contra de Bitcoin)',['MCD','KO','PG']],['Tecnológicas',['NVDA','TSLA','AAPL']],['Otras',['GLD','XOM','JPM']],['Referencia',['BTC']]];
+var TVS={MCD:'NYSE:MCD',KO:'NYSE:KO',PG:'NYSE:PG',NVDA:'NASDAQ:NVDA',TSLA:'NASDAQ:TSLA',AAPL:'NASDAQ:AAPL',GLD:'AMEX:GLD',XOM:'NYSE:XOM',JPM:'NYSE:JPM',BTC:'COINBASE:BTCUSD'};
+var DATA=null,CUR='MCD',VIEW=126,AN={},TIPDATA=[];
+function $(s){return document.querySelector(s)}
+function esc(t){return String(t).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function fmt(x,d){if(x===null||x===undefined||isNaN(x))return '–';return x.toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d})}
+function sgn(x,d){return (x>0?'+':'')+fmt(x,d)}
+function fdate(s){var p=s.split('-');return p[2]+'-'+p[1]+'-'+p[0]}
+var MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function params(){var W=$('#pTF').value==='W',L0=+$('#pL').value;return {tf:W?'W':'D',tm:$('#pTM').value,needClx:$('#pClx').checked,clx:1.5,yb:W?52:252,needTr:$('#pTr').checked,needLow:$('#pLow').checked,L:W?Math.round(L0/5):L0,g:W?3:5,M:+$('#pM').value,ratio:+$('#pR').value,H:W?12:20,rr:+$('#pRR').value,stopAtr:0.25}}
+function name(k){return DATA.tickers[k]?DATA.tickers[k].name:k}
+
+function run(){
+  if(!DATA)return;
+  var P=params();AN={};
+  Object.keys(DATA.tickers).forEach(function(k){var bs=DATA.tickers[k].bars;if(P.tf==='W')bs=toWeekly(bs);if(bs.length>P.L+40)AN[k]=analyze(bs,P)});
+  render()}
+
+function render(){
+  var A=AN[CUR];
+  if(!A){$('#sigBox').innerHTML='<p class="warn">No hay suficientes velas de '+esc(CUR)+' todavía.</p>';return}
+  renderSignal(A);renderChart(A);renderStats(A);renderCompare()}
+
+function stateLabel(A){
+  var st=currentState(A),s=st.signals.slice().sort(function(a,b){return b.trig.k-a.trig.k})[0];
+  if(s)return {t:(s.dir>0?'SEÑAL: trampa alcista':'SEÑAL: trampa bajista'),c:s.dir>0?'sell':'buy',e:s};
+  var p=st.pending.sort(function(a,b){return b.j-a.j})[0];
+  if(p)return {t:p.low?'VIGILAR: ruptura con volumen bajo':'Ruptura con volumen normal/alto',c:p.low?'wait':'wait',e:p};
+  return {t:'Sin ruptura reciente',c:'wait'}}
+
+function renderSignal(A){
+  var b=A.b,n=b.length,P=A.P,st=currentState(A),last=b[n-1],h='';
+  h+='<p><b>'+esc(name(CUR))+'</b> · última vela <b>'+fdate(last[0])+'</b>: cierre <b>'+fmt(last[4],2)+'</b> · RSI '+fmt(A.ind.rsi[n-1],0)+(A.ind.av[n-1]?' · volumen de hoy '+fmt(last[5]/A.ind.av[n-1]*100,0)+' % de su media de 20 días':'')+'.</p>';
+  var tn=trendAt(b,A.ind,n-1),TN={U:'▲ ALCISTA',D:'▼ BAJISTA',L:'↔ LATERAL'};
+  h+='<p><b>Mercado de esta acción ahora:</b> <span class="'+(tn.d==='U'?'up':tn.d==='D'?'down':'')+'">'+TN[tn.d]+'</span> <span class="note">'+(tn.mode==='C'?'(según Cava: precio '+(tn.above?'por encima':'por debajo')+' de la media exponencial de 55 velas ('+fmt(A.ind.ema55[n-1],2)+') y MACD semanal '+(tn.wpos?'por encima':'por debajo')+' de cero; si discrepan, lateral)':'(precio frente a la media de 50 y de 200 velas, cambio de 60 velas '+sgn(tn.ch||0,1)+' %, y máximos y mínimos de las últimas 30 velas frente a las 30 anteriores)')+'.</span></p>';
+  var sigs=st.signals.sort(function(a,c){return c.trig.k-a.trig.k}),pend=st.pending.sort(function(a,c){return c.j-a.j});
+  function check(ok,txt){return '<li>'+(ok===null?'❔':ok?'✅':'❌')+' '+txt+'</li>'}
+  function setup(e){
+    var up=e.dir>0,T=e.trig,nm=up?'máximo':'mínimo',tt=up?'alcista':'bajista',h2='';
+    h2+='<ul class="chk">'
+      +check(true,'<b>Nivel clave:</b> '+nm+' previo de '+fmt(e.level,2)+' ('+fdate(b[e.r][0])+', hace '+(e.j-e.r)+' velas).')
+      +check(true,'<b>Ruptura</b> el '+fdate(e.date)+(up?': máximo de ':': mínimo de ')+fmt(e.peak,2)+' ('+fmt(Math.abs(e.peak/e.level-1)*100,2)+' % por '+(up?'encima':'debajo')+').')
+      +check(e.volOk?e.low:null,'<b>Volumen bajo en la ruptura:</b> '+(e.volOk?fmt(e.ratio*100,0)+' % del volumen que tenía cuando se formó el '+nm+' (umbral: menos de '+fmt(P.ratio*100,0)+' %).':'sin dato de volumen.'))
+      +check(e.clxR===null?null:e.clx,'<b>Clímax de volumen en el nivel previo:</b> '+(e.clxR===null?'sin dato.':'el volumen máximo cerca del nivel fue '+fmt(e.clxR*100,0)+' % de la media (clímax = '+fmt(P.clx*100,0)+' % o más). '+(e.clx?'El volumen se disparó al formarse el '+nm+': ruptura posterior con poco volumen = señal más limpia.':'No hubo clímax claro.')))
+      +check(!!T,'<b>Confirmación (el gatillo):</b> '+(T?'cierre '+(up?'por debajo':'por encima')+' del nivel el '+fdate(T.date)+'.':'todavía no ha cerrado '+(up?'por debajo':'por encima')+' del nivel de '+fmt(e.level,2)+(e.pending?' (quedan '+Math.max(0,e.j+P.M-(n-1))+' velas de margen).':'.')))
+      +check(e.trend.d==='L'?null:e.aligned,'<b>Tendencia previa a la ruptura:</b> '+({U:'alcista',D:'bajista',L:'lateral'}[e.trend.d])+(e.aligned?' → a favor de la trampa ('+(up?'agotamiento de una subida':'agotamiento de una bajada')+').':e.trend.d==='L'?' → mercado sin dirección, la señal pesa menos.':' → en contra: la trampa va a contramano de la tendencia, más arriesgado.'))
+      +check(e.divRsi,'<b>Divergencia en el RSI</b> '+(up?'(el RSI en el nuevo máximo es menor que en el máximo anterior)':'(el RSI en el nuevo mínimo es mayor que en el mínimo anterior)')+'.')
+      +check(e.divMacd,'<b>Divergencia en el MACD</b> (histograma con menos fuerza en la ruptura).')
+      +'</ul>';
+    if(T){var pr=T.res;
+      h2+='<table><tbody><tr><td>'+(up?'<b>Vender / cerrar largos</b> (simulación)':'<b>Comprar</b>')+' al cierre</td><td><b>'+fmt(T.entry,2)+'</b></td></tr>'
+        +'<tr><td>Stop (justo '+(up?'por encima del nuevo máximo':'por debajo del nuevo mínimo')+')</td><td>'+fmt(T.stop,2)+' ('+fmt(T.riskPct,2)+' % de riesgo)</td></tr>'
+        +'<tr><td>Objetivo 1 (1× el riesgo)</td><td>'+fmt(up?T.entry-T.risk:T.entry+T.risk,2)+'</td></tr>'
+        +'<tr><td>Objetivo 2 (2× el riesgo)</td><td>'+fmt(T.target,2)+'</td></tr>'
+        +'<tr><td>Hasta ahora</td><td>'+(pr.exit==='stop'?'<span class="down">saltó el stop</span>':pr.exit==='objetivo'?'<span class="up">llegó al objetivo 2</span>':pr.exit==='abierta'?'operación abierta ('+sgn(pr.R,2)+' R)':'cerrada a los '+P.H+' días ('+sgn(pr.R,2)+' R)')+'</td></tr></tbody></table>'
+        +'<p class="note">Con 350 $ y arriesgando como máximo el 0,5 % del capital (1,75 $): tamaño = 1,75 $ ÷ riesgo por acción ('+fmt(T.risk,2)+' $) = '+fmt(1.75/T.risk,2)+' acciones, en simulación.</p>'}
+    return h2}
+  if(sigs.length){var s0=sigs[0],up0=s0.dir>0;
+    h+='<div class="sig '+(up0?'sell':'buy')+'">'+(up0?'🔴 TRAMPA ALCISTA CONFIRMADA → vender / cerrar largos (simulación)':'🟢 TRAMPA BAJISTA CONFIRMADA → comprar')+'</div>'+setup(s0);
+    sigs.slice(1).forEach(function(e){h+='<h4>Otra señal reciente</h4>'+setup(e)})}
+  else if(st.weak.length&&!pend.length){var w0=st.weak[0];
+    h+='<div class="sig wait">🟠 Ruptura fallida, pero NO cumple todo el patrón: '+(P.needLow&&!w0.low?'volumen no bajo ('+fmt(w0.ratio*100,0)+' %)':(P.needClx&&!w0.clx?'no hubo clímax de volumen en el nivel previo':'la tendencia previa no estaba a favor'))+'. No se opera.</div>'+setup(w0)+'<p class="note">Si quieres verla igualmente como señal, quita la casilla correspondiente (volumen bajo, tendencia o clímax).</p>'}
+  else if(pend.length){var p0=pend[0];
+    h+='<div class="sig wait">'+(p0.low?'🟡 EN VIGILANCIA: se ha roto un '+(p0.dir>0?'máximo':'mínimo')+' con volumen bajo. Falta el gatillo.':'⚪ Ruptura de '+(p0.dir>0?'máximo':'mínimo')+' con volumen normal o alto: no es el patrón de Cava.')+'</div>'+setup(p0)+
+      (p0.low?'':'<p class="note">Una ruptura con volumen alto suele ser <b>válida</b>: según Cava no se vende en contra de ella.</p>')}
+  else{
+    h+='<div class="sig wait">⚪ Sin ruptura reciente: no hay señal</div>'
+      +'<ul class="chk"><li>Máximo previo más alto de las últimas '+P.L+' velas: <b>'+fmt(st.hi.v,2)+'</b> ('+fdate(b[st.hi.i][0])+'), a <b>'+fmt(st.hi.dist,1)+' %</b> por encima del precio'+(st.hi.dist<3?' — <b>cerca</b>: si lo supera con poco volumen, vigilar la trampa alcista.':'.')+'</li>'
+      +'<li>Mínimo previo más bajo: <b>'+fmt(st.lo.v,2)+'</b> ('+fdate(b[st.lo.i][0])+'), a <b>'+fmt(st.lo.dist,1)+' %</b> por debajo del precio'+(st.lo.dist<3?' — <b>cerca</b>: si lo pierde con poco volumen, vigilar la trampa bajista.':'.')+'</li></ul>'}
+  if(P.tf==='W')h+='<p class="note">Velas semanales: la última vela es la semana en curso; una señal de esta semana es <b>provisional</b> hasta el cierre del viernes.</p>';
+  var S=summarize(A,A.P.yb);
+  h+='<p class="note">En el último año este método dio en '+esc(name(CUR))+' <b>'+S.n+'</b> señales cerradas con '+fmt(S.win*100,0)+' % de aciertos y una media de '+sgn(S.meanR,2)+' R (R = el riesgo de cada operación). Más abajo, el detalle.</p>';
+  $('#sigBox').innerHTML=h}
+
+function renderChart(A){
+  var b=A.b,n=b.length,N=Math.min(A.P.tf==='W'?Math.max(20,Math.round(VIEW/4)):VIEW,n),from=n-N,W=800,H=520,L=62,R=14,T=14,PB=350,VT=392,VB=496,pw=W-L-R,step=pw/N;
+  var mx=-1e18,mn=1e18,vm=0;
+  for(var i=from;i<n;i++){mx=Math.max(mx,b[i][2]);mn=Math.min(mn,b[i][3]);vm=Math.max(vm,b[i][5])}
+  var st=currentState(A),lines=[];
+  var evs=A.all.filter(function(e){return e.j>=from||(e.trig&&e.trig.k>=from)||(e.pending)});
+  var pad=(mx-mn)*0.06;mx+=pad;mn-=pad;
+  function X(i){return L+(i-from+0.5)*step}function Y(p){return T+(PB-T)*(1-(p-mn)/(mx-mn))}
+  var h='';
+  for(var g=0;g<=4;g++){var pv=mn+(mx-mn)*g/4;h+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+Y(pv)+'" y2="'+Y(pv)+'" stroke="currentColor" opacity="0.1"/><text x="'+(L-6)+'" y="'+(Y(pv)+4)+'" text-anchor="end" font-size="12" fill="currentColor" opacity="0.75">'+fmt(pv,pv<20?2:0)+'</text>'}
+  var pm=-1;for(var i2=from;i2<n;i2++){var m=+b[i2][0].slice(5,7);if(m!==pm){pm=m;h+='<line x1="'+X(i2)+'" x2="'+X(i2)+'" y1="'+T+'" y2="'+VB+'" stroke="currentColor" opacity="0.08"/><text x="'+X(i2)+'" y="'+(PB+18)+'" font-size="12" fill="currentColor" opacity="0.8">'+MES[m-1]+(m===1?' '+b[i2][0].slice(2,4):'')+'</text>'}}
+  // SMA 50
+  var path='';for(var i3=from;i3<n;i3++){var s=A.ind.sma50[i3];if(s===null)continue;path+=(path?'L':'M')+X(i3).toFixed(1)+' '+Y(s).toFixed(1)}
+  if(path)h+='<path d="'+path+'" fill="none" stroke="#8a6bd1" stroke-width="1.4" opacity="0.7"/>';
+  // velas
+  var cw=Math.max(1.4,step*0.68);TIPDATA=[];
+  for(var i4=from;i4<n;i4++){var c=b[i4],up=c[4]>=c[1],cl=up?'#1f9d55':'#d14343',x=X(i4),top=Y(Math.max(c[1],c[4])),bh=Math.max(1,Math.abs(Y(c[1])-Y(c[4])));
+    h+='<line x1="'+x+'" x2="'+x+'" y1="'+Y(c[2])+'" y2="'+Y(c[3])+'" stroke="'+cl+'" stroke-width="'+Math.max(1,Math.min(2,step*0.25))+'"/><rect x="'+(x-cw/2)+'" y="'+top+'" width="'+cw+'" height="'+bh+'" fill="'+cl+'"/>';
+    var vh=vm?c[5]/vm*(VB-VT-14):0;h+='<rect x="'+(x-cw/2)+'" y="'+(VB-vh)+'" width="'+cw+'" height="'+vh+'" fill="'+cl+'" opacity="0.55"/>';
+    TIPDATA.push(i4)}
+  // media de volumen 20
+  var vp='';for(var i5=from;i5<n;i5++){var a=A.ind.av[i5];if(a===null||!vm)continue;vp+=(vp?'L':'M')+X(i5).toFixed(1)+' '+(VB-a/vm*(VB-VT-14)).toFixed(1)}
+  if(vp)h+='<path d="'+vp+'" fill="none" stroke="currentColor" stroke-width="1.3" opacity="0.7" stroke-dasharray="4 3"/>';
+  h+='<text x="'+L+'" y="'+(VT-4)+'" font-size="12" font-weight="700" fill="currentColor" opacity="0.8">Volumen (línea discontinua = media de 20 días)</text><line x1="'+L+'" x2="'+(L+pw)+'" y1="'+VB+'" y2="'+VB+'" stroke="currentColor" opacity="0.3"/>';
+  // niveles y marcas (etiquetas se dibujan al final)
+  var lab='';
+  evs.forEach(function(e){
+    var up=e.dir>0,col=up?'#d14343':'#1f9d55',endI=e.trig?e.trig.k:Math.min(n-1,e.j+A.P.M);
+    if(e.j<from&&endI<from)return;
+    var x1=Math.max(L,X(Math.max(e.r,from))),x2=Math.min(L+pw,X(Math.min(n-1,endI+3)));
+    h+='<line x1="'+x1+'" x2="'+x2+'" y1="'+Y(e.level)+'" y2="'+Y(e.level)+'" stroke="'+col+'" stroke-width="2" stroke-dasharray="8 4"/>';
+    if(e.j>=from){h+='<circle cx="'+X(e.j)+'" cy="'+(up?Y(b[e.j][2])-8:Y(b[e.j][3])+8)+'" r="4" fill="#f7931a" stroke="#fff" stroke-width="1"/>'}
+    if(e.trig&&e.trig.k>=from){var k=e.trig.k,yy=up?Y(b[k][2])-22:Y(b[k][3])+30;
+      lab+='<text class="lt" x="'+(X(k)>L+pw-95?L+pw-2:X(k))+'" y="'+yy+'" text-anchor="'+(X(k)>L+pw-95?'end':'middle')+'" font-size="13" font-weight="700" fill="'+((e.low||!A.P.needLow)?col:'#888')+'">'+(e.low||!A.P.needLow?(up?'▼ trampa alcista':'▲ trampa bajista'):'ruptura fallida (vol. normal)')+'</text>';
+      if(k>=n-1-A.P.H){var sy=Y(e.trig.stop),ty=Y(e.trig.target),xe=Math.min(L+pw,X(Math.min(n-1,k+A.P.H)));
+        h+='<line x1="'+X(k)+'" x2="'+xe+'" y1="'+sy+'" y2="'+sy+'" stroke="#d14343" stroke-width="2"/><line x1="'+X(k)+'" x2="'+xe+'" y1="'+ty+'" y2="'+ty+'" stroke="#1f9d55" stroke-width="2"/>';
+        lab+='<text class="lt" x="'+(L+pw-2)+'" y="'+(sy-4)+'" text-anchor="end" font-size="12" font-weight="700" fill="#d14343">Stop '+fmt(e.trig.stop,2)+'</text><text class="lt" x="'+(L+pw-2)+'" y="'+(ty+14)+'" text-anchor="end" font-size="12" font-weight="700" fill="#1f9d55">Objetivo '+fmt(e.trig.target,2)+'</text>'}}
+    lab+='<text class="lt" x="'+(L+4)+'" y="'+(Y(e.level)-5)+'" font-size="12" font-weight="700" fill="'+col+'">'+(up?'Máx previo ':'Mín previo ')+fmt(e.level,2)+'</text>'});
+  // nivel actual si no hay ruptura reciente
+  var sg=currentState(A);
+  if(!sg.signals.length&&!sg.pending.length){
+    h+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+Y(sg.hi.v)+'" y2="'+Y(sg.hi.v)+'" stroke="#d14343" stroke-width="1.6" stroke-dasharray="3 4" opacity="0.8"/><line x1="'+L+'" x2="'+(L+pw)+'" y1="'+Y(sg.lo.v)+'" y2="'+Y(sg.lo.v)+'" stroke="#1f9d55" stroke-width="1.6" stroke-dasharray="3 4" opacity="0.8"/>';
+    lab+='<text class="lt" x="'+(L+pw-2)+'" y="'+(Y(sg.hi.v)-4)+'" text-anchor="end" font-size="12" font-weight="700" fill="#d14343">Máx '+A.P.L+' velas: '+fmt(sg.hi.v,2)+'</text><text class="lt" x="'+(L+pw-2)+'" y="'+(Y(sg.lo.v)+14)+'" text-anchor="end" font-size="12" font-weight="700" fill="#1f9d55">Mín '+A.P.L+' velas: '+fmt(sg.lo.v,2)+'</text>'}
+  h+=lab;
+  for(var i6=from;i6<n;i6++)h+='<rect class="hit" data-i="'+i6+'" x="'+(X(i6)-step/2)+'" y="'+T+'" width="'+step+'" height="'+(VB-T)+'" fill="transparent"/>';
+  var svg=$('#cSvg');svg.innerHTML=h;
+  var tip=$('#cTip');
+  function show(i){var c=b[i],av=A.ind.av[i];tip.innerHTML='<b>'+fdate(c[0])+'</b><br>Abre '+fmt(c[1],2)+' · Cierra '+fmt(c[4],2)+'<br>Máx '+fmt(c[2],2)+' · Mín '+fmt(c[3],2)+'<br>Volumen '+fmt(c[5],0)+(av?' ('+fmt(c[5]/av*100,0)+' % de la media)':'')+'<br>'+sgn((c[4]/c[1]-1)*100,2)+' %'+(A.ind.rsi[i]!==null?' · RSI '+fmt(A.ind.rsi[i],0):'');
+    var sr=svg.getBoundingClientRect(),k=sr.width/W,lx=X(i)*k,ly=Y(c[2])*k;tip.style.display='block';tip.style.left=Math.min(Math.max(lx-70,0),sr.width-tip.offsetWidth)+'px';tip.style.top=Math.max(ly-110,0)+'px'}
+  function idxAt(e){var el=document.elementFromPoint(e.clientX,e.clientY);return (el&&el.classList&&el.classList.contains('hit'))?+el.getAttribute('data-i'):-1}
+  function hide(){tip.style.display='none'}
+  svg.onpointerdown=function(e){var i=idxAt(e);if(i>=0)show(i);else hide()};
+  svg.onpointermove=function(e){if(e.pointerType==='mouse'||e.buttons||e.pointerType==='touch'){var i=idxAt(e);if(i>=0)show(i);else hide()}};
+  svg.onpointerup=function(e){if(e.pointerType!=='mouse')hide()};svg.onpointercancel=hide;svg.onpointerleave=hide;svg.ontouchend=hide}
+
+function tstats(l){var n=l.length,w=l.filter(function(e){return e.trig.res.R>0}).length;return {n:n,w:w,mean:n?l.reduce(function(a,e){return a+e.trig.res.R},0)/n:0}}
+function verdict(n,win,mean){
+  if(n<8)return '<span class="v P">Pocos datos</span>';
+  if(win>=0.55&&mean>0.1)return '<span class="v L">Funciona (con prudencia)</span>';
+  if(win<=0.40||mean<-0.1)return '<span class="v S">No funciona</span>';
+  return '<span class="v N">Sin ventaja</span>'}
+function renderStats(A){
+  var S=summarize(A,A.P.yb),b=A.b,h='';
+  h+='<p>'+(A.P.needLow?'<b>Método completo</b>: solo cuentan las señales con volumen bajo en la ruptura. ':'<b>Cualquier volumen</b>: cuentan todas las rupturas fallidas. ')+(A.P.tf==='W'?'<b>Velas semanales.</b> ':'')+'Se miran las rupturas del último <b>año ('+(A.P.tf==='W'?'52 semanas':'252 días de mercado')+')</b> en '+esc(name(CUR))+', con los ajustes de arriba.</p>';
+  h+='<h4>¿Es cierto que las rupturas con poco volumen fracasan más?</h4><div class="scroll"><table><thead><tr><th style="text-align:left">Ruptura de un máximo o mínimo previo</th><th>Rupturas</th><th>Fracasaron (cerró de vuelta)</th><th>%</th></tr></thead><tbody>'
+   +'<tr><td style="text-align:left">Con volumen <b>bajo</b> (< '+fmt(A.P.ratio*100,0)+' % del volumen del nivel)</td><td>'+S.lowN+'</td><td>'+S.lowFail+'</td><td>'+(S.lowN?fmt(S.lowFail/S.lowN*100,0)+' %':'–')+'</td></tr>'
+   +'<tr><td style="text-align:left">Con volumen <b>normal o alto</b></td><td>'+S.highN+'</td><td>'+S.highFail+'</td><td>'+(S.highN?fmt(S.highFail/S.highN*100,0)+' %':'–')+'</td></tr></tbody></table></div>';
+  var diff=(S.lowN>=4&&S.highN>=4)?(S.lowFail/S.lowN-S.highFail/S.highN)*100:null;
+  h+='<p>'+(diff===null?'Hay pocas rupturas para comparar.':diff>10?'Aquí <b>sí</b> fracasan más las de volumen bajo ('+fmt(diff,0)+' puntos más). Es lo que dice Cava.':diff<-10?'Aquí fracasan <b>menos</b> las de volumen bajo: no se cumple lo que dice Cava en este valor.':'Prácticamente igual en las dos: el volumen no distingue aquí.')+'</p>';
+  var T=S.trades.slice().sort(function(a,c){return c.trig.k-a.trig.k});
+  var up=tstats(S.trades.filter(function(e){return e.dir>0})),dn=tstats(S.trades.filter(function(e){return e.dir<0})),lw=tstats(S.trades.filter(function(e){return e.low})),hw=tstats(S.trades.filter(function(e){return e.volOk&&!e.low}));
+  function row(nm,t){return '<tr><td style="text-align:left">'+nm+'</td><td>'+t.n+'</td><td>'+(t.n?fmt(t.w/t.n*100,0)+' %':'–')+'</td><td class="'+(t.mean>0?'up':'down')+'">'+(t.n?sgn(t.mean,2)+' R':'–')+'</td><td>'+verdict(t.n,t.n?t.w/t.n:0,t.mean)+'</td></tr>'}
+  h+='<h4>Resultados de operar la señal (entrada al cierre del gatillo, stop sobre el pico, objetivo '+A.P.rr+' R, máximo '+A.P.H+' velas)</h4><div class="scroll"><table><thead><tr><th style="text-align:left">Tipo</th><th>Operaciones</th><th>Ganadas</th><th>Media</th><th>Veredicto</th></tr></thead><tbody>'
+   +row('Todas',tstats(S.trades))+row('Trampa alcista (vender)',up)+row('Trampa bajista (comprar)',dn)+row('Solo con volumen bajo',lw)+row('Con volumen normal/alto',hw)+row('Con clímax de volumen en el nivel',tstats(S.trades.filter(function(e){return e.clx})))+row('Sin clímax de volumen',tstats(S.trades.filter(function(e){return e.clxR!==null&&!e.clx})))+row('Con tendencia previa a favor',tstats(S.trades.filter(function(e){return e.aligned})))+row('Con tendencia previa lateral/en contra',tstats(S.trades.filter(function(e){return !e.aligned})))+'</tbody></table></div>';
+  if(T.length)h+='<h4>Cada operación</h4><div class="scroll"><table><thead><tr><th style="text-align:left">Fecha gatillo</th><th>Tipo</th><th>Vol. ruptura</th><th>Entrada</th><th>Resultado</th><th>R</th><th>a 5 / 10 / 20 velas</th></tr></thead><tbody>'
+    +T.map(function(e){var t=e.trig,r=t.res;return '<tr><td style="text-align:left">'+fdate(t.date)+'</td><td>'+(e.dir>0?'alcista ▼':'bajista ▲')+'</td><td>'+(e.ratio!==null?fmt(e.ratio*100,0)+' %':'–')+'</td><td>'+fmt(t.entry,2)+'</td><td>'+r.exit+'</td><td class="'+(r.R>0?'up':'down')+'">'+sgn(r.R,2)+'</td><td>'+[t.r5,t.r10,t.r20].map(function(x){return x===null?'–':sgn(x,1)+' %'}).join(' / ')+'</td></tr>'}).join('')+'</tbody></table></div>'
+    +'<p class="note">Las columnas «a 5 / 10 / 20 velas» son el % que ganaste (o perdiste) si hubieras mantenido la operación sin stop.</p>';
+  else h+='<p>No hubo ninguna señal cerrada en el último año con estos ajustes.</p>';
+  h+='<p class="note">Un año de una sola acción da muy pocas señales (a menudo menos de 10). Por eso la comparativa de abajo suma todas las acciones: es la prueba que más cuenta. Es práctica, no asesoramiento financiero.</p>';
+  $('#stBox').innerHTML=h}
+
+function renderCompare(){
+  var keys=Object.keys(AN),ref=DATA.tickers.BTC?DATA.tickers.BTC.bars:null,rows='',tot={n:0,w:0,sum:0,ln:0,lf:0,hn:0,hf:0};
+  keys.forEach(function(k){var A=AN[k],S=summarize(A,A.P.yb),st=currentState(A),sl=stateLabel(A),b=A.b,n=b.length,c=(ref&&k!=='BTC')?corrWith(b,ref,A.P.yb):null;
+    if(k!=='BTC'){tot.n+=S.n;tot.w+=S.wins;tot.sum+=S.meanR*S.n;tot.ln+=S.lowN;tot.lf+=S.lowFail;tot.hn+=S.highN;tot.hf+=S.highFail}
+    var estado=sl.e?(sl.e.trig?(sl.e.dir>0?'🔴 Trampa alcista':'🟢 Trampa bajista'):(sl.e.low?'🟡 Vigilar ('+(sl.e.dir>0?'máx':'mín')+')':'⚪ Ruptura con volumen')):'⚪ Nada';
+    rows+='<tr data-k="'+k+'" style="cursor:pointer;'+(k===CUR?'background:var(--soft)':'')+'"><td style="text-align:left"><b>'+k+'</b> '+esc(name(k))+'</td><td>'+estado+'</td><td>'+fmt(b[n-1][4],2)+'</td><td>'+sgn((b[n-1][4]/b[Math.max(0,n-22)][4]-1)*100,1)+' %</td><td>'+fmt(st.hi.dist,1)+' %</td><td>'+(c===null?'–':fmt(c,2))+'</td><td>'+S.n+'</td><td>'+(S.n?fmt(S.win*100,0)+' %':'–')+'</td><td class="'+(S.meanR>0?'up':'down')+'">'+(S.n?sgn(S.meanR,2):'–')+'</td><td>'+verdict(S.n,S.win,S.meanR)+'</td></tr>'});
+  var tw=tot.n?tot.w/tot.n:0,tm=tot.n?tot.sum/tot.n:0,h='<div class="scroll"><table><thead><tr><th style="text-align:left">Acción (toca para elegirla)</th><th>Hoy</th><th>Precio</th><th>1 mes</th><th>Hasta su máx. '+AN[keys[0]].P.L+' velas</th><th>Correlación con Bitcoin</th><th>Señales 1 año</th><th>Ganadas</th><th>Media (R)</th><th>Veredicto</th></tr></thead><tbody>'+rows
+    +'<tr style="font-weight:700"><td style="text-align:left">TODAS (sin Bitcoin)</td><td colspan="5"></td><td>'+tot.n+'</td><td>'+(tot.n?fmt(tw*100,0)+' %':'–')+'</td><td class="'+(tm>0?'up':'down')+'">'+(tot.n?sgn(tm,2):'–')+'</td><td>'+verdict(tot.n,tw,tm)+'</td></tr></tbody></table></div>';
+  h+='<p>'+(tot.ln>=6&&tot.hn>=6?'<b>¿Fracasan más las rupturas con poco volumen?</b> Entre todas las acciones: con volumen bajo fracasaron <b>'+fmt(tot.lf/tot.ln*100,0)+' %</b> ('+tot.lf+' de '+tot.ln+') y con volumen normal/alto <b>'+fmt(tot.hf/tot.hn*100,0)+' %</b> ('+tot.hf+' de '+tot.hn+').':'Pocas rupturas para comparar el volumen.')+'</p>'
+    +'<p class="note">Correlación: de −1 (se mueve al revés que Bitcoin) a +1 (igual). Las defensivas suelen estar cerca de 0 o algo negativas; las tecnológicas, positivas. «Media (R)»: ganancia media por operación medida en veces el riesgo asumido. Con ~'+tot.n+' señales en total, trata cualquier porcentaje como orientativo.</p>';
+  $('#cmpBox').innerHTML=h;
+  Array.prototype.forEach.call(document.querySelectorAll('#cmpBox tr[data-k]'),function(tr){tr.addEventListener('click',function(){CUR=tr.getAttribute('data-k');$('#selK').value=CUR;render();$('#sigBox').scrollIntoView({behavior:'smooth',block:'start'})})})}
+
+function init(){
+  var sel=$('#selK');sel.innerHTML=GRP.map(function(g){return '<optgroup label="'+g[0]+'">'+g[1].map(function(k){return '<option value="'+k+'">'+k+' · '+({MCD:"McDonald's",KO:'Coca-Cola',PG:'Procter & Gamble',NVDA:'Nvidia',TSLA:'Tesla',AAPL:'Apple',GLD:'Oro (GLD)',XOM:'Exxon (energía)',JPM:'JPMorgan (banca)',BTC:'Bitcoin'}[k])+'</option>'}).join('')+'</optgroup>'}).join('');
+  sel.value=CUR;sel.addEventListener('change',function(){CUR=this.value;render()});
+  ['pL','pM','pR','pRR','pLow','pTr','pTF','pTM','pClx'].forEach(function(id){$('#'+id).addEventListener('change',run)});
+  $('#selV').addEventListener('change',function(){VIEW=+this.value;if(AN[CUR])renderChart(AN[CUR])});
+  $('#btnTV').addEventListener('click',function(){var box=$('#tvBox');if(box.style.display==='block'){box.style.display='none';box.innerHTML='';this.textContent='📈 Ver también en TradingView';return}
+    box.style.display='block';this.textContent='✕ Cerrar TradingView';box.innerHTML='<div class="tradingview-widget-container" style="height:520px"><div class="tradingview-widget-container__widget" style="height:100%"></div></div>';
+    var sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';sc.async=true;
+    sc.text=JSON.stringify({autosize:true,symbol:TVS[CUR],interval:'D',timezone:'Europe/Madrid',theme:matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light',style:'1',locale:'es',allow_symbol_change:false,support_host:'https://www.tradingview.com'});
+    box.firstChild.appendChild(sc)});
+  fetch('acciones.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){DATA=j;
+    var age=(Date.now()-new Date(j.updated).getTime())/86400000;
+    $('#dataInfo').innerHTML='Datos guardados el <b>'+esc(j.updated.replace('T',' ').slice(0,16))+' (UTC)</b>'+(age>4?' — <b class="down">tienen '+Math.floor(age)+' días: lanza «Guardar acciones» en GitHub</b>':'')+'.';run()})
+   .catch(function(){$('#dataInfo').innerHTML='<span class="warn">Todavía no hay datos (falta <b>acciones.json</b>). Sube el programa y la tarea, y lanza en GitHub «Actions» → «Guardar acciones (método Cava)» → «Run workflow».</span>'})}
+init();
+
+(function(){
+  function $(s){return document.querySelector(s)}
+  Array.prototype.forEach.call(document.querySelectorAll('.note:not(#dataInfo)'),function(e){if(!e.closest('#topbar')&&!e.closest('#sigBox')&&!e.closest('#stBox')&&!e.closest('#cmpBox'))e.classList.add('help')});
+  var hb=$('#btnHelp');function setHelp(off){document.body.classList.toggle('nohelp',off);hb.textContent=off?'📖 Mostrar instrucciones':'📖 Ocultar instrucciones';try{localStorage.setItem('cava-nohelp',off?'1':'0')}catch(e){}}
+  try{if(localStorage.getItem('cava-nohelp')==='1')setHelp(true)}catch(e){}
+  hb.addEventListener('click',function(){setHelp(!document.body.classList.contains('nohelp'))});
+  $('#btnReload').addEventListener('click',function(){location.reload()});
+  var VZ=[50,65,80,100],z=3,cw=$('#cW'),box=cw.parentNode;
+  function ap(){cw.style.width=VZ[z]+'%'}$('#zo').onclick=function(){if(z>0){z--;ap()}};$('#zi').onclick=function(){if(z<3){z++;ap()}};
+  function tg(){var on=!box.classList.contains('vfull');box.classList.toggle('vfull',on);document.body.style.overflow=on?'hidden':'';$('#fu').textContent=on?'✕ Salir de pantalla completa':'⛶ Pantalla completa';if(on)box.scrollTop=0}
+  $('#fu').onclick=tg;document.addEventListener('keydown',function(e){if(e.key==='Escape'&&box.classList.contains('vfull'))tg()});
+  document.addEventListener('touchstart',function(e){if(!e.target.closest||!e.target.closest('.cw svg'))$('#cTip').style.display='none'},{passive:true});
+})();
+</script>
+</body>
+</html>
