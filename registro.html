@@ -179,6 +179,8 @@ details>summary{cursor:pointer;color:var(--accent);margin:6px 0}
   <div id="vLnOut" class="note"></div>
   <div id="vLiqOut" class="note"></div>
   <div id="vProb" style="margin-top:8px"></div>
+  <div class="bar" style="margin-top:10px"><button id="vTrBtn" type="button" class="big" style="background:#e08a00;border-color:#c46f00;color:#fff">🧭 Tendencia sobre las 17:00: ¿alcista o bajista?</button></div>
+  <div id="vTrend" style="margin-top:8px"></div>
   <div class="bar" style="margin-top:8px"><button id="vWdBtn" type="button">Calcular solo con este día de la semana: NO</button><button id="vTpBtn" type="button">Calculadora de objetivo y stop</button><button id="vRobBtn" type="button">¿Qué se repite en grupos distintos?</button><button id="vWdStatBtn" type="button">Estadística por día de la semana</button><button id="vTrendBtn" type="button">Tener en cuenta si el mercado es alcista o bajista: SÍ</button><button id="vPostBtn" type="button">Incluir las 2 velas de 30 min en el cálculo: NO</button><button id="vAfterBtn" type="button">¿Qué pasó después?</button><button id="vStatBtn" type="button">Calcular la estadística de 2 años</button></div>
   <div id="vAfter" class="note" role="status"></div>
 <div id="vStats" style="margin-top:10px"></div>
@@ -776,7 +778,7 @@ function renderCandle(){
 }
 function vShow(v){
   if(vTimer){clearInterval(vTimer);vTimer=null}
-  document.getElementById('vProb').innerHTML='';
+  document.getElementById('vProb').innerHTML='';var vtr=document.getElementById('vTrend');if(vtr)vtr.innerHTML='';
   if(v===VLv()){liveCandles();vTimer=setInterval(liveCandles,15000)}else drawDay(v);
 }
 function madDate(ms){var p={};new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(ms)).forEach(function(x){p[x.type]=x.value});return p.year+'-'+p.month+'-'+p.day}
@@ -879,7 +881,8 @@ function retOf(v,post){
 var FL2={tend:{n:'Tendencia del mercado (últimas semanas)',U:'alcista',D:'bajista',L:'lateral'},asia:{n:'Sesión de Asia',U:'alcista',D:'bajista'},lon:{n:'Sesión de Londres',U:'alcista',D:'bajista'},pre:{n:'Vela de 14:30 a 15:30',U:'verde',D:'roja'},
   brk:{n:'A las 16:30 frente a esa vela',U:'por encima de su máximo',D:'por debajo de su mínimo',I:'dentro de su rango'},last:{n:'Última vela (16:15–16:30)',U:'verde',D:'roja'},
   pat:{n:'Dibujo de las 4 velas (▲ verde, ▼ roja)'},nup:{n:'Velas verdes de las 4',0:'0',1:'1',2:'2',3:'3',4:'4'},vol:{n:'Volumen de la hora 15:30–16:30',H:'alto',L:'bajo'},post:{n:'Las 2 velas de 30 min',U:'suben',D:'bajan'},
-  sp:{n:'S&P 500 entre 15:30 y 16:30 (la misma hora que las 4 velas)',U:'sube',D:'baja',F:'plano'},spg:{n:'Apertura del S&P 500 frente al cierre anterior',U:'con hueco al alza',D:'con hueco a la baja',F:'sin hueco'},spr:{n:'Bitcoin y S&P 500 en esa hora',S:'van en la misma dirección',O:'van en dirección contraria'}};
+  sp:{n:'S&P 500 entre 15:30 y 16:30 (la misma hora que las 4 velas)',U:'sube',D:'baja',F:'plano'},spg:{n:'Apertura del S&P 500 frente al cierre anterior',U:'con hueco al alza',D:'con hueco a la baja',F:'sin hueco'},spr:{n:'Bitcoin y S&P 500 en esa hora',S:'van en la misma dirección',O:'van en dirección contraria'},
+  q0:{n:'Vela de 16:30 a 17:00',U:'verde',D:'roja'},q0b:{n:'Precio a las 17:00 frente al rango de 15:30–16:30',U:'por encima',D:'por debajo',I:'dentro'},q0o:{n:'Precio a las 17:00 frente a la apertura de las 15:30',U:'por encima',D:'por debajo'}};
 var FKEYS=['tend','asia','lon','pre','brk','last','pat','nup','vol','sp','spg','spr'];
 var WDN=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 function wdOf(d){return new Date(d+'T12:00:00Z').getUTCDay()}
@@ -1552,6 +1555,46 @@ function spStats(){
   SPD.st={key:key,html:h};box.innerHTML=h}
 spLoad();setInterval(function(){var hr=+new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',hour12:false}).format(new Date());if(!document.hidden&&hr>=14&&hr<=23&&VCUR&&VCUR.day===madDate(Date.now()))spLoad()},300000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-SPD.at>300000)spLoad()});
+
+/* ---------- tendencia sobre las 17:00 (despues de que los creadores de mercado hayan hecho su trabajo) ---------- */
+var TKEYS=['tend','asia','lon','pre','brk','last','nup','vol','sp','spg','spr','q0','q0b','q0o'];
+function trendFeat(v){
+  var f=featuresOf(v,false),q=v.q&&v.q[0],k=v.k;
+  if(q){var d=dirOC(q.o,q.c);if(d)f.q0=d;
+    if(k.every(Boolean)){var hi=Math.max.apply(null,k.map(function(x){return x.h})),lo=Math.min.apply(null,k.map(function(x){return x.l}));
+      f.q0b=q.c>hi?'U':q.c<lo?'D':'I';f.q0o=q.c>=k[0].o?'U':'D'}}
+  return f}
+function trendSet(excl,wd){
+  var out=[],ex=cfg.exit||'22:00';if(!HD)return out;
+  histDays.forEach(function(d){if(d===excl)return;if(wd!==undefined&&wdOf(d)!==wd)return;
+    var v=viewFromRec(d),q=v.q[0],xp=v.x[ex];if(!q||!(xp>0))return;
+    out.push({d:d,f:trendFeat(v),ret:(xp/q.c-1)*100})});
+  return out}
+function renderTrend(){
+  var box=document.getElementById('vTrend'),v=VCUR,ex=cfg.exit||'22:00';
+  if(!v||!v.q||!v.q[0]||!v.k.every(Boolean)){box.innerHTML='<p class="warn">Hace falta la vela de 16:30 a 17:00 (y las 4 de 15:30 a 16:30). Pulsa de nuevo a partir de las 16:45; lo ideal es a las 17:00.</p>';return}
+  if(!HD){box.innerHTML='<p class="warn">Falta el historial de 2 años de Bitcoin (tarea «Guardar historial de Bitcoin» en GitHub).</p>';return}
+  if(ex==='17:30'){box.innerHTML='<p class="warn">La hora de salida elegida es las 17:30, demasiado cerca. Cambia la hora de salida en los ajustes (por ejemplo 22:00).</p>';return}
+  var q=v.q[0],f=trendFeat(v),keys=TKEYS.filter(function(k){return inclTrend||k!=='tend'}),
+      wd=(inclWd&&v.day)?wdOf(v.day):undefined,recs=trendSet(v.type==='hist'?v.day:null,wd);
+  if(recs.length<(wd!==undefined?30:60)){box.innerHTML='<p class="warn">Hay pocos días con velas hasta las 17:00 en el historial ('+recs.length+'). Espera a que la tarea de GitHub complete los 2 años.</p>';return}
+  var SHR=0.5,m=nbFit(recs,keys),pr=nbPredict(m,f,keys,SHR),P=pr.p,up=P>=0.5,pc=Math.max(P,1-P);
+  var sorted=recs.slice().sort(function(a,b){return a.d<b.d?-1:1}),cut=Math.floor(sorted.length*0.6),tr=sorted.slice(0,cut),te=sorted.slice(cut),mt=nbFit(tr,keys),hit=0,tu=0,hs=0,ns=0;
+  te.forEach(function(r){var pp=nbPredict(mt,r.f,keys,SHR).p;if((pp>=0.5)===(r.ret>0))hit++;if(r.ret>0)tu++;if(pp>=0.58||pp<=0.42){ns++;if((pp>=0.58)===(r.ret>0))hs++}});
+  var acc=hit/Math.max(1,te.length),base=Math.max(tu,te.length-tu)/Math.max(1,te.length),edge=(acc-base)*100,z=(acc-base)/Math.sqrt(Math.max(1e-6,base*(1-base))/Math.max(1,te.length));
+  var chg=(q.c/v.k[0].o-1)*100,hi=Math.max.apply(null,v.k.map(function(x){return x.h})),lo=Math.min.apply(null,v.k.map(function(x){return x.l}));
+  var h='<div class="sig '+(up?'buy':'sell')+'" style="font-size:24px">TENDENCIA '+(up?'ALCISTA ▲':'BAJISTA ▼')+' · probabilidad '+fmt(pc*100,0)+' %</div>';
+  h+='<p>Significa: con lo que ha hecho Bitcoin hasta las <b>17:00</b>, en los días del historial que se le parecen, a las <b>'+ex+'</b> estaba '+(up?'<b>más alto</b>':'<b>más bajo</b>')+' que a las 17:00 en el <b>'+fmt(pc*100,0)+' %</b> de los casos ('+recs.length+' días de los últimos 2 años'+(wd!==undefined?', solo '+WDN[wd]:'')+(v.type==='hist'?', sin contar este día':'')+').</p>';
+  h+='<p><b>Lo que ha pasado hoy:</b> precio a las 17:00'+(q.live?' (vela todavía abierta: provisional)':'')+' <b>'+fmt(q.c,0)+'</b>; desde la apertura de las 15:30 <span class="'+(chg>=0?'up':'down')+'">'+sgn(chg,2)+' %</span>; '+(q.c>hi?'por encima del máximo de 15:30–16:30 (ruptura al alza)':q.c<lo?'por debajo del mínimo de 15:30–16:30 (ruptura a la baja)':'dentro del rango de 15:30–16:30 (sin ruptura)')+'. Vela de 16:30 a 17:00: <span class="'+(q.c>=q.o?'up':'down')+'">'+(q.c>=q.o?'verde':'roja')+' '+sgn((q.c/q.o-1)*100,2)+' %</span>.</p>';
+  h+='<div class="scroll"><table><thead><tr><th style="text-align:left">Señal de este día</th><th>Días con esa señal</th><th>% que subió después</th><th>Empuja hacia</th></tr></thead><tbody>';
+  pr.det.slice().sort(function(a,b){return Math.abs(b.lr)-Math.abs(a.lr)}).forEach(function(d){var fl=FL2[d.k];h+='<tr><td style="text-align:left">'+fl.n+': <b>'+(fl[d.v]||d.v)+'</b></td><td>'+d.n+'</td><td>'+fmt(d.up/d.n*100,0)+' %</td><td>'+(d.lr>0.03?'<span class="up">alcista</span>':d.lr<-0.03?'<span class="down">bajista</span>':'neutro')+'</td></tr>'});
+  h+='</tbody></table></div>';
+  var miss=keys.filter(function(k){return f[k]===undefined});if(miss.length)h+='<p class="note">Sin dato para: '+miss.map(function(k){return FL2[k].n}).join(', ')+' (no se tienen en cuenta).</p>';
+  var good=edge>=3&&z>=1.6;
+  h+='<p><b>¿Se puede fiar?</b> Prueba con días que no había visto: se calculó con los primeros '+tr.length+' días y se probó con los últimos '+te.length+'. Acertó si Bitcoin iba a estar más alto o más bajo a las '+ex+' en <b>'+fmt(acc*100,0)+' %</b> de los días; decir siempre «'+(tu>=te.length-tu?'alcista':'bajista')+'» habría acertado '+fmt(base*100,0)+' %. '+(ns?'Cuando la probabilidad pasó del 58 % o bajó del 42 %: acertó '+hs+' de '+ns+' ('+fmt(hs/ns*100,0)+' %). ':'')+(good?'<span class="v G">En esta prueba acierta más que el azar; confírmalo con más días antes de fiarte</span>':'<span class="v P">No se ha demostrado ventaja sobre el azar: tómalo como una orientación, no como una señal</span>')+'</p>';
+  h+='<p class="note">La idea (tras las 16:30 los creadores de mercado ya han hecho su movimiento y se ve la tendencia más real) es razonable, pero aquí solo se mide con datos de 2 años. Con una probabilidad del 50–58 % la ventaja es mínima y un stop puede comerla. Práctica, no asesoramiento financiero.</p>';
+  box.innerHTML=h;box.scrollIntoView({behavior:'smooth',block:'nearest'})}
+document.getElementById('vTrBtn').addEventListener('click',renderTrend);
 setTimeout(renderCandle,0);loadDays();loadLiqFile();
 })();
 </script>
