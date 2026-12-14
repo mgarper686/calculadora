@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Registro BTC">
 <meta name="theme-color" content="#f7931a">
-<title>Registro diario de Bitcoin, McDonald's y Monster</title>
-<meta name="claude:search" content="Diario en español para anotar cada día Bitcoin entre las 15:30 y las 16:30 (hora peninsular), las sesiones asiática y de Londres (alcista o bajista) y la acción de McDonald's y Monster. Tiene desplegables, guarda los datos y un botón que calcula la estadística a largo plazo: cuándo entrar en largo, en corto o no operar. Parecido a un trading journal o diario de operaciones.">
+<title>Registro diario de Bitcoin</title>
+<meta name="claude:search" content="Diario en español para anotar cada día Bitcoin entre las 15:30 y las 16:30 (hora peninsular), las sesiones asiática y de Londres (alcista o bajista) y la tendencia de las 17:00. Tiene desplegables, guarda los datos y un botón que calcula la estadística a largo plazo: cuándo entrar en largo, en corto o no operar. Parecido a un trading journal o diario de operaciones.">
 <style>
 :root{--bg:#f7f6f2;--card:#fff;--ink:#1d2330;--mute:#5d6676;--line:#dcdfe6;--accent:#1f5fd6;--accent-ink:#fff;--hl:#fff3cf;--bad:#b3261e;--good:#17693a;--warn:#8a5a00;--soft:#eef1f7}
 @media (prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1d222b;--ink:#eceff5;--mute:#a1a9b8;--line:#323a48;--accent:#6ea0ff;--accent-ink:#0d1220;--hl:#3a3320;--bad:#ff8a80;--good:#6fd39a;--warn:#f2c46b;--soft:#262c37}}
@@ -78,7 +78,7 @@ details>summary{cursor:pointer;color:var(--accent);margin:6px 0}
 </head>
 <body>
 <header>
-  <h1>Registro diario: Bitcoin, McDonald's y Monster</h1>
+  <h1>Registro diario de Bitcoin</h1>
   <div class="bar" style="margin:8px 0"><button id="btnFold" type="button">▴ Recoger todos los cuadros</button></div>
   <p class="mute">Anota cada día lo que ves. Desde la primera anotación puedes pulsar el botón de estadística. Horas de España: 15:30 es la apertura de Wall Street. Solo para practicar; no es asesoramiento financiero.</p>
 </header>
@@ -132,11 +132,11 @@ details>summary{cursor:pointer;color:var(--accent);margin:6px 0}
 
 <section class="card" aria-labelledby="h-tab">
   <h2 id="h-tab">2. Tabla diaria</h2>
-  <p class="note">Sesión asiática y de Londres: elige alcista o bajista. Bitcoin: apertura a las 15:30 y precios a las 15:45, 16:00, 16:15 y 16:30. Después elige qué habrías hecho si entraras a las 16:30 (comprar, vender o nada) y se calcula el resultado hasta la hora de salida elegida. McDonald's y Monster son solo para comparar: cierre de ayer y precio a las 16:30. En fin de semana las acciones no cotizan: déjalas en blanco.</p>
+  <p class="note">Sesión asiática y de Londres: elige alcista o bajista. Bitcoin: apertura a las 15:30 y precios a las 15:45, 16:00, 16:15 y 16:30. Después elige qué habrías hecho si entraras a las 16:30 (comprar, vender o nada) y se calcula el resultado hasta la hora de salida elegida.</p>
   <div class="scroll"><table id="tbl">
     <thead>
-      <tr class="g"><th class="sticky" rowspan="2">Fecha</th><th colspan="2">Sesiones</th><th colspan="10" class="gB">Bitcoin (BTC)</th><th colspan="3" class="gM">McDonald's (MCD)</th><th colspan="3" class="gN">Monster (MNST)</th><th rowspan="2"></th></tr>
-      <tr class="h"><th>Asiática</th><th>Londres</th><th class="gB">15:30 apertura</th><th class="gB">15:45</th><th class="gB">16:00</th><th class="gB">16:15</th><th class="gB">16:30</th><th class="gB">15:30→16:30</th><th class="gB">Volumen 15:30→16:30</th><th class="gB">Si entro a las 16:30</th><th class="gB">Precio de salida</th><th class="gB">Resultado</th><th class="gM">Cierre ayer</th><th class="gM">16:30</th><th class="gM">Cambio</th><th class="gN">Cierre ayer</th><th class="gN">16:30</th><th class="gN">Cambio</th></tr>
+      <tr class="g"><th class="sticky" rowspan="2">Fecha</th><th colspan="2">Sesiones</th><th colspan="10" class="gB">Bitcoin (BTC)</th><th rowspan="2"></th></tr>
+      <tr class="h"><th>Asiática</th><th>Londres</th><th class="gB">15:30 apertura</th><th class="gB">15:45</th><th class="gB">16:00</th><th class="gB">16:15</th><th class="gB">16:30</th><th class="gB">15:30→16:30</th><th class="gB">Volumen 15:30→16:30</th><th class="gB">Si entro a las 16:30</th><th class="gB">Precio de salida</th><th class="gB">Resultado</th></tr>
     </thead>
     <tbody></tbody>
   </table></div>
@@ -218,8 +218,6 @@ details>summary{cursor:pointer;color:var(--accent);margin:6px 0}
     <div class="chips" id="factors">
       <label><input type="checkbox" data-f="asia" checked> Sesión asiática</label>
       <label><input type="checkbox" data-f="lon" checked> Sesión de Londres</label>
-      <label><input type="checkbox" data-f="mcd"> McDonald's</label>
-      <label><input type="checkbox" data-f="mnst"> Monster</label>
       <label><input type="checkbox" data-f="btc"> Bitcoin 15:30→16:30</label>
       <label><input type="checkbox" data-f="btc3"> Bitcoin 15:30→16:15</label>
       <label><input type="checkbox" data-f="vol"> Volumen 15:30→16:30 (alto/bajo)</label>
@@ -377,8 +375,6 @@ function rowHtml(r){
    +inpHtml(r,'b330','BTC 15:30')+inpHtml(r,'b345','BTC 15:45')+inpHtml(r,'b400','BTC 16:00')+inpHtml(r,'b415','BTC 16:15')+inpHtml(r,'b430','BTC 16:30')
    +'<td class="dv" data-k="bd"></td>'+inpHtml(r,'vol','Volumen 15:30 a 16:30')
    +decHtml(r)+inpHtml(r,'exitP','Precio de salida')+'<td class="dv" data-k="res"></td>'
-   +inpHtml(r,'mcdPrev','McDonald\'s cierre ayer')+inpHtml(r,'mcd430','McDonald\'s 16:30')+'<td class="dv" data-k="md"></td>'
-   +inpHtml(r,'mnstPrev','Monster cierre ayer')+inpHtml(r,'mnst430','Monster 16:30')+'<td class="dv" data-k="nd"></td>'
    +'<td><button class="del" type="button" data-del="'+r.date+'">Borrar</button></td></tr>';
 }
 function setDv(td,c){
@@ -395,8 +391,6 @@ function derive(tr){
   var r=rows[tr.getAttribute('data-d')];if(!r)return;
   setDv(tr.querySelector('[data-k=bd]'),chg(r.b330,r.b430));
   setDv(tr.querySelector('[data-k=res]'),resOf(r));
-  setDv(tr.querySelector('[data-k=md]'),chg(r.mcdPrev,r.mcd430));
-  setDv(tr.querySelector('[data-k=nd]'),chg(r.mnstPrev,r.mnst430));
 }
 function renderTable(){
   var keys=Object.keys(rows).sort().reverse();
@@ -441,7 +435,7 @@ $('#tz').addEventListener('change',function(){cfg.tz=$('#tz').value;lsSave();rem
 $('#exitSel').addEventListener('change',function(){cfg.exit=$('#exitSel').value;lsSave();refillAuto('Cambié la hora de salida: ')});
 
 /* ---------- estadística ---------- */
-var FL={asia:['Asia'],lon:['Londres'],mcd:["McDonald's"],mnst:['Monster'],btc:['Bitcoin 15:30→16:30'],btc3:['Bitcoin 15:30→16:15'],vol:['Volumen 15:30→16:30']};
+var FL={asia:['Asia'],lon:['Londres'],btc:['Bitcoin 15:30→16:30'],btc3:['Bitcoin 15:30→16:15'],vol:['Volumen 15:30→16:30']};
 var VM=0;
 function volMedian(){var a=[];Object.keys(rows).forEach(function(k){var x=num(rows[k].vol);if(x>0)a.push(x)});if(!a.length)return 0;a.sort(function(x,y){return x-y});return a[Math.floor((a.length-1)/2)]}
 function mode(){return $('#mode').value}
@@ -450,8 +444,6 @@ function exitLabel(){var o=$('#exitSel');return (cfg.exit||'22:00')}
 function factorVal(r,f){
   if(f==='asia')return r.asia||'';
   if(f==='lon')return r.lon||'';
-  if(f==='mcd')return dirOf(r.mcdPrev,r.mcd430);
-  if(f==='mnst')return dirOf(r.mnstPrev,r.mnst430);
   if(f==='btc3')return dirOf(r.b330,r.b415);
   if(f==='vol'){var x=num(r.vol);return x>0&&VM>0?(x>VM?'U':'D'):''}
   return dirOf(r.b330,r.b430);
@@ -670,10 +662,6 @@ function fillRow(date,create){
   var e430=zoned(date,'16:30',tz);
   if(HD&&tz==='Europe/Madrid'&&HD[date]){var vs=0;HD[date].k.forEach(function(c){vs+=c[4]||0});if(vs>0)put('vol',vs)}
   var ex=cfg.exit||'22:00';put('exitP',ID.btc[zoned(date,ex,tz,+ex.split(':')[0]<12?1:0)]);
-  [['mcd','mcdPrev','mcd430'],['mnst','mnstPrev','mnst430']].forEach(function(a){
-    var v=ID[a[0]]&&ID[a[0]][e430];
-    if(v>0){var pc=prevClose(a[0],e430);put(a[2],v);if(pc>0)put(a[1],pc)}
-  });
   if(tz==='Europe/Madrid'){
     var as=(SW.as>SW.ae)?-1:0;
     function dir(s0,s1,sh0){var a=ID.btc[zoned(date,s0,tz,sh0)],b=ID.btc[zoned(date,s1,tz,0)];return a>0&&b>0?(b>a?'U':b<a?'D':''):''}
