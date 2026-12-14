@@ -1,7 +1,7 @@
 name: Actualizar velas de 15 minutos
 on:
   schedule:
-    - cron: "20 11,15,23 * * *"
+    - cron: "20 11,15,23 * * *"   # tres veces al dia (UTC)
   workflow_dispatch: {}
 permissions:
   contents: write

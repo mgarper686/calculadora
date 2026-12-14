@@ -1,9 +1,9 @@
 name: Actualizar precios
 on:
   schedule:
-    - cron: "*/20 13-21 * * 1-5"
-    - cron: "7 * * * *"
-  workflow_dispatch: {}
+    - cron: "7 13-21 * * 1-5"       # acciones: cada hora en horario de bolsa (UTC)
+    - cron: "37 22,2,6,10 * * *"   # resto del dia: cada 4 horas
+  workflow_dispatch: {}            # boton "Run workflow" para probar a mano
 permissions:
   contents: write
 concurrency:
