@@ -18,6 +18,7 @@ TICKERS = {  # clave: (nombre, simbolo Yahoo, simbolo Stooq)
     "MSFT": ("Microsoft", "MSFT", "msft.us"),
     "AMZN": ("Amazon", "AMZN", "amzn.us"),
     "ORCL": ("Oracle", "ORCL", "orcl.us"),
+    "SMCI": ("Super Micro Computer", "SMCI", "smci.us"),
     "GLD":  ("Oro (ETF GLD)", "GLD", "gld.us"),
     "XOM":  ("Exxon Mobil (energía)", "XOM", "xom.us"),
     "JPM":  ("JPMorgan (banca)", "JPM", "jpm.us"),
