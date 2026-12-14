@@ -1695,42 +1695,47 @@ function renderVolRule(){
   var Tf=T.filter(function(x){return x.fav!==null&&x.adv!==null}),favMed=pctl(Tf.map(function(x){return x.fav}),0.5),advMed=pctl(Tf.map(function(x){return x.adv}),0.75);
   var VCK='registro-calcvol',VC={entry:'',stop:'',tgt:'',spread:0.05};try{var _s=JSON.parse(localStorage.getItem(VCK)||'{}');for(var k in _s)VC[k]=_s[k]}catch(e){}
   var defEntry=v.k[3].c;
-  h+='<h3 style="margin:14px 0 6px">🧮 Calculadora de la operación</h3><p class="note">Pon el precio al que entras y te calcula stop, objetivo y cuánto invertir. Los campos vacíos usan los valores del historial de esta regla.</p>'+
-   '<div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">'+
-   '<label>Precio de entrada<input id="vcE" type="text" inputmode="decimal" value="'+esc(String(VC.entry))+'" placeholder="'+esc(fmt(defEntry,2))+'"></label>'+
+  var recPos=(advMed!==null?PF.cap*PF.risk/100/(advMed/100):0);
+  h+='<h3 style="margin:14px 0 6px">🧮 Calculadora de la operación</h3><p class="note">Solo pon el <b>precio de entrada</b> y <b>cuánto dinero inviertes</b>. El resto (dirección, stop, objetivo, pérdida y ganancia) se rellena solo con los datos del historial de esta regla.</p>'+
+   '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">'+
+   '<label>Precio de entrada ($)<input id="vcE" type="text" inputmode="decimal" value="'+esc(String(VC.entry))+'" placeholder="'+esc(fmt(defEntry,2))+'"></label>'+
+   '<label>Dinero que inviertes ($)<input id="vcC" type="text" inputmode="decimal" value="'+esc(String(VC.inv||''))+'" placeholder="'+(recPos?fmt(recPos,0):'200')+' (recomendado)"></label></div>'+
+   '<details style="margin-top:8px"><summary>Ajustes (opcional, ya vienen rellenados)</summary>'+
+   '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:6px">'+
    '<label>Dirección<select id="vcD"><option value="1"'+(dir>=0?' selected':'')+'>Comprar (largo)</option><option value="-1"'+(dir<0?' selected':'')+'>Vender (corto, simulación)</option></select></label>'+
    '<label>Stop (%)<input id="vcS" type="text" inputmode="decimal" value="'+esc(String(VC.stop))+'" placeholder="'+(advMed!==null?fmt(advMed,2):'0,80')+'"></label>'+
    '<label>Objetivo (%)<input id="vcT" type="text" inputmode="decimal" value="'+esc(String(VC.tgt))+'" placeholder="'+(favMed!==null?fmt(favMed,2):'0,50')+'"></label>'+
-   '<label>Capital ($)<input id="vcC" type="text" inputmode="decimal" value="'+PF.cap+'"></label>'+
-   '<label>Riesgo por operación (%)<input id="vcR" type="text" inputmode="decimal" value="'+PF.risk+'"></label>'+
-   '<label>Spread / coste ida y vuelta (%)<input id="vcP" type="text" inputmode="decimal" value="'+esc(String(VC.spread))+'"></label></div>'+
+   '<label>Capital total ($)<input id="vcK" type="text" inputmode="decimal" value="'+PF.cap+'"></label>'+
+   '<label>Riesgo máx. (% del capital)<input id="vcR" type="text" inputmode="decimal" value="'+PF.risk+'"></label>'+
+   '<label>Spread ida y vuelta (%)<input id="vcP" type="text" inputmode="decimal" value="'+esc(String(VC.spread))+'"></label></div></details>'+
    '<div id="vcOut" style="margin-top:8px"></div>';
   box.innerHTML=h;
   (function(){
     function num(id,def){var t=document.getElementById(id).value.replace(',','.').trim(),x=parseFloat(t);return isFinite(x)&&x>0?x:def}
     function calc(){
-      var E=num('vcE',defEntry),D=parseInt(document.getElementById('vcD').value,10),S=num('vcS',advMed!==null?advMed:0.8),Tg=num('vcT',favMed!==null?favMed:0.5),C=num('vcC',350),R=num('vcR',1),SP=parseFloat(document.getElementById('vcP').value.replace(',','.'));if(!isFinite(SP)||SP<0)SP=0;
-      var stopP=E*(1-D*S/100),tgtP=E*(1+D*Tg/100),loss=C*R/100,pos=loss/(S/100),units=pos/E,gain=pos*Tg/100,rr=Tg/S,lev=pos/C;
+      var E=num('vcE',defEntry),D=parseInt(document.getElementById('vcD').value,10),S=num('vcS',advMed!==null?advMed:0.8),Tg=num('vcT',favMed!==null?favMed:0.5),K=num('vcK',350),R=num('vcR',1),SP=parseFloat(document.getElementById('vcP').value.replace(',','.'));if(!isFinite(SP)||SP<0)SP=0;
+      var maxLoss=K*R/100,recP=maxLoss/(S/100),pos=num('vcC',recP),usedRec=!(document.getElementById('vcC').value.trim()),
+          stopP=E*(1-D*S/100),tgtP=E*(1+D*Tg/100),loss=pos*S/100,gain=pos*Tg/100,units=pos/E,rr=Tg/S,lev=pos/K;
       var hitT=Tf.length?Tf.filter(function(x){return x.fav>=Tg}).length/Tf.length*100:null,hitS=Tf.length?Tf.filter(function(x){return x.adv>=S}).length/Tf.length*100:null;
       var net=Tg-SP,o='<table><tbody>'+
-       '<tr><td>Precio de entrada</td><td><b>'+fmt(E,2)+' $</b> ('+(D>0?'compra':'venta')+')</td></tr>'+
+       '<tr><td>Operación</td><td><b>'+(D>0?'COMPRA':'VENTA (simulación)')+'</b> a '+fmt(E,2)+' $ con '+fmt(pos,0)+' $'+(usedRec?' (importe recomendado)':'')+' = '+fmt(units,5)+' BTC</td></tr>'+
        '<tr><td>Stop (salir si va en contra)</td><td><b class="down">'+fmt(stopP,2)+' $</b> ('+fmt(S,2)+' % en contra)</td></tr>'+
        '<tr><td>Objetivo (cerrar con ganancia)</td><td><b class="up">'+fmt(tgtP,2)+' $</b> ('+fmt(Tg,2)+' % a favor)</td></tr>'+
-       '<tr><td>Pérdida máxima si salta el stop</td><td><b>'+fmt(loss,2)+' $</b> ('+fmt(R,1)+' % de '+fmt(C,0)+' $)</td></tr>'+
-       '<tr><td>Ganancia si llega al objetivo</td><td><b>'+fmt(gain,2)+' $</b> (antes de coste)</td></tr>'+
-       '<tr><td>Tamaño de la posición</td><td><b>'+fmt(pos,0)+' $</b> = '+fmt(units,5)+' BTC</td></tr>'+
-       '<tr><td>Apalancamiento necesario</td><td><b>'+fmt(lev,2)+' ×</b> tu capital'+(lev>1?' (necesitas apalancamiento: ojo, aumenta el riesgo)':' (sin apalancamiento)')+'</td></tr>'+
-       '<tr><td>Relación ganancia / pérdida</td><td><b>'+fmt(rr,2)+' : 1</b></td></tr>'+
-       '<tr><td>Ganancia real tras el coste del spread</td><td><b>'+fmt(net,2)+' %</b> = '+fmt(pos*net/100,2)+' $</td></tr>'+
-       '<tr><td>Salida por tiempo</td><td>Si no ha saltado ni stop ni objetivo, cierra a las <b>17:30</b>.</td></tr></tbody></table>';
-      if(hitT!==null)o+='<p class="note">En el historial de esta regla ('+Tf.length+' días): el precio llegó a tocar un objetivo de '+fmt(Tg,2)+' % en el <b>'+fmt(hitT,0)+' %</b> de los días, y tocó un stop de '+fmt(S,2)+' % en el <b>'+fmt(hitS,0)+' %</b>. Tocar no es lo mismo que ganar: ambos pueden pasar el mismo día.</p>';
+       '<tr><td>Pierdes si salta el stop</td><td><b>'+fmt(loss,2)+' $</b> ('+fmt(loss/K*100,2)+' % de tu capital)</td></tr>'+
+       '<tr><td>Ganas si llega al objetivo</td><td><b>'+fmt(gain,2)+' $</b> (antes del spread)</td></tr>'+
+       '<tr><td>Ganancia real tras el spread</td><td><b>'+fmt(pos*net/100,2)+' $</b> ('+fmt(net,2)+' %)</td></tr>'+
+       '<tr><td>Ganancia / pérdida</td><td><b>'+fmt(rr,2)+' : 1</b></td></tr>'+
+       '<tr><td>Apalancamiento</td><td><b>'+fmt(lev,2)+' ×</b> tu capital'+(lev>1?' (necesitas apalancamiento)':' (sin apalancamiento)')+'</td></tr>'+
+       '<tr><td>Salida por tiempo</td><td>Si no salta ni stop ni objetivo, cierra a las <b>17:30</b>.</td></tr></tbody></table>';
+      if(loss>maxLoss*1.001)o+='<p class="warn">⚠ Con '+fmt(pos,0)+' $ pierdes '+fmt(loss,2)+' $ si salta el stop, más del '+fmt(R,1)+' % de tu capital ('+fmt(maxLoss,2)+' $). Para no pasarte, invierte como máximo '+fmt(recP,0)+' $.</p>';
+      if(hitT!==null)o+='<p class="note">Historial de esta regla ('+Tf.length+' días): el precio llegó a tocar un objetivo de '+fmt(Tg,2)+' % en el <b>'+fmt(hitT,0)+' %</b> de los días y un stop de '+fmt(S,2)+' % en el <b>'+fmt(hitS,0)+' %</b>. Tocar no es lo mismo que ganar: ambos pueden pasar el mismo día.</p>';
       if(SP>=Tg)o+='<p class="warn">⚠ El spread ('+fmt(SP,2)+' %) se come todo el objetivo. Con estos números pierdes aunque aciertes.</p>';
       else if(SP>Tg*0.5)o+='<p class="warn">⚠ El spread se come más de la mitad del objetivo.</p>';
-      if(lev>3)o+='<p class="warn">⚠ Necesitas más de 3× de apalancamiento: el stop es muy estrecho para tu capital. Reduce el riesgo o amplía el stop.</p>';
+      if(lev>3)o+='<p class="warn">⚠ Necesitas más de 3× de apalancamiento. Reduce el importe.</p>';
       document.getElementById('vcOut').innerHTML=o;
-      try{localStorage.setItem(VCK,JSON.stringify({entry:document.getElementById('vcE').value,stop:document.getElementById('vcS').value,tgt:document.getElementById('vcT').value,spread:document.getElementById('vcP').value}))}catch(e){}
+      try{localStorage.setItem(VCK,JSON.stringify({entry:document.getElementById('vcE').value,inv:document.getElementById('vcC').value,stop:document.getElementById('vcS').value,tgt:document.getElementById('vcT').value,spread:document.getElementById('vcP').value}))}catch(e){}
     }
-    ['vcE','vcD','vcS','vcT','vcC','vcR','vcP'].forEach(function(id){var el=document.getElementById(id);el.addEventListener('input',calc);el.addEventListener('change',calc)});
+    ['vcE','vcD','vcS','vcT','vcC','vcK','vcR','vcP'].forEach(function(id){var el=document.getElementById(id);el.addEventListener('input',calc);el.addEventListener('change',calc)});
     calc();
   })();
   box.scrollIntoView({behavior:'smooth',block:'nearest'})}
