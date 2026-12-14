@@ -16,6 +16,8 @@
 main{max-width:920px;margin:0 auto;padding:14px}
 h1{font-size:24px;margin:8px 0}h2{font-size:19px;margin:0 0 8px}h3{font-size:16px;margin:14px 0 4px}h4{font-size:15px;margin:12px 0 4px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.card>h2.fold{cursor:pointer;user-select:none;display:flex;align-items:center;gap:8px;justify-content:space-between}.card>h2.fold::after{content:'▾';font-size:.9em;opacity:.7;flex:none;border:1px solid currentColor;border-radius:6px;padding:0 7px}.card.collapsed>h2.fold::after{content:'▸ Mostrar'}.card.collapsed>*:not(h2){display:none!important}.card.collapsed{padding-bottom:12px}
+
 .note,.mute{color:var(--mute);font-size:14px}
 .warn{background:var(--hl);border-radius:10px;padding:10px;font-size:15px}
 table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right}th:first-child,td:first-child{text-align:left}th{background:var(--soft);font-weight:600}
@@ -42,7 +44,7 @@ body.nohelp .help{display:none!important}
 </head>
 <body>
 <main>
-<div id="topbar"><button id="btnReload" type="button">🔄 Recargar</button><button id="btnHelp" type="button">📖 Ocultar instrucciones</button></div>
+<div id="topbar"><button id="btnReload" type="button">🔄 Recargar</button><button id="btnHelp" type="button">📖 Ocultar instrucciones</button><button id="btnFold" type="button">▴ Recoger todos los cuadros</button></div>
 <h1>Bitcoin en fin de semana</h1>
 <p class="note">Solo para practicar y simular. No es consejo financiero. <a href="registro.html">Registro diario</a> · <a href="index.html">Calculadora</a></p>
 
@@ -158,7 +160,7 @@ function cvZoom(o){
   function two(){var k=Object.keys(ptrs);return k.length>=2?[ptrs[k[0]],ptrs[k[1]]]:null}
   wrap.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse')return;ptrs[e.pointerId]={x:e.clientX,y:e.clientY};
     if(Object.keys(ptrs).length>=2){var p=two(),r=wrap.getBoundingClientRect(),mx=(p[0].x+p[1].x)/2-r.left;pinned=true;
-      pin={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1,z0:zv,ratio:(wrap.scrollLeft+mx)/(wrap.scrollWidth||1)};if(o.onPinch)o.onPinch()}
+      pin={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1,z0:zv,ratio:(wrap.scrollLeft+mx)/(wrap.scrollWidth||1)};try{svg.dispatchEvent(new PointerEvent('pointercancel',{bubbles:false}))}catch(_){}try{if(window.cvClear)cvClear(svg)}catch(_){}if(o.onPinch)o.onPinch()}
     if(pinned)e.stopPropagation()},true);
   wrap.addEventListener('pointermove',function(e){if(!ptrs[e.pointerId])return;ptrs[e.pointerId]={x:e.clientX,y:e.clientY};
     if(!pinned)return;e.stopPropagation();var p=two();if(!p||!pin)return;var r=wrap.getBoundingClientRect(),mx=(p[0].x+p[1].x)/2-r.left,d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1;
@@ -430,6 +432,23 @@ loadHist().then(function(){buildWeekends();live();setInterval(live,15000)});
     cvZoom({wrap:cw,svg:cw.querySelector('svg'),box:box,bIn:bar.querySelector('.zi'),bOut:bar.querySelector('.zo'),bFull:bar.querySelector('.fu'),onPinch:function(){cvClear(cw.querySelector('svg'));var t=cw.querySelector('.tip');if(t)t.style.display='none'}});
   });
   document.addEventListener('touchstart',function(e){if(!e.target.closest||!e.target.closest('.cw svg'))Array.prototype.forEach.call(document.querySelectorAll('.tip'),function(t){t.style.display='none'})},{passive:true});
+})();
+</script>
+<script>
+(function(){
+  var cards=Array.prototype.slice.call(document.querySelectorAll('section.card')).filter(function(c){return c.querySelector(':scope>h2')});
+  var KEY='fds-plegados',saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+  var fb=document.getElementById('btnFold');
+  function keyOf(c){return c.querySelector(':scope>h2').textContent.trim().slice(0,40)}
+  function save(){var o={};cards.forEach(function(c){if(c.classList.contains('collapsed'))o[keyOf(c)]=1});try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+  function setC(c,on){c.classList.toggle('collapsed',on);c.querySelector(':scope>h2').setAttribute('aria-expanded',on?'false':'true')}
+  function btn(){var anyOpen=cards.some(function(c){return !c.classList.contains('collapsed')});if(fb)fb.textContent=anyOpen?'▴ Recoger todos los cuadros':'▾ Mostrar todos los cuadros'}
+  cards.forEach(function(c){var h=c.querySelector(':scope>h2');h.classList.add('fold');h.setAttribute('role','button');h.setAttribute('tabindex','0');
+    h.addEventListener('click',function(){setC(c,!c.classList.contains('collapsed'));save();btn()});
+    h.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();h.click()}});
+    setC(c,!!saved[keyOf(c)])});
+  if(fb)fb.addEventListener('click',function(){var anyOpen=cards.some(function(c){return !c.classList.contains('collapsed')});cards.forEach(function(c){setC(c,anyOpen)});save();btn()});
+  btn();
 })();
 </script>
 </body>

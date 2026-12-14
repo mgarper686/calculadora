@@ -146,7 +146,7 @@ function cvZoom(o){
   function two(){var k=Object.keys(ptrs);return k.length>=2?[ptrs[k[0]],ptrs[k[1]]]:null}
   wrap.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse')return;ptrs[e.pointerId]={x:e.clientX,y:e.clientY};
     if(Object.keys(ptrs).length>=2){var p=two(),r=wrap.getBoundingClientRect(),mx=(p[0].x+p[1].x)/2-r.left;pinned=true;
-      pin={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1,z0:zv,ratio:(wrap.scrollLeft+mx)/(wrap.scrollWidth||1)};if(o.onPinch)o.onPinch()}
+      pin={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1,z0:zv,ratio:(wrap.scrollLeft+mx)/(wrap.scrollWidth||1)};try{svg.dispatchEvent(new PointerEvent('pointercancel',{bubbles:false}))}catch(_){}try{if(window.cvClear)cvClear(svg)}catch(_){}if(o.onPinch)o.onPinch()}
     if(pinned)e.stopPropagation()},true);
   wrap.addEventListener('pointermove',function(e){if(!ptrs[e.pointerId])return;ptrs[e.pointerId]={x:e.clientX,y:e.clientY};
     if(!pinned)return;e.stopPropagation();var p=two();if(!p||!pin)return;var r=wrap.getBoundingClientRect(),mx=(p[0].x+p[1].x)/2-r.left,d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1;

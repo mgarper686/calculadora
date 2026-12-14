@@ -25,6 +25,8 @@ h3{font-size:1rem;margin:16px 0 6px}
 p{margin:6px 0}
 .mute{color:var(--mute)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
+.card>h2.fold{cursor:pointer;user-select:none;display:flex;align-items:center;gap:8px;justify-content:space-between}.card>h2.fold::after{content:'▾';font-size:.9em;opacity:.7;flex:none;border:1px solid currentColor;border-radius:6px;padding:0 7px}.card.collapsed>h2.fold::after{content:'▸ Mostrar'}.card.collapsed>*:not(h2){display:none!important}.card.collapsed{padding-bottom:12px}
+
 label{font-size:.85rem;color:var(--mute);display:flex;flex-direction:column;gap:4px}
 select,input[type=text],input[type=date],input[type=number],textarea{font:inherit;font-size:1rem;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
 select:focus,input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
@@ -77,6 +79,7 @@ details>summary{cursor:pointer;color:var(--accent);margin:6px 0}
 <body>
 <header>
   <h1>Registro diario: Bitcoin, McDonald's y Monster</h1>
+  <div class="bar" style="margin:8px 0"><button id="btnFold" type="button">▴ Recoger todos los cuadros</button></div>
   <p class="mute">Anota cada día lo que ves. Desde la primera anotación puedes pulsar el botón de estadística. Horas de España: 15:30 es la apertura de Wall Street. Solo para practicar; no es asesoramiento financiero.</p>
 </header>
 <main>
@@ -163,8 +166,17 @@ details>summary{cursor:pointer;color:var(--accent);margin:6px 0}
     <label style="display:block"><input type="checkbox" id="vLiqFileOn" checked> Incluir los niveles automáticos de liquidez.json (los que te preparo yo)</label>
     <label style="display:block"><input type="checkbox" id="vLiqAll"> Usar los mismos puntos en todos los días (si no, se guardan solo para el día elegido)</label>
     <div id="vLiqMsg" class="note"></div></details>
+  <details id="vLnBox" style="margin:8px 0"><summary style="cursor:pointer;font-weight:700">📏 Mis líneas: superior e inferior (tú eliges de dónde salen)</summary>
+    <p class="note">Elige de dónde sale cada línea: un precio tuyo, el máximo o el mínimo de una vela, de las primeras velas del día, del fin de semana, del día anterior… La superior usa el <b>máximo</b> del tramo elegido y la inferior su <b>mínimo</b>. Se dibujan en naranja sobre las velas de arriba.</p>
+    <label style="display:block;margin-top:4px"><input type="checkbox" id="vLnOn"> Mostrar mis líneas</label>
+    <div class="bar" style="margin-top:6px;gap:6px"><span style="font-size:14px;color:var(--mute)">Atajos (las dos líneas a la vez):</span><button type="button" class="vLnQ" data-s="pre">Vela 14:30–15:30</button><button type="button" class="vLnQ" data-s="h1">Primera media hora</button><button type="button" class="vLnQ" data-s="dprev">Día anterior</button><button type="button" class="vLnQ" data-s="we">Fin de semana</button><button type="button" class="vLnQ" data-s="d7">Últimos 7 días</button></div>
+    <div class="bar" style="margin-top:6px;gap:8px;align-items:flex-end"><label>Línea superior<br><select id="vLnSup"></select></label><input id="vLnSupP" type="text" inputmode="decimal" placeholder="Precio, ej. 101500" style="width:150px" aria-label="Precio de la línea superior"></div>
+    <div class="bar" style="margin-top:6px;gap:8px;align-items:flex-end"><label>Línea inferior<br><select id="vLnInf"></select></label><input id="vLnInfP" type="text" inputmode="decimal" placeholder="Precio, ej. 99800" style="width:150px" aria-label="Precio de la línea inferior"></div>
+    <label style="display:block;margin-top:6px"><input type="checkbox" id="vLnFit"> Ajustar el gráfico para que se vean siempre mis líneas (las velas quedan más pequeñas)</label>
+    <div id="vLnMsg" class="note"></div></details>
   <div id="vArrowRow" class="bar" style="margin-top:8px;justify-content:space-between;align-items:center"><div id="vArrows" style="font-size:20px;font-weight:700"></div><button id="vProbBtn" type="button" class="big">Calcular la probabilidad: ¿comprar o vender?</button></div>
   <div id="vLiqRec" class="note"></div>
+  <div id="vLnOut" class="note"></div>
   <div id="vLiqOut" class="note"></div>
   <div id="vProb" style="margin-top:8px"></div>
   <div class="bar" style="margin-top:8px"><button id="vWdBtn" type="button">Calcular solo con este día de la semana: NO</button><button id="vTpBtn" type="button">Calculadora de objetivo y stop</button><button id="vRobBtn" type="button">¿Qué se repite en grupos distintos?</button><button id="vWdStatBtn" type="button">Estadística por día de la semana</button><button id="vTrendBtn" type="button">Tener en cuenta si el mercado es alcista o bajista: SÍ</button><button id="vPostBtn" type="button">Incluir las 2 velas de 30 min en el cálculo: NO</button><button id="vAfterBtn" type="button">¿Qué pasó después?</button><button id="vStatBtn" type="button">Calcular la estadística de 2 años</button></div>
@@ -258,7 +270,7 @@ function cvZoom(o){
   function two(){var k=Object.keys(ptrs);return k.length>=2?[ptrs[k[0]],ptrs[k[1]]]:null}
   wrap.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse')return;ptrs[e.pointerId]={x:e.clientX,y:e.clientY};
     if(Object.keys(ptrs).length>=2){var p=two(),r=wrap.getBoundingClientRect(),mx=(p[0].x+p[1].x)/2-r.left;pinned=true;
-      pin={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1,z0:zv,ratio:(wrap.scrollLeft+mx)/(wrap.scrollWidth||1)};if(o.onPinch)o.onPinch()}
+      pin={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1,z0:zv,ratio:(wrap.scrollLeft+mx)/(wrap.scrollWidth||1)};try{svg.dispatchEvent(new PointerEvent('pointercancel',{bubbles:false}))}catch(_){}try{if(window.cvClear)cvClear(svg)}catch(_){}if(o.onPinch)o.onPinch()}
     if(pinned)e.stopPropagation()},true);
   wrap.addEventListener('pointermove',function(e){if(!ptrs[e.pointerId])return;ptrs[e.pointerId]={x:e.clientX,y:e.clientY};
     if(!pinned)return;e.stopPropagation();var p=two();if(!p||!pin)return;var r=wrap.getBoundingClientRect(),mx=(p[0].x+p[1].x)/2-r.left,d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1;
@@ -888,6 +900,8 @@ function drawView(v,infoHtml){
   var mx=Math.max.apply(null,pres.map(function(x){return x.h})),mn=Math.min.apply(null,pres.map(function(x){return x.l})),rg0=(mx-mn)||mx*0.004;
   var liq=liqFor(v.day),liqIn=[],liqOut=[];liq.forEach(function(q){(q>=mn-rg0&&q<=mx+rg0)?liqIn.push(q):liqOut.push(q)});
   liqIn.forEach(function(q){if(q>mx)mx=q;if(q<mn)mn=q});
+  var cl=lnLines(v),clIn=[],clOut=[];cl.forEach(function(o){if(!(o.p>0))return;(LN.fit||(o.p>=mn-rg0&&o.p<=mx+rg0))?clIn.push(o):clOut.push(o)});
+  clIn.forEach(function(o){if(o.p>mx)mx=o.p;if(o.p<mn)mn=o.p});
   var pad=(mx-mn)*0.08||mx*0.002;mx+=pad;mn-=pad;
   function X(m){return L+pw*m/180}function Y(p){return T+(PB-T)*(1-(p-mn)/(mx-mn))}
   var h='',tt=[0,60,75,90,105,120,150,180],tl=['14:30','15:30','15:45','16:00','16:15','16:30','17:00','17:30'];
@@ -903,6 +917,11 @@ function drawView(v,infoHtml){
   var pxl=pres[pres.length-1].c,upO=liqOut.filter(function(q){return q>mx}).sort(function(a,b){return a-b}),dnO=liqOut.filter(function(q){return q<mn}).sort(function(a,b){return b-a});
   upO.forEach(function(q,i){var y=T+30+i*16;h+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+(T+2)+'" y2="'+(T+2)+'" stroke="#9b30d9" stroke-width="2.5" stroke-dasharray="3 3"/><text class="lt" x="'+(L+pw-4)+'" y="'+y+'" text-anchor="end" font-size="13" font-weight="700" fill="#9b30d9">▲ Liquidez '+fmt(q,0)+' ('+sgn((q/pxl-1)*100,1)+' %)</text>'});
   dnO.forEach(function(q,i){var y=PB-10-i*16;h+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+PB+'" y2="'+PB+'" stroke="#9b30d9" stroke-width="2.5" stroke-dasharray="3 3"/><text class="lt" x="'+(L+pw-4)+'" y="'+y+'" text-anchor="end" font-size="13" font-weight="700" fill="#9b30d9">▼ Liquidez '+fmt(q,0)+' ('+sgn((q/pxl-1)*100,1)+' %)</text>'});
+  var lnTop=upO.length,lnBot=dnO.length,lnHit=function(p){return pres.some(function(c){return c.h>=p&&c.l<=p})};
+  clIn.forEach(function(o){var yy=Y(o.p),tx=o.name+' '+fmt(o.p,0)+(o.short?' · '+o.short:'')+(lnHit(o.p)?' ✓ tocada':'');
+    h+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+yy+'" y2="'+yy+'" stroke="#e08a00" stroke-width="3.5"/><text class="lt" x="'+(L+pw-4)+'" y="'+(o.kind==='sup'?yy-6:yy+17)+'" text-anchor="end" font-size="13" font-weight="700" fill="#c46f00">'+esc(tx)+'</text>'});
+  clOut.forEach(function(o){var top=o.p>mx,y=top?T+30+(lnTop++)*16:PB-10-(lnBot++)*16;
+    h+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+(top?T+2:PB)+'" y2="'+(top?T+2:PB)+'" stroke="#e08a00" stroke-width="3.5" stroke-dasharray="8 4"/><text class="lt" x="'+(L+pw-4)+'" y="'+y+'" text-anchor="end" font-size="13" font-weight="700" fill="#c46f00">'+(top?'▲ ':'▼ ')+esc(o.name+' '+fmt(o.p,0)+(o.short?' · '+o.short:''))+' (fuera de la vista)</text>'});
   var kk=v.k.filter(Boolean);
   if(kk.length){var kh=Math.max.apply(null,kk.map(function(x){return x.h})),kl=Math.min.apply(null,kk.map(function(x){return x.l}));
     h+='<line x1="'+X(60)+'" x2="'+(L+pw)+'" y1="'+Y(kh)+'" y2="'+Y(kh)+'" stroke="#1f9d55" stroke-width="1.5" stroke-dasharray="3 4" opacity="0.8"/><line x1="'+X(60)+'" x2="'+(L+pw)+'" y1="'+Y(kl)+'" y2="'+Y(kl)+'" stroke="#d14343" stroke-width="1.5" stroke-dasharray="3 4" opacity="0.8"/>';
@@ -935,6 +954,7 @@ function drawView(v,infoHtml){
     else rec+='no queda ninguna pendiente en este tramo: ya no hay imán.';
     rec+=' <span class="mute">Los creadores de mercado suelen ir a buscar estos puntos, pero no siempre; úsalo como un dato más, no como una orden.</span>'}
   document.getElementById('vLiqRec').innerHTML=rec;
+  lnReport(v,cl,pres);
   var tip=document.getElementById('vTip');
   function showIdx(i){var q=cs[i],col=COLS[i];if(!q){tip.style.display='none';cvClear(svg);return}
     tip.innerHTML='<b>'+col.lab+(q.live?' (en curso)':'')+(i===0?' · vela de 1 hora':i>=5?' · vela de 30 min':'')+'</b><br>Abre '+fmt(q.o,2)+' · '+(q.live?'ahora ':'cierra ')+fmt(q.c,2)+(q.nowick?'':'<br>Máx '+fmt(q.h,2)+' · Mín '+fmt(q.l,2))+(q.v>0?'<br>Volumen '+fmt(q.v,2)+' BTC':'')+'<br>'+sgn((q.c/q.o-1)*100,2)+' %';
@@ -1266,7 +1286,7 @@ async function m30Load(){
   if(M30.busy||document.hidden)return;M30.busy=true;
   try{var d=await fetchOHLC();
     if(!d){if(!M30.data)document.getElementById('m30Info').textContent='No se pueden pedir los precios en vivo desde aquí. Abre la página desde GitHub, con internet.';return}
-    M30.data=m30Agg(d);M30.src=d.src;m30Draw()}
+    var first0=!M30.data;M30.data=m30Agg(d);M30.src=d.src;m30Draw();if(first0&&VCUR&&LN.on&&lnNeedsData())drawView(VCUR,document.getElementById('vInfo').innerHTML)}
   finally{M30.busy=false}}
 function m30Draw(){
   var all=M30.data;if(!all||!all.length)return;
@@ -1336,7 +1356,98 @@ function m30Draw(){
   document.addEventListener('visibilitychange',function(){if(!document.hidden)m30Load()});
   m30Load();setInterval(m30Load,15000);
 })();
+
+/* ---------- mis lineas (superior e inferior) ---------- */
+var LN={on:false,sup:'k4',inf:'k4',supP:'',infP:'',fit:false};
+try{var ln0=JSON.parse(localStorage.getItem('registro-lineas')||'null');if(ln0)for(var lk in ln0)LN[lk]=ln0[lk]}catch(e){}
+var H1R=null,H1TRY=false;
+var LNSRC=[['Precio',[['price','Un precio que escribo yo','tu precio']]],
+ ['Velas de este día',[['pre','Vela 14:30–15:30 (1 hora)','14:30–15:30'],['k0','Vela 15:30–15:45','15:30–15:45'],['k1','Vela 15:45–16:00','15:45–16:00'],['k2','Vela 16:00–16:15','16:00–16:15'],['k3','Vela 16:15–16:30','16:15–16:30'],['h1','Primera media hora 15:30–16:00','15:30–16:00'],['k4','Las 4 velas 15:30–16:30','15:30–16:30'],['all','Todo lo que se ve (14:30–17:30)','todo lo visible']]],
+ ['Tramos del mismo día',[['asia','Asia 01:00–08:00','Asia'],['lon','Londres 09:00–15:30','Londres'],['hoy','Desde las 00:00 hasta las 15:30','00:00–15:30']]],
+ ['Otros días (datos de hora en hora)',[['d24','Las 24 h anteriores a las 14:30','24 h previas'],['dprev','Día anterior completo (00:00–24:00)','día anterior'],['we','Último fin de semana (sáb 00:00 – dom 24:00)','fin de semana'],['wk','Última semana completa (lun–dom)','semana anterior'],['d7','Últimos 7 días','7 días'],['d30','Últimos 30 días','30 días']]]];
+var LNIN={pre:[0],k0:[1],k1:[2],k2:[3],k3:[4],h1:[1,2],k4:[1,2,3,4],all:[0,1,2,3,4,5,6]};
+function lnShort(id){var r='';LNSRC.forEach(function(g){g[1].forEach(function(o){if(o[0]===id)r=o[2]})});return r}
+function lnNeedsData(){return [LN.sup,LN.inf].some(function(x){return x!=='price'&&!LNIN[x]})}
+function lnLoadH(){if(H1TRY)return;H1TRY=true;
+  fetch('historial-horas.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){H1R=(j.candles||[]).map(function(x){return {t:x[0],h:x[2],l:x[3]}});if(VCUR&&LN.on)drawView(VCUR,document.getElementById('vInfo').innerHTML)}).catch(function(){H1R=[];if(VCUR&&LN.on)drawView(VCUR,document.getElementById('vInfo').innerHTML)})}
+function lnData(t0,t1){
+  var live=M30.data||[],lmin=Infinity;live.forEach(function(c){if(c.t<lmin)lmin=c.t});
+  var a=[];(H1R||[]).forEach(function(c){if(c.t>=t0&&c.t<t1&&c.t<lmin)a.push(c)});live.forEach(function(c){if(c.t>=t0&&c.t<t1)a.push(c)});
+  if(!a.length)return null;
+  var h=-Infinity,l=Infinity,tmin=Infinity,tmax=-Infinity;a.forEach(function(c){if(c.h>h)h=c.h;if(c.l<l)l=c.l;if(c.t<tmin)tmin=c.t;if(c.t>tmax)tmax=c.t});
+  var now=Math.floor(Date.now()/1000),end=Math.min(t1,now);
+  return {h:h,l:l,part:(tmin>t0+7200)||(tmax+7200<end)}}
+function lnRange(id,v){
+  var cs=colCands(v);
+  if(LNIN[id]){var a=LNIN[id].map(function(i){return cs[i]}).filter(Boolean);if(!a.length)return null;
+    return {h:Math.max.apply(null,a.map(function(x){return x.h})),l:Math.min.apply(null,a.map(function(x){return x.l}))}}
+  var day=v.day;if(!day)return null;
+  function E(d,hm,sh){return zoned(d,hm,'Europe/Madrid',sh||0)}
+  var t0,t1,d;
+  function lastSun(){var x=shiftDay(day,-1);for(var i=0;i<8&&wdOf(x)!==0;i++)x=shiftDay(x,-1);return x}
+  switch(id){
+    case 'asia':t0=E(day,'01:00');t1=E(day,'08:00');break;
+    case 'lon':t0=E(day,'09:00');t1=E(day,'15:30');break;
+    case 'hoy':t0=E(day,'00:00');t1=E(day,'15:30');break;
+    case 'd24':t1=E(day,'14:30');t0=t1-86400;break;
+    case 'dprev':t0=E(day,'00:00',-1);t1=E(day,'00:00');break;
+    case 'we':d=lastSun();t0=E(shiftDay(d,-1),'00:00');t1=E(d,'00:00',1);break;
+    case 'wk':d=lastSun();t0=E(shiftDay(d,-6),'00:00');t1=E(d,'00:00',1);break;
+    case 'd7':t0=E(day,'00:00',-7);t1=E(day,'14:30');break;
+    case 'd30':t0=E(day,'00:00',-30);t1=E(day,'14:30');break;
+    default:return null}
+  return lnData(t0,t1)}
+function lnLines(v){
+  var out=[];if(!LN.on)return out;if(lnNeedsData())lnLoadH();
+  [['sup','Mi superior','h','supP'],['inf','Mi inferior','l','infP']].forEach(function(k){
+    var id=LN[k[0]],p=null,part=false,miss=false;
+    if(id==='price'){var a=parseLiq(LN[k[3]]||'');p=a.length?a[0]:null;if(!(p>0))miss=true}
+    else{var r=lnRange(id,v);if(r){p=r[k[2]];part=!!r.part}else miss=true}
+    out.push({kind:k[0],name:k[1],p:p,short:lnShort(id),part:part,miss:miss,id:id})});
+  return out}
+function lnReport(v,cl,pres){
+  var el=document.getElementById('vLnOut');if(!el)return;
+  if(!LN.on||!cl.length){el.innerHTML='';return}
+  var px=v.k[3]?v.k[3].c:(v.lastP||pres[pres.length-1].c),h='';
+  cl.forEach(function(o){
+    var col=o.kind==='sup'?'Mi superior':'Mi inferior';
+    if(!(o.p>0)){var wait=(o.id!=='price'&&!LNIN[o.id]&&H1R===null);h+='<div><b style="color:#c46f00">'+col+':</b> '+(o.id==='price'?'escribe un precio.':wait?'cargando datos…':'sin datos para «'+esc(o.short)+'» en este día.')+'</div>';return}
+    var dist=(o.p/px-1)*100,hit=pres.some(function(c){return c.h>=o.p&&c.l<=o.p}),above=pres.some(function(c){return c.c>o.p}),below=pres.some(function(c){return c.c<o.p});
+    var st=hit?'las velas <b>ya la han tocado</b>':'las velas <b>aún no la tocan</b>';
+    h+='<div><b style="color:#c46f00">'+col+':</b> <b>'+fmt(o.p,2)+'</b> ('+esc(o.short)+'). La línea está <b>'+fmt(Math.abs(dist),2)+' % '+(dist>=0?'por encima':'por debajo')+'</b> del precio ('+fmt(px,0)+'); '+st+'.'+(o.part?' <span class="mute">(faltan algunas horas de datos en ese tramo; puede no ser exacto)</span>':'')+'</div>'});
+  var s=cl.filter(function(o){return o.kind==='sup'})[0],i=cl.filter(function(o){return o.kind==='inf'})[0];
+  if(s&&i&&s.p>0&&i.p>0){h+=s.p>i.p?'<div class="mute">Rango entre mis líneas: '+fmt((s.p/i.p-1)*100,2)+' % ('+fmt(s.p-i.p,0)+' $). El precio está al '+fmt(Math.max(0,Math.min(1,(px-i.p)/(s.p-i.p)))*100,0)+' % de ese rango'+(px>s.p?' (por encima de la superior)':px<i.p?' (por debajo de la inferior)':'')+'.</div>':'<div class="mute">La línea superior está por debajo de la inferior: revisa lo elegido.</div>'}
+  el.innerHTML=h}
+(function(){
+  function opts(){return LNSRC.map(function(g){return '<optgroup label="'+g[0]+'">'+g[1].map(function(o){return '<option value="'+o[0]+'">'+o[1]+'</option>'}).join('')+'</optgroup>'}).join('')}
+  var se=document.getElementById('vLnSup'),ie=document.getElementById('vLnInf'),sp=document.getElementById('vLnSupP'),ip=document.getElementById('vLnInfP'),on=document.getElementById('vLnOn'),fit=document.getElementById('vLnFit');
+  se.innerHTML=opts();ie.innerHTML=opts();se.value=LN.sup;ie.value=LN.inf;sp.value=LN.supP||'';ip.value=LN.infP||'';on.checked=!!LN.on;fit.checked=!!LN.fit;
+  function vis(){sp.style.display=LN.sup==='price'?'':'none';ip.style.display=LN.inf==='price'?'':'none'}
+  function go(){LN.sup=se.value;LN.inf=ie.value;LN.supP=sp.value;LN.infP=ip.value;LN.on=on.checked;LN.fit=fit.checked;
+    lnSave();vis();if(LN.on&&lnNeedsData())lnLoadH();if(VCUR)drawView(VCUR,document.getElementById('vInfo').innerHTML)}
+  function lnSave(){try{localStorage.setItem('registro-lineas',JSON.stringify(LN))}catch(e){}}
+  [se,ie,on,fit].forEach(function(e){e.addEventListener('change',go)});[sp,ip].forEach(function(e){e.addEventListener('input',go)});
+  Array.prototype.forEach.call(document.querySelectorAll('.vLnQ'),function(b){b.addEventListener('click',function(){se.value=ie.value=b.getAttribute('data-s');on.checked=true;go()})});
+  vis();if(LN.on&&lnNeedsData())lnLoadH();
+})();
 setTimeout(renderCandle,0);loadDays();loadLiqFile();
+})();
+</script>
+<script>
+(function(){
+  var cards=Array.prototype.slice.call(document.querySelectorAll('section.card')).filter(function(c){return c.querySelector(':scope>h2')});
+  var KEY='registro-plegados',saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+  var fb=document.getElementById('btnFold');
+  function keyOf(c){return c.querySelector(':scope>h2').textContent.trim().slice(0,40)}
+  function save(){var o={};cards.forEach(function(c){if(c.classList.contains('collapsed'))o[keyOf(c)]=1});try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
+  function setC(c,on){c.classList.toggle('collapsed',on);c.querySelector(':scope>h2').setAttribute('aria-expanded',on?'false':'true')}
+  function btn(){var anyOpen=cards.some(function(c){return !c.classList.contains('collapsed')});if(fb)fb.textContent=anyOpen?'▴ Recoger todos los cuadros':'▾ Mostrar todos los cuadros'}
+  cards.forEach(function(c){var h=c.querySelector(':scope>h2');h.classList.add('fold');h.setAttribute('role','button');h.setAttribute('tabindex','0');
+    h.addEventListener('click',function(){setC(c,!c.classList.contains('collapsed'));save();btn()});
+    h.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();h.click()}});
+    setC(c,!!saved[keyOf(c)])});
+  if(fb)fb.addEventListener('click',function(){var anyOpen=cards.some(function(c){return !c.classList.contains('collapsed')});cards.forEach(function(c){setC(c,anyOpen)});save();btn()});
+  btn();
 })();
 </script>
 </body>
