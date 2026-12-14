@@ -184,6 +184,14 @@ details>summary{cursor:pointer;color:var(--accent);margin:6px 0}
 <div id="vStats" style="margin-top:10px"></div>
 </section>
 
+<section class="card" id="spCard" aria-labelledby="h-sp">
+  <h2 id="h-sp">S&amp;P 500 a la misma hora que las velas de Bitcoin</h2>
+  <p class="note">Las velas de 15:30 a 16:30 (hora de España) coinciden con la primera hora de la bolsa de Nueva York, y Bitcoin suele moverse con el S&amp;P 500. Aquí ves el índice del día que has elegido arriba, con el cambio de los dos desde las 15:30. Su comportamiento histórico en esa misma hora <b>ya cuenta en el cálculo de probabilidad</b> (señales «S&amp;P 500»). Datos: Yahoo Finance, guardados por la tarea de GitHub «Guardar S&amp;P 500».</p>
+  <div id="spInfo" class="note" role="status"></div>
+  <div id="spWrap" style="position:relative;width:100%"><svg id="spSvg" viewBox="0 0 800 380" style="width:100%;height:auto;display:block;touch-action:pan-y" role="img" aria-label="Velas del S&amp;P 500 y comparación con Bitcoin"></svg><div id="spTip" style="position:absolute;pointer-events:none;display:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap;z-index:5"></div></div>
+  <div id="spStats" style="margin-top:10px"></div>
+</section>
+
 <section class="card" id="m30Card" aria-labelledby="h-m30">
   <h2 id="h-m30">Bitcoin en directo · velas de 30 minutos</h2>
   <p class="note">Gráfico completo con velas de 30 minutos (hora de España). La <b>vela de referencia</b> es la de <b>15:30 a 16:00</b> (primera media hora de Wall Street); sus líneas de <b>máximo y mínimo</b> se dibujan y se actualizan en directo: mientras la vela se está formando, las líneas se mueven. Si tu vela es la de <b>03:30 a 04:00</b> de la madrugada, cambia la hora de abajo. Las marcas ▲ ▼ señalan la primera vela que cierra por encima del máximo o por debajo del mínimo.</p>
@@ -853,6 +861,9 @@ function featuresOf(v,post){
   if(k[3]&&v.pre){var px=k[3].c;f.brk=px>v.pre.h?'U':px<v.pre.l?'D':'I'}
   if(k.every(Boolean)){f.pat=k.map(function(c){return c.c>=c.o?'▲':'▼'}).join('');f.nup=String(k.filter(function(c){return c.c>=c.o}).length);
     var tv=k.reduce(function(s,c){return s+(c.v||0)},0);if(tv>0&&VMED>0)f.vol=tv>VMED?'H':'L'}
+  var sf=v.day?spFeat(v.day):null;
+  if(sf){f.sp=sf.sp;if(sf.spg)f.spg=sf.spg;
+    if(k[0]&&k[3]&&sf.sp!=='F'){var bt=(k[3].c/k[0].o-1)*100;if(Math.abs(bt)>0.02)f.spr=((bt>0)===(sf.ret>0))?'S':'O'}}
   if(post&&v.q.length===2){var pq=dirOC(v.q[0].o,v.q[1].c);if(pq)f.post=pq}
   return f}
 function entryOf(v,post){
@@ -867,8 +878,9 @@ function retOf(v,post){
   return (xp/en-1)*100}
 var FL2={tend:{n:'Tendencia del mercado (últimas semanas)',U:'alcista',D:'bajista',L:'lateral'},asia:{n:'Sesión de Asia',U:'alcista',D:'bajista'},lon:{n:'Sesión de Londres',U:'alcista',D:'bajista'},pre:{n:'Vela de 14:30 a 15:30',U:'verde',D:'roja'},
   brk:{n:'A las 16:30 frente a esa vela',U:'por encima de su máximo',D:'por debajo de su mínimo',I:'dentro de su rango'},last:{n:'Última vela (16:15–16:30)',U:'verde',D:'roja'},
-  pat:{n:'Dibujo de las 4 velas (▲ verde, ▼ roja)'},nup:{n:'Velas verdes de las 4',0:'0',1:'1',2:'2',3:'3',4:'4'},vol:{n:'Volumen de la hora 15:30–16:30',H:'alto',L:'bajo'},post:{n:'Las 2 velas de 30 min',U:'suben',D:'bajan'}};
-var FKEYS=['tend','asia','lon','pre','brk','last','pat','nup','vol'];
+  pat:{n:'Dibujo de las 4 velas (▲ verde, ▼ roja)'},nup:{n:'Velas verdes de las 4',0:'0',1:'1',2:'2',3:'3',4:'4'},vol:{n:'Volumen de la hora 15:30–16:30',H:'alto',L:'bajo'},post:{n:'Las 2 velas de 30 min',U:'suben',D:'bajan'},
+  sp:{n:'S&P 500 entre 15:30 y 16:30 (la misma hora que las 4 velas)',U:'sube',D:'baja',F:'plano'},spg:{n:'Apertura del S&P 500 frente al cierre anterior',U:'con hueco al alza',D:'con hueco a la baja',F:'sin hueco'},spr:{n:'Bitcoin y S&P 500 en esa hora',S:'van en la misma dirección',O:'van en dirección contraria'}};
+var FKEYS=['tend','asia','lon','pre','brk','last','pat','nup','vol','sp','spg','spr'];
 var WDN=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
 function wdOf(d){return new Date(d+'T12:00:00Z').getUTCDay()}
 function trainSet(post,excludeDay,wd){
@@ -895,7 +907,7 @@ function drawView(v,infoHtml){
   var svg=document.getElementById('vSvg'),W=800,H=560,L=70,R=20,T=14,PB=386,VT=448,VB=548,pw=W-L-R;
   var cs=colCands(v),pres=cs.filter(Boolean);
   document.getElementById('vInfo').innerHTML=infoHtml;
-  renderSessions(v);renderArrows(v);
+  renderSessions(v);renderArrows(v);spDraw(v);
   if(!pres.length){svg.innerHTML='<text x="400" y="230" text-anchor="middle" fill="currentColor" font-size="18">Todavía no hay velas en esta ventana.</text>';renderAfter();return}
   var mx=Math.max.apply(null,pres.map(function(x){return x.h})),mn=Math.min.apply(null,pres.map(function(x){return x.l})),rg0=(mx-mn)||mx*0.004;
   var liq=liqFor(v.day),liqIn=[],liqOut=[];liq.forEach(function(q){(q>=mn-rg0&&q<=mx+rg0)?liqIn.push(q):liqOut.push(q)});
@@ -1078,6 +1090,11 @@ function calcProb(){
   h+='</tbody></table></div>';
   if(miss.length)h+='<p class="note">Sin dato para: '+miss.map(function(k){return FL2[k].n}).join(', ')+' (no se tienen en cuenta).</p>';
   h+='<p><b>Días parecidos</b> (mismas señales de Asia, Londres, última vela y ruptura): <b>'+sim.length+'</b> días, subió después en <b>'+simUp+'</b> ('+(sim.length?fmt(simUp/sim.length*100,0):'–')+' %); con margen de error del 95 %: entre '+fmt(wl[0]*100,0)+' % y '+fmt(wl[1]*100,0)+' %.</p>';
+  var spK=['sp','spg','spr'],noSp=keys.filter(function(k){return spK.indexOf(k)<0}),spN=recs.filter(function(r){return r.f.sp!==undefined}).length;
+  if(spN>=40&&spK.some(function(k){return f[k]!==undefined})){
+    var P0=nbPredict(nbFit(recs,noSp),f,noSp,SHR).p,mt0=nbFit(tr,noSp),sg0=0,ht0=0;
+    te.forEach(function(r){var pp=nbPredict(mt0,r.f,noSp,SHR).p;if(pp>=0.58){sg0++;if(r.ret>0)ht0++}else if(pp<=0.42){sg0++;if(r.ret<0)ht0++}});
+    h+='<p><b>¿Aporta algo el S&amp;P 500?</b> Sin él, la probabilidad de que Bitcoin suba sería <b>'+fmt(P0*100,0)+' %</b>; con él, <b>'+fmt(P*100,0)+' %</b> (días con S&amp;P 500 en el historial: '+spN+'). En la prueba con días no vistos: sin S&amp;P 500 dio señal '+sg0+' veces y acertó <b>'+ht0+'</b> ('+(sg0?fmt(ht0/sg0*100,0):'–')+' %); con él, '+sig+' y <b>'+hit+'</b> ('+(sig?fmt(hit/sig*100,0):'–')+' %). Si los dos porcentajes se parecen, el S&amp;P 500 no mejora la predicción: no la empeora, pero tampoco la hace más fiable.</p>'}
   var z=sig?zscore(sig,hit):0;
   h+='<p><b>¿Se puede fiar?</b> Para comprobarlo, se calculó con los primeros '+tr.length+' días y se probó con los últimos '+te.length+', que no había visto: dio señal '+sig+' veces y acertó <b>'+hit+'</b> ('+(sig?fmt(hit/sig*100,0):'–')+' %). Comprar siempre habría acertado '+fmt(tb/Math.max(1,te.length)*100,0)+' % de esos días. '+(sig<20?'<span class="v P">Pocas señales para decidir</span>':(hit/sig>=0.55&&z>=1.28)?'<span class="v L">Acierta algo más que el azar</span>':'<span class="v N">No acierta más que el azar</span>')+'</p>';
   h+='<p class="note">Combina las señales de forma prudente (a la mitad de su peso, porque están relacionadas entre sí). Lo que queda: son probabilidades, no seguridades. Con una probabilidad del 50–58 % la ventaja es muy pequeña y un stop puede comerla. Es práctica, no asesoramiento financiero.</p>';
@@ -1143,7 +1160,7 @@ function wdStats(){
 
 /* ---------- ¿se repite en grupos distintos? ---------- */
 function robustCompute(recs,post,RUN){
-  var keys=['tend','asia','lon','pre','brk','last','vol'].concat(post?['post']:[]),N=recs.length,mid=Math.floor(N/2),wdA=recs.map(function(r){return wdOf(r.d)});
+  var keys=['tend','asia','lon','pre','brk','last','vol','sp','spg','spr'].concat(post?['post']:[]),N=recs.length,mid=Math.floor(N/2),wdA=recs.map(function(r){return wdOf(r.d)});
   var vals={};keys.forEach(function(k){var m={};recs.forEach(function(r){if(r.f[k]!==undefined)m[r.f[k]]=1});vals[k]=Object.keys(m)});
   // reglas: una señal, o dos señales a la vez
   var rules=[];
@@ -1430,6 +1447,111 @@ function lnReport(v,cl,pres){
   Array.prototype.forEach.call(document.querySelectorAll('.vLnQ'),function(b){b.addEventListener('click',function(){se.value=ie.value=b.getAttribute('data-s');on.checked=true;go()})});
   vis();if(LN.on&&lnNeedsData())lnLoadH();
 })();
+
+/* ---------- S&P 500 a la misma hora ---------- */
+var SPD={h1:{},m15:{},byDay:{},ok:false,upd:null,memo:{},st:null,at:0};
+function spT(day,hm){return zoned(day,hm,'Europe/Madrid')}
+function spLoad(){
+  SPD.at=Date.now();
+  fetch('historial-sp500.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){
+    if(SPD.ok&&j.updated&&j.updated===SPD.upd)return;
+    var h1={},m15={},by={};(j.h1||[]).forEach(function(b){h1[b[0]]=b});(j.m15||[]).forEach(function(b){m15[b[0]]=b});
+    Object.keys(h1).map(Number).sort(function(a,b){return a-b}).forEach(function(t){var d=madDate(t*1000);(by[d]=by[d]||[]).push(h1[t])});
+    SPD.h1=h1;SPD.m15=m15;SPD.byDay=by;SPD.ok=Object.keys(h1).length>0;SPD.upd=j.updated||null;SPD.memo={};SPD.st=null;
+    if(VCUR)spDraw(VCUR)}).catch(function(){if(VCUR)spDraw(VCUR)})}
+function spAgg(a,part){return {o:a[0][1],c:a[a.length-1][4],h:Math.max.apply(null,a.map(function(x){return x[2]})),l:Math.min.apply(null,a.map(function(x){return x[3]})),part:part}}
+function spHour(day){
+  var t0=spT(day,'15:30'),now=Math.floor(Date.now()/1000),a=[],i,c;
+  for(i=0;i<4;i++){c=SPD.m15[t0+900*i];if(c)a.push(c)}
+  if(now>=t0&&now<t0+3600&&a.length)return spAgg(a,true);
+  var b=SPD.h1[t0];if(b)return {o:b[1],h:b[2],l:b[3],c:b[4],part:false};
+  return a.length===4?spAgg(a,false):null}
+function spPrevClose(day){for(var i=1;i<=8;i++){var a=SPD.byDay[shiftDay(day,-i)];if(a&&a.length)return a[a.length-1][4]}return null}
+function spGap(day){var a=SPD.byDay[day];if(!a||!a.length)return null;var pc=spPrevClose(day);return pc?(a[0][1]/pc-1)*100:null}
+function spFeat(day){
+  if(!SPD.ok)return null;var mk=day<madDate(Date.now());if(mk&&SPD.memo[day]!==undefined)return SPD.memo[day];
+  var r=null,hr=spHour(day);
+  if(hr){var ret=(hr.c/hr.o-1)*100,g=spGap(day);r={ret:ret,sp:ret>0.05?'U':ret<-0.05?'D':'F',gap:g,spg:g===null?undefined:(g>0.15?'U':g<-0.15?'D':'F'),part:hr.part}}
+  if(mk)SPD.memo[day]=r;return r}
+function spDraw(v){
+  var svg=document.getElementById('spSvg'),info=document.getElementById('spInfo'),tip=document.getElementById('spTip');if(!svg||!v||!v.day)return;
+  var day=v.day;
+  if(!SPD.ok){svg.innerHTML='';info.innerHTML='<div class="warn">Todavía no hay datos del S&amp;P 500. En GitHub: Actions → «Guardar S&amp;P 500 (velas de 1 hora y 15 minutos)» → Run workflow; cuando termine, recarga esta página.</div>';spStats();return}
+  var W=800,L=70,R=20,T=14,PB=226,P2T=266,P2B=346,pw=W-L-R,t0=spT(day,'14:30'),t1=spT(day,'17:30'),tA=spT(day,'15:30'),tB=spT(day,'16:30'),now=Math.floor(Date.now()/1000);
+  function X(t){return L+pw*(t-t0)/(t1-t0)}
+  var bars=[],t,c;
+  for(t=t0;t<t1;t+=900){c=SPD.m15[t];if(c)bars.push({t:t,d:900,o:c[1],h:c[2],l:c[3],c:c[4]})}
+  var fine=bars.length>0;
+  if(!fine)[0,3600,7200].forEach(function(s){var b=SPD.h1[t0+s];if(b)bars.push({t:t0+s,d:3600,o:b[1],h:b[2],l:b[3],c:b[4]})});
+  if(!bars.length){svg.innerHTML='';info.innerHTML='<span class="mute">No hay velas del S&amp;P 500 de este día en el horario 14:30–17:30 (fin de semana, festivo, bolsa aún cerrada o día anterior a lo guardado).</span>';spStats();return}
+  var pc=spPrevClose(day),mx=Math.max.apply(null,bars.map(function(b){return b.h})),mn=Math.min.apply(null,bars.map(function(b){return b.l}));
+  if(pc){mx=Math.max(mx,pc);mn=Math.min(mn,pc)}
+  var pad=(mx-mn)*0.1||mx*0.001;mx+=pad;mn-=pad;
+  function Y(p){return T+(PB-T)*(1-(p-mn)/(mx-mn))}
+  var h='<rect x="'+X(tA)+'" y="'+T+'" width="'+(X(tB)-X(tA))+'" height="'+(P2B-T)+'" fill="#1f5fd6" opacity="0.07"/><text x="'+(X(tA)+4)+'" y="'+(T+12)+'" font-size="12" fill="currentColor" opacity="0.7">Hora de las 4 velas de Bitcoin</text>';
+  for(var g=0;g<=4;g++){var pv=mn+(mx-mn)*g/4;h+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+Y(pv)+'" y2="'+Y(pv)+'" stroke="currentColor" opacity="0.1"/><text x="'+(L-8)+'" y="'+(Y(pv)+4)+'" text-anchor="end" font-size="12" fill="currentColor" opacity="0.7">'+fmt(pv,0)+'</text>'}
+  [['14:30',t0],['15:30',tA],['16:00',spT(day,'16:00')],['16:30',tB],['17:00',spT(day,'17:00')],['17:30',t1]].forEach(function(a){h+='<line x1="'+X(a[1])+'" x2="'+X(a[1])+'" y1="'+T+'" y2="'+P2B+'" stroke="currentColor" opacity="'+(a[1]===tA||a[1]===tB?0.35:0.1)+'"/><text x="'+X(a[1])+'" y="'+(P2B+16)+'" text-anchor="middle" font-size="12" fill="currentColor" opacity="0.75">'+a[0]+'</text>'});
+  if(pc)h+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+Y(pc)+'" y2="'+Y(pc)+'" stroke="#888" stroke-width="2" stroke-dasharray="6 4"/><text class="lt" x="'+(L+4)+'" y="'+(Y(pc)-5)+'" font-size="12" font-weight="700" fill="#666">Cierre anterior '+fmt(pc,0)+'</text>';
+  bars.forEach(function(b,i){var up=b.c>=b.o,cl=up?'#1f9d55':'#d14343',cx=X(b.t+b.d/2),w=Math.max(8,(X(b.t+b.d)-X(b.t))*0.6),top=Y(Math.max(b.o,b.c)),bh=Math.max(3,Math.abs(Y(b.o)-Y(b.c))),live=now>=b.t&&now<b.t+b.d;
+    h+='<line x1="'+cx+'" x2="'+cx+'" y1="'+Y(b.h)+'" y2="'+Y(b.l)+'" stroke="'+cl+'" stroke-width="2"/><rect x="'+(cx-w/2)+'" y="'+top+'" width="'+w+'" height="'+bh+'" rx="3" fill="'+cl+'" stroke="'+cl+'" '+(live?'stroke-dasharray="4 2"':'')+'/>';
+    h+='<text class="lt" x="'+cx+'" y="'+(Y(b.h)-5)+'" text-anchor="middle" font-size="'+(b.d===900?10:12)+'" font-weight="700" fill="'+cl+'">'+sgn((b.c/b.o-1)*100,2)+'</text>';
+    h+='<rect class="hit" data-i="'+i+'" x="'+X(b.t)+'" y="'+T+'" width="'+(X(b.t+b.d)-X(b.t))+'" height="'+(PB-T)+'" fill="transparent"/>'});
+  // segundo panel: cambio % desde las 15:30
+  var sb=bars.filter(function(b){return b.t>=tA}),sp0=sb.length?sb[0].o:null,spPts=[],btPts=[],bt0=v.k[0]?v.k[0].o:null;
+  if(sp0){spPts.push([tA,0]);sb.forEach(function(b){spPts.push([b.t+b.d,(b.c/sp0-1)*100])})}
+  if(bt0){btPts.push([tA,0]);v.k.forEach(function(k,i){if(k)btPts.push([tA+900*(i+1),(k.c/bt0-1)*100])});(v.q||[]).forEach(function(k,i){if(k)btPts.push([tB+1800*(i+1),(k.c/bt0-1)*100])})}
+  var vals=spPts.concat(btPts).map(function(a){return a[1]}),ext=Math.max(0.3,Math.max.apply(null,vals.map(Math.abs)||[0])*1.15);
+  function Y2(q){return P2T+(P2B-P2T)*(1-(q+ext)/(2*ext))}
+  h+='<text x="'+L+'" y="'+(P2T-10)+'" font-size="12" font-weight="700" fill="currentColor" opacity="0.85">Cambio % desde las 15:30</text><text x="'+(L+230)+'" y="'+(P2T-10)+'" font-size="12" font-weight="700" fill="#1f5fd6">— S&amp;P 500</text><text x="'+(L+330)+'" y="'+(P2T-10)+'" font-size="12" font-weight="700" fill="#e08a00">— Bitcoin</text>';
+  [ext,0,-ext].forEach(function(q){h+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+Y2(q)+'" y2="'+Y2(q)+'" stroke="currentColor" opacity="'+(q===0?0.4:0.1)+'"/><text x="'+(L-8)+'" y="'+(Y2(q)+4)+'" text-anchor="end" font-size="12" fill="currentColor" opacity="0.7">'+sgn(q,2)+'%</text>'});
+  function poly(pts,col){if(pts.length<1)return '';var d=pts.map(function(a,i){return (i?'L':'M')+X(a[0]).toFixed(1)+' '+Y2(a[1]).toFixed(1)}).join(' '),la=pts[pts.length-1];
+    return '<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="3"/>'+pts.map(function(a){return '<circle cx="'+X(a[0])+'" cy="'+Y2(a[1])+'" r="3.5" fill="'+col+'"/>'}).join('')+'<text class="lt" x="'+(X(la[0])+6)+'" y="'+(Y2(la[1])+4)+'" font-size="12" font-weight="700" fill="'+col+'">'+sgn(la[1],2)+'%</text>'}
+  h+=poly(spPts,'#1f5fd6')+poly(btPts,'#e08a00');
+  var lts=h.match(/<text class="lt"[^>]*>[^<]*<\/text>/g)||[];h=h.replace(/<text class="lt"[^>]*>[^<]*<\/text>/g,'')+lts.join('');
+  svg.innerHTML=h;
+  // texto
+  var f=featuresOf(v,false),sf=spFeat(day),btc=(v.k[0]&&v.k[3])?(v.k[3].c/v.k[0].o-1)*100:null,tx='';
+  if(sf){tx+='<b>S&amp;P 500 de 15:30 a 16:30:</b> <span class="'+(sf.ret>=0?'up':'down')+'">'+(sf.ret>=0?'▲ ':'▼ ')+sgn(sf.ret,2)+' %</span>'+(sf.part?' (hora en curso)':'')+'. ';
+    if(sf.gap!==null&&sf.gap!==undefined)tx+='Apertura frente al cierre anterior: <b>'+sgn(sf.gap,2)+' %</b>. '}
+  if(btc!==null)tx+='<b>Bitcoin en esa hora:</b> <span class="'+(btc>=0?'up':'down')+'">'+(btc>=0?'▲ ':'▼ ')+sgn(btc,2)+' %</span>. ';
+  if(f.spr)tx+=f.spr==='S'?'<b>Van en la misma dirección.</b> ':'<b>Van en direcciones contrarias</b> (Bitcoin no sigue hoy al S&amp;P 500). ';
+  if(!fine)tx+='<span class="mute">(Este día solo tiene velas de 1 hora: las de 15 minutos solo se guardan los últimos meses.)</span> ';
+  if(SPD.upd)tx+='<span class="mute">Datos guardados: '+new Date(SPD.upd).toLocaleString('es-ES',{timeZone:'Europe/Madrid',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'.</span>';
+  info.innerHTML=tx;
+  function showI(i){var b=bars[i];tip.innerHTML='<b>'+spHm(b.t)+'–'+spHm(b.t+b.d)+'</b><br>Abre '+fmt(b.o,2)+' · '+(now>=b.t&&now<b.t+b.d?'ahora ':'cierra ')+fmt(b.c,2)+'<br>Máx '+fmt(b.h,2)+' · Mín '+fmt(b.l,2)+'<br>'+sgn((b.c/b.o-1)*100,2)+' %';
+    cvMark(svg,{x:X(b.t+b.d/2),w:X(b.t+b.d)-X(b.t),y1:T,y2:PB,yc:Y(b.c),L:L,R:L+pw,lab:fmt(b.c,0)});
+    var sr=svg.getBoundingClientRect(),k=sr.width/W,lx=X(b.t+b.d/2)*k,ly=Y(Math.max(b.o,b.c))*k;tip.style.display='block';tip.style.left=Math.min(Math.max(lx-70,0),sr.width-tip.offsetWidth)+'px';tip.style.top=Math.max(ly-100,0)+'px'}
+  function hideI(){tip.style.display='none';cvClear(svg)}
+  function idxAt(e){var el=document.elementFromPoint(e.clientX,e.clientY);return (el&&el.classList&&el.classList.contains('hit'))?+el.getAttribute('data-i'):-1}
+  svg.onpointerdown=function(e){var i=idxAt(e);if(i>=0)showI(i);else hideI()};
+  svg.onpointermove=function(e){if(e.pointerType==='mouse'||e.buttons||e.pointerType==='touch'){var i=idxAt(e);if(i>=0)showI(i);else hideI()}};
+  svg.onpointerup=function(e){if(e.pointerType!=='mouse')hideI()};svg.onpointercancel=hideI;svg.onpointerleave=hideI;
+  spStats()}
+function spHm(t){return new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit'}).format(new Date(t*1000))}
+function spStats(){
+  var box=document.getElementById('spStats');if(!box)return;
+  if(!HD||!SPD.ok){box.innerHTML=!HD&&SPD.ok?'<p class="note">Esperando el historial de Bitcoin para comparar…</p>':'';return}
+  var key=(cfg.exit||'22:00')+'|'+histDays.length+'|'+SPD.upd;if(SPD.st&&SPD.st.key===key){box.innerHTML=SPD.st.html;return}
+  var recs=trainSet(false,null),rows=recs.filter(function(r){return r.f.sp!==undefined&&r.v.k[0]&&r.v.k[3]});
+  if(rows.length<30){box.innerHTML='<p class="note">Todavía hay pocos días con S&amp;P 500 y Bitcoin a la vez ('+rows.length+'). El historial de 1 hora del S&amp;P 500 llega a unos 2 años; si la tarea de GitHub aún no ha terminado, espera y recarga.</p>';return}
+  var xs=[],ys=[],same=0,cmp=0;
+  rows.forEach(function(r){var sf=spFeat(r.d),bt=(r.v.k[3].c/r.v.k[0].o-1)*100;xs.push(sf.ret);ys.push(bt);if(r.f.spr){cmp++;if(r.f.spr==='S')same++}});
+  var n=xs.length,mx=xs.reduce(function(a,b){return a+b},0)/n,my=ys.reduce(function(a,b){return a+b},0)/n,sxy=0,sxx=0,syy=0;
+  for(var i=0;i<n;i++){sxy+=(xs[i]-mx)*(ys[i]-my);sxx+=(xs[i]-mx)*(xs[i]-mx);syy+=(ys[i]-my)*(ys[i]-my)}
+  var corr=sxx>0&&syy>0?sxy/Math.sqrt(sxx*syy):0,ex=cfg.exit||'22:00';
+  function grp(key,names){var o='';Object.keys(names).forEach(function(k){var g=rows.filter(function(r){return r.f[key]===k});if(!g.length)return;
+    var bw=g.filter(function(r){return (r.v.k[3].c/r.v.k[0].o)>1}).length,up=g.filter(function(r){return r.ret>0}).length,mean=g.reduce(function(a,r){return a+r.ret},0)/g.length;
+    o+='<tr><td style="text-align:left">'+names[k]+'</td><td>'+g.length+'</td><td>'+fmt(bw/g.length*100,0)+' %</td><td>'+fmt(up/g.length*100,0)+' %</td><td class="'+(mean>0?'up':'down')+'">'+sgn(mean,2)+' %</td></tr>'});return o}
+  var h='<h3 style="margin:6px 0">Qué ha pasado en los últimos 2 años (S&amp;P 500 y Bitcoin, de 15:30 a 16:30)</h3>'+
+   '<p>Días comparados: <b>'+n+'</b>. Correlación entre el cambio del S&amp;P 500 y el de Bitcoin en esa hora: <b>'+fmt(corr,2)+'</b> (0 = ninguna relación, 1 = se mueven igual). Misma dirección: <b>'+fmt(same/Math.max(1,cmp)*100,0)+' %</b> de los '+cmp+' días con movimiento claro (50 % sería puro azar).</p>'+
+   '<div class="scroll"><table><thead><tr><th style="text-align:left">Cuando…</th><th>Días</th><th>Bitcoin subió 15:30–16:30</th><th>Subió de 16:30 a '+ex+'</th><th>Media comprando a las 16:30</th></tr></thead><tbody>'+
+   grp('sp',{U:'S&amp;P 500 sube en esa hora',D:'S&amp;P 500 baja en esa hora',F:'S&amp;P 500 plano (±0,05 %)'})+
+   grp('spg',{U:'S&amp;P 500 abre con hueco al alza',D:'S&amp;P 500 abre con hueco a la baja',F:'S&amp;P 500 abre sin hueco'})+
+   grp('spr',{S:'Bitcoin y S&amp;P 500 van juntos',O:'Bitcoin y S&amp;P 500 van en contra'})+'</tbody></table></div>'+
+   '<p class="note">Cómo leerlo: la correlación muestra cuánto sigue Bitcoin al índice <b>durante</b> esa hora. Lo que interesa para operar es la última columna (qué pasa <b>después</b> de las 16:30). Si ahí los porcentajes se quedan cerca del 50 % y las medias son diminutas, el S&amp;P 500 describe bien lo que ya pasó pero no predice lo siguiente. Los días de cambio de hora (marzo y finales de octubre) la bolsa abre una hora antes en España y la comparación es menos limpia. Es práctica, no asesoramiento.</p>';
+  SPD.st={key:key,html:h};box.innerHTML=h}
+spLoad();setInterval(function(){var hr=+new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',hour12:false}).format(new Date());if(!document.hidden&&hr>=14&&hr<=23&&VCUR&&VCUR.day===madDate(Date.now()))spLoad()},300000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&Date.now()-SPD.at>300000)spLoad()});
 setTimeout(renderCandle,0);loadDays();loadLiqFile();
 })();
 </script>
