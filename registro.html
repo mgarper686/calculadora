@@ -1664,9 +1664,9 @@ function vrHist(){
   var out=[];
   histDays.forEach(function(d,i){var r=HD[d],k=r.k;if(!k||k.length<4||!k[0]||!k[3])return;
     var tv=0;k.forEach(function(c){tv+=(c&&c[4])||0});var med=vrMedVol(i);if(!(tv>0&&med>0))return;
-    var e=k[3][3],dir=k[3][3]>k[0][0]?1:k[3][3]<k[0][0]?-1:0,xp=(r.x||{})['17:30'],rel=tv/med,met=rel>VR.thr&&dir!==0,ret=null,adv=null;
-    if(met&&xp>0){ret=dir*(xp/e-1)*100;var rr=(r.r||[]).slice(0,4).filter(function(a){return a&&a[0]>0});if(rr.length)adv=dir>0?(e-Math.min.apply(null,rr.map(function(a){return a[1]})))/e*100:(Math.max.apply(null,rr.map(function(a){return a[0]}))-e)/e*100}
-    out.push({d:d,rel:rel,dir:dir,met:met,ret:ret,adv:adv,e:e,xp:xp})});
+    var e=k[3][3],dir=k[3][3]>k[0][0]?1:k[3][3]<k[0][0]?-1:0,xp=(r.x||{})['17:30'],rel=tv/med,met=rel>VR.thr&&dir!==0,ret=null,adv=null,fav=null;
+    if(met&&xp>0){ret=dir*(xp/e-1)*100;var rr=(r.r||[]).slice(0,4).filter(function(a){return a&&a[0]>0});if(rr.length)fav=dir>0?(Math.max.apply(null,rr.map(function(a){return a[0]}))-e)/e*100:(e-Math.min.apply(null,rr.map(function(a){return a[1]})))/e*100;if(rr.length)adv=dir>0?(e-Math.min.apply(null,rr.map(function(a){return a[1]})))/e*100:(Math.max.apply(null,rr.map(function(a){return a[0]}))-e)/e*100}
+    out.push({d:d,rel:rel,dir:dir,met:met,ret:ret,adv:adv,fav:fav,e:e,xp:xp})});
   return out}
 function renderVolRule(){
   var box=document.getElementById('vVolRule'),v=VCUR;
@@ -1691,7 +1691,49 @@ function renderVolRule(){
   h+='<p>Operaciones: <b>'+fn+'</b> de las 60 necesarias'+(fn?'. Ganadas: <b>'+fw+'</b> ('+fmt(fw/fn*100,0)+' %). Media: <b>'+sgn(fm,3)+' %</b>':'')+'. '+(fn<60?'Todavía es pronto para sacar conclusiones: faltan '+(60-fn)+' operaciones.':fw/fn>=0.55&&fm>0.05?'Con 60 o más operaciones, la regla se mantiene por encima del azar: sigue en simulación y compara con el spread de tu bróker.':'Con 60 o más operaciones no supera el 55 % con media positiva: descártala.')+'</p>';
   if(F.length)h+='<div class="scroll"><table><thead><tr><th>Día</th><th>Señal</th><th>Entrada 16:30</th><th>Salida 17:30</th><th>Resultado</th></tr></thead><tbody>'+F.slice(-12).reverse().map(function(x){return '<tr><td>'+esc(dlabel(x.d))+'</td><td>'+(x.dir>0?'comprar':'vender')+'</td><td>'+fmt(x.e,2)+'</td><td>'+fmt(x.xp,2)+'</td><td class="'+(x.ret>0?'up':'down')+'">'+sgn(x.ret,2)+' %</td></tr>'}).join('')+'</tbody></table></div>';
   h+='<p class="note"><b>Regla exacta:</b> (1) suma el volumen de las 4 velas de 15 min de 15:30 a 16:30; (2) compáralo con la mediana de esa misma cifra en los 60 días anteriores; (3) si es más de 1,3 veces mayor y la hora subió, compra a las 16:30; si bajó, vende (simulación); (4) sal a las 17:30 y pon el stop recomendado. Práctica, no asesoramiento financiero.</p>';
-  box.innerHTML=h;box.scrollIntoView({behavior:'smooth',block:'nearest'})}
+
+  var Tf=T.filter(function(x){return x.fav!==null&&x.adv!==null}),favMed=pctl(Tf.map(function(x){return x.fav}),0.5),advMed=pctl(Tf.map(function(x){return x.adv}),0.75);
+  var VCK='registro-calcvol',VC={entry:'',stop:'',tgt:'',spread:0.05};try{var _s=JSON.parse(localStorage.getItem(VCK)||'{}');for(var k in _s)VC[k]=_s[k]}catch(e){}
+  var defEntry=v.k[3].c;
+  h+='<h3 style="margin:14px 0 6px">🧮 Calculadora de la operación</h3><p class="note">Pon el precio al que entras y te calcula stop, objetivo y cuánto invertir. Los campos vacíos usan los valores del historial de esta regla.</p>'+
+   '<div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px">'+
+   '<label>Precio de entrada<input id="vcE" type="text" inputmode="decimal" value="'+esc(String(VC.entry))+'" placeholder="'+esc(fmt(defEntry,2))+'"></label>'+
+   '<label>Dirección<select id="vcD"><option value="1"'+(dir>=0?' selected':'')+'>Comprar (largo)</option><option value="-1"'+(dir<0?' selected':'')+'>Vender (corto, simulación)</option></select></label>'+
+   '<label>Stop (%)<input id="vcS" type="text" inputmode="decimal" value="'+esc(String(VC.stop))+'" placeholder="'+(advMed!==null?fmt(advMed,2):'0,80')+'"></label>'+
+   '<label>Objetivo (%)<input id="vcT" type="text" inputmode="decimal" value="'+esc(String(VC.tgt))+'" placeholder="'+(favMed!==null?fmt(favMed,2):'0,50')+'"></label>'+
+   '<label>Capital ($)<input id="vcC" type="text" inputmode="decimal" value="'+PF.cap+'"></label>'+
+   '<label>Riesgo por operación (%)<input id="vcR" type="text" inputmode="decimal" value="'+PF.risk+'"></label>'+
+   '<label>Spread / coste ida y vuelta (%)<input id="vcP" type="text" inputmode="decimal" value="'+esc(String(VC.spread))+'"></label></div>'+
+   '<div id="vcOut" style="margin-top:8px"></div>';
+  box.innerHTML=h;
+  (function(){
+    function num(id,def){var t=document.getElementById(id).value.replace(',','.').trim(),x=parseFloat(t);return isFinite(x)&&x>0?x:def}
+    function calc(){
+      var E=num('vcE',defEntry),D=parseInt(document.getElementById('vcD').value,10),S=num('vcS',advMed!==null?advMed:0.8),Tg=num('vcT',favMed!==null?favMed:0.5),C=num('vcC',350),R=num('vcR',1),SP=parseFloat(document.getElementById('vcP').value.replace(',','.'));if(!isFinite(SP)||SP<0)SP=0;
+      var stopP=E*(1-D*S/100),tgtP=E*(1+D*Tg/100),loss=C*R/100,pos=loss/(S/100),units=pos/E,gain=pos*Tg/100,rr=Tg/S,lev=pos/C;
+      var hitT=Tf.length?Tf.filter(function(x){return x.fav>=Tg}).length/Tf.length*100:null,hitS=Tf.length?Tf.filter(function(x){return x.adv>=S}).length/Tf.length*100:null;
+      var net=Tg-SP,o='<table><tbody>'+
+       '<tr><td>Precio de entrada</td><td><b>'+fmt(E,2)+' $</b> ('+(D>0?'compra':'venta')+')</td></tr>'+
+       '<tr><td>Stop (salir si va en contra)</td><td><b class="down">'+fmt(stopP,2)+' $</b> ('+fmt(S,2)+' % en contra)</td></tr>'+
+       '<tr><td>Objetivo (cerrar con ganancia)</td><td><b class="up">'+fmt(tgtP,2)+' $</b> ('+fmt(Tg,2)+' % a favor)</td></tr>'+
+       '<tr><td>Pérdida máxima si salta el stop</td><td><b>'+fmt(loss,2)+' $</b> ('+fmt(R,1)+' % de '+fmt(C,0)+' $)</td></tr>'+
+       '<tr><td>Ganancia si llega al objetivo</td><td><b>'+fmt(gain,2)+' $</b> (antes de coste)</td></tr>'+
+       '<tr><td>Tamaño de la posición</td><td><b>'+fmt(pos,0)+' $</b> = '+fmt(units,5)+' BTC</td></tr>'+
+       '<tr><td>Apalancamiento necesario</td><td><b>'+fmt(lev,2)+' ×</b> tu capital'+(lev>1?' (necesitas apalancamiento: ojo, aumenta el riesgo)':' (sin apalancamiento)')+'</td></tr>'+
+       '<tr><td>Relación ganancia / pérdida</td><td><b>'+fmt(rr,2)+' : 1</b></td></tr>'+
+       '<tr><td>Ganancia real tras el coste del spread</td><td><b>'+fmt(net,2)+' %</b> = '+fmt(pos*net/100,2)+' $</td></tr>'+
+       '<tr><td>Salida por tiempo</td><td>Si no ha saltado ni stop ni objetivo, cierra a las <b>17:30</b>.</td></tr></tbody></table>';
+      if(hitT!==null)o+='<p class="note">En el historial de esta regla ('+Tf.length+' días): el precio llegó a tocar un objetivo de '+fmt(Tg,2)+' % en el <b>'+fmt(hitT,0)+' %</b> de los días, y tocó un stop de '+fmt(S,2)+' % en el <b>'+fmt(hitS,0)+' %</b>. Tocar no es lo mismo que ganar: ambos pueden pasar el mismo día.</p>';
+      if(SP>=Tg)o+='<p class="warn">⚠ El spread ('+fmt(SP,2)+' %) se come todo el objetivo. Con estos números pierdes aunque aciertes.</p>';
+      else if(SP>Tg*0.5)o+='<p class="warn">⚠ El spread se come más de la mitad del objetivo.</p>';
+      if(lev>3)o+='<p class="warn">⚠ Necesitas más de 3× de apalancamiento: el stop es muy estrecho para tu capital. Reduce el riesgo o amplía el stop.</p>';
+      document.getElementById('vcOut').innerHTML=o;
+      try{localStorage.setItem(VCK,JSON.stringify({entry:document.getElementById('vcE').value,stop:document.getElementById('vcS').value,tgt:document.getElementById('vcT').value,spread:document.getElementById('vcP').value}))}catch(e){}
+    }
+    ['vcE','vcD','vcS','vcT','vcC','vcR','vcP'].forEach(function(id){var el=document.getElementById(id);el.addEventListener('input',calc);el.addEventListener('change',calc)});
+    calc();
+  })();
+  box.scrollIntoView({behavior:'smooth',block:'nearest'})}
 document.getElementById('vVrBtn').addEventListener('click',renderVolRule);
 setTimeout(renderCandle,0);loadDays();loadLiqFile();
 })();
