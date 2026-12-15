@@ -241,6 +241,17 @@ function summarize(A,nBars){
   return {ev:ev,trades:tr,n:tr.length,wins:wins,win:tr.length?wins/tr.length:0,meanR:mean,lowN:low.length,lowFail:fail(low),highN:high.length,highFail:fail(high),brk:done.length}}
 
 /* estado actual (ultima vela) */
+function viab(e,b){var T=e.trig,n=b.length,px=b[n-1][4],up=e.dir>0,risk=T.risk,rn=(up?T.entry-px:px-T.entry)/risk,age=n-1-T.k,
+    tD=up?px-T.target:T.target-px,sD=up?T.stop-px:px-T.stop,rr=sD>0&&tD>0?tD/sD:null,v;
+  if(T.res.exit==='objetivo'||tD<=0)v={c:'down',i:'⛔',t:'Objetivo ya alcanzado: no hay entrada, la operación ya se cumplió.'};
+  else if(T.res.exit==='stop'||sD<=0)v={c:'down',i:'⛔',t:'Stop superado: la señal ha fallado, descártala.'};
+  else if(rn>=1)v={c:'down',i:'⛔',t:'Tarde: el precio ya recorrió '+fmt(rn,2)+' R a favor. Entrar ahora arriesga más de lo que puedes ganar.'};
+  else if(rn>0.5)v={c:'warn',i:'🟠',t:'Entrada ya tarde: ya llevaría '+fmt(rn,2)+' R de ganancia. Mejor esperar otra señal.'};
+  else if(rn<-0.5)v={c:'warn',i:'🟠',t:'Va en contra ('+fmt(rn,2)+' R): está cerca del stop. Es válida solo si el stop sigue sin saltar, pero el riesgo es mayor.'};
+  else v={c:'up',i:'✅',t:'Sigue viable: el precio está cerca del precio de entrada ('+sgn(rn,2)+' R).'};
+  if(age>=3&&v.c==='up')v={c:'warn',i:'🟠',t:'Señal con '+age+' velas: está caducando; el método pide actuar en el momento del gatillo.'};
+  v.px=px;v.rn=rn;v.rr=rr;v.age=age;return v}
+function viabLine(e,b){var v=viab(e,b);return '<span'+(v.c==='warn'?' style="color:#b26a00;font-weight:600"':' class="'+v.c+'"')+'>'+v.i+' '+v.t+'</span> <span class="note">Ahora '+fmt(v.px,2)+' · gatillo hace '+v.age+(v.age===1?' vela':' velas')+(v.rr!==null?' · ganancia/riesgo desde aquí '+fmt(v.rr,2)+' : 1':'')+'</span>'}
 function currentState(A){
   var b=A.b,n=b.length,P=A.P,last=n-1,out={signals:[],pending:[],weak:[],near:[]};
   A.all.forEach(function(e){
@@ -310,6 +321,7 @@ function renderSignal(A){
       +check(e.divMacd,'<b>Divergencia en el MACD</b> (histograma con menos fuerza en la ruptura).')
       +'</ul>';
     if(T){var pr=T.res;
+      h2+='<div class="sig wait" style="font-size:15px;text-align:left"><b>¿Sigue viable hoy?</b><br>'+viabLine(e,b)+'</div>';
       h2+='<table><tbody><tr><td>'+(up?'<b>Vender / cerrar largos</b> (simulación)':'<b>Comprar</b>')+' al cierre</td><td><b>'+fmt(T.entry,2)+'</b></td></tr>'
         +'<tr><td>Stop (justo '+(up?'por encima del nuevo máximo':'por debajo del nuevo mínimo')+')</td><td>'+fmt(T.stop,2)+' ('+fmt(T.riskPct,2)+' % de riesgo)</td></tr>'
         +'<tr><td>Objetivo 1 (1× el riesgo)</td><td>'+fmt(up?T.entry-T.risk:T.entry+T.risk,2)+'</td></tr>'
@@ -491,7 +503,7 @@ function renderRadar(){
   h+='<div class="sig '+(r0.cat===0?(r0.e.dir>0?'sell':'buy'):'wait')+'">'+t0+'<b>'+esc(r0.k)+'</b> · '+esc(name(r0.k))+'</div>';
   h+='<p>Revisadas <b>'+keys.length+'</b> acciones: <b>'+cnt[0]+'</b> con señal confirmada (últimas 3 velas), <b>'+cnt[1]+'</b> en vigilancia (rompieron un nivel con poco volumen y falta el cierre de vuelta) y <b>'+cnt[2]+'</b> cerca de un máximo o mínimo importante. Toca una fila para ver su análisis.</p>';
   function row(r){var k=r.k,A=r.A,P=A.P,n=A.b.length,st,d;
-    if(r.cat===0){var e=r.e,T=e.trig;st=(e.dir>0?'🔴 Trampa alcista confirmada':'🟢 Trampa bajista confirmada')+' el '+fdate(T.date);d='Entrada '+fmt(T.entry,2)+' · stop '+fmt(T.stop,2)+' · objetivo '+fmt(T.target,2)}
+    if(r.cat===0){var e=r.e,T=e.trig;st=(e.dir>0?'🔴 Trampa alcista confirmada':'🟢 Trampa bajista confirmada')+' el '+fdate(T.date);d='Entrada '+fmt(T.entry,2)+' · stop '+fmt(T.stop,2)+' · objetivo '+fmt(T.target,2)+'<br>'+viabLine(e,A.b)}
     else if(r.cat===1){var e2=r.e;st='🟡 Vigilar: rompió el '+(e2.dir>0?'máximo':'mínimo')+' de '+fmt(e2.level,2)+(e2.ratio!==null?' con '+fmt(e2.ratio*100,0)+' % del volumen':'');d='Falta que cierre '+(e2.dir>0?'por debajo':'por encima')+' de '+fmt(e2.level,2)+' (quedan '+Math.max(0,e2.j+P.M-(n-1))+' velas)'}
     else{var c=r.c;st='🟠 A '+fmt(c.dist,1)+' % del '+(c.dir>0?'máximo':'mínimo')+' de '+P.L+' velas';d='Tendencia '+TND[r.tn.d]+(r.al?' ✓ encaja':' ✗ menos favorable')}
     return '<tr data-k="'+k+'" style="cursor:pointer"><td style="text-align:left"><b>'+k+'</b> '+esc(name(k))+(isExtra(k)?' <span class="note">(rastreador)</span>':'')+'</td><td style="text-align:left">'+st+'<br><span class="note">'+d+'</span></td><td style="text-align:left" class="note">'+histTxt(A)+'</td></tr>'}
@@ -533,9 +545,16 @@ function init(){
     box.firstChild.appendChild(sc)});
   fetch('acciones.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){DATA=j;
     var age=(Date.now()-new Date(j.updated).getTime())/86400000;
-    $('#dataInfo').innerHTML='Datos guardados el <b>'+esc(j.updated.replace('T',' ').slice(0,16))+' (UTC)</b>'+(age>4?' — <b class="down">tienen '+Math.floor(age)+' días: lanza «Guardar acciones» en GitHub</b>':'')+'.';(function(){var ex=Object.keys(j.tickers).filter(function(k){return j.tickers[k].extra});if(ex.length){$('#selK').insertAdjacentHTML('beforeend','<optgroup label="Rastreador (otras acciones)">'+ex.map(function(k){return '<option value="'+k+'">'+k+' · '+esc(j.tickers[k].name)+'</option>'}).join('')+'</optgroup>');$('#selK').value=CUR}})();run()})
+    $('#dataInfo').innerHTML='Datos guardados el <b>'+esc(j.updated.replace('T',' ').slice(0,16))+' (UTC)</b>'+(age>4?' — <b class="down">tienen '+Math.floor(age)+' días: lanza «Guardar acciones» en GitHub</b>':'')+'.'+liveNote(j);(function(){var ex=Object.keys(j.tickers).filter(function(k){return j.tickers[k].extra});if(ex.length){$('#selK').insertAdjacentHTML('beforeend','<optgroup label="Rastreador (otras acciones)">'+ex.map(function(k){return '<option value="'+k+'">'+k+' · '+esc(j.tickers[k].name)+'</option>'}).join('')+'</optgroup>');$('#selK').value=CUR}})();run()})
    .catch(function(){$('#radarBox').innerHTML='<p class="note">Cuando haya datos, aquí saldrán las acciones que están cerca de la señal.</p>';$('#scrBox').innerHTML='<p class="note">Cuando haya datos, aquí saldrá el rastreador.</p>';$('#dataInfo').innerHTML='<span class="warn">Todavía no hay datos (falta <b>acciones.json</b>). Sube el programa y la tarea, y lanza en GitHub «Actions» → «Guardar acciones (método Cava)» → «Run workflow».</span>'})}
+function liveNote(j){var u=new Date(j.updated),d=u.getUTCDay(),m=u.getUTCHours()*60+u.getUTCMinutes();
+  var open=d>=1&&d<=5&&m>=13*60+30&&m<=21*60+15,age=(Date.now()-u.getTime())/60000;
+  return open&&age<90?' <b class="up">● En directo: la vela de hoy está en formación y se actualiza cada ~15 min.</b> Las señales con la vela de hoy no son definitivas hasta el cierre (22:00 en España).':'';}
 init();
+setInterval(function(){if(document.hidden)return;fetch('acciones.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){
+  if(!j||!DATA||j.updated===DATA.updated)return;DATA=j;
+  var el=$('#dataInfo');if(el)el.innerHTML='Datos guardados el <b>'+esc(j.updated.replace('T',' ').slice(0,16))+' (UTC)</b>.'+liveNote(j);
+  try{run()}catch(e){}}).catch(function(){})},300000);
 
 (function(){
   function $(s){return document.querySelector(s)}
