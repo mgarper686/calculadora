@@ -35,6 +35,10 @@ button.go{background:#17693a;color:#fff;border-color:#17693a;font-weight:700}but
 #alertBox button{background:#fff;color:#7b3fc4;border-color:#fff;margin-top:6px}
 #chSvg svg{width:100%;height:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;touch-action:manipulation}
 .expl p{margin:6px 0}.expl b.k{color:var(--accent)}
+.card>h2.fold{cursor:pointer;user-select:none;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:0}
+.card>h2.fold::after{content:"▾";font-size:18px;color:var(--mute);transition:transform .15s}
+.card.closed>h2.fold::after{transform:rotate(-90deg)}
+.card>.cbody{margin-top:8px}.card.closed>.cbody{display:none}
 #sheet{display:none}
 @media print{@page{size:landscape;margin:10mm}body{background:#fff;color:#000}main>*{display:none!important}main>#sheet{display:block!important}#sheet table{font-size:10px;min-width:0}#sheet th,#sheet td{border:1px solid #999;padding:3px 4px}}
 details summary{cursor:pointer}
@@ -44,7 +48,7 @@ details summary{cursor:pointer}
 <body>
 <main>
 <div id="alertBox"></div>
-<div id="topbar"><button id="btnReload" type="button">🔄 Recargar</button><button id="btnAlert" type="button">🔕 Avisos: apagados</button><button id="btnTestAlert" type="button" class="sm">Probar aviso</button></div>
+<div id="topbar"><button id="btnReload" type="button">🔄 Recargar</button><button id="btnAlert" type="button">🔕 Avisos: apagados</button><button id="btnTestAlert" type="button" class="sm">Probar aviso</button><button id="btnFold" type="button" class="sm">▾ Recoger todo</button></div>
 <h1>DAX alemán: estrategias intradía a prueba</h1>
 <p class="note">Solo práctica y simulación; no es asesoramiento financiero. <a href="index.html">Calculadora</a> · <a href="registro.html">Registro Bitcoin</a> · <a href="trampa-cava.html">Cava</a></p>
 
@@ -449,6 +453,17 @@ $('#chPrev').onclick=function(){if(CH.di>0){CH.di--;drawChart()}};$('#chNext').o
 $('#btnAlert').onclick=function(){AL.on=!AL.on;try{localStorage.setItem('dax-alert',AL.on?'1':'0')}catch(e){}alertUi();if(AL.on){beep();try{window.Notification&&Notification.permission==='default'&&Notification.requestPermission()}catch(e){}}};
 $('#btnTestAlert').onclick=function(){notify('Aviso de prueba','Así te avisaré 5 y 10 minutos después de cada vela cerrada (10:05, 10:10, 11:05…). Funciona con la página abierta.')};
 alertUi();setInterval(alertTick,20000);
+/* cuadros plegables */
+(function(){var FK='dax-fold',st={};try{st=JSON.parse(localStorage.getItem(FK))||{}}catch(e){}
+  var cards=Array.prototype.slice.call(document.querySelectorAll('main > section.card'));
+  function saveF(){try{localStorage.setItem(FK,JSON.stringify(st))}catch(e){}}
+  cards.forEach(function(c){var h=c.querySelector(':scope > h2');if(!h)return;var key=h.textContent.trim(),body=document.createElement('div');body.className='cbody';
+    while(h.nextSibling)body.appendChild(h.nextSibling);c.appendChild(body);h.classList.add('fold');if(st[key])c.classList.add('closed');
+    h.addEventListener('click',function(){c.classList.toggle('closed');st[key]=c.classList.contains('closed');saveF();
+      if(!c.classList.contains('closed')&&c.id==='chartCard')try{drawChart()}catch(e){}})});
+  var btn=document.getElementById('btnFold');function lab(){var all=cards.every(function(c){return c.classList.contains('closed')||!c.querySelector(':scope > h2.fold')});btn.textContent=all?'▸ Abrir todo':'▾ Recoger todo'}
+  btn.onclick=function(){var close=btn.textContent.indexOf('Recoger')>=0;cards.forEach(function(c){var h=c.querySelector(':scope > h2.fold');if(!h)return;c.classList.toggle('closed',close);st[h.textContent.trim()]=close});saveF();lab()};
+  document.addEventListener('click',function(e){if(e.target&&e.target.classList&&e.target.classList.contains('fold'))setTimeout(lab,0)});lab()})();
 $('#btnReload').addEventListener('click',function(){location.reload()});
 /* ---------- carga ---------- */
 
