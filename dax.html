@@ -73,7 +73,8 @@ details summary{cursor:pointer}
     <div class="kpi"><span>Resultado</span><b id="sTot">–</b></div>
     <div class="kpi"><span>Margen hasta el límite</span><b id="sRoom">–</b></div>
     <div class="kpi"><span>Operaciones</span><b id="sN">0 / 60</b></div>
-    <div class="kpi"><span>DAX (15 min)</span><b id="sPx">–</b></div>
+    <div class="kpi"><span>DAX ahora</span><b id="sPx">–</b></div>
+    <div class="kpi"><span>Abierto: ganas / pierdes</span><b id="sLive">–</b></div>
   </div>
   <div class="pbar" style="margin-top:8px"><i id="sRoomBar" style="width:0%;background:#b3261e"></i></div>
   <p class="note">Barra roja: lo que has gastado de tu pérdida máxima. <span id="sPxNote"></span></p>
@@ -499,16 +500,26 @@ function sCheck(){if(!M15.length)return;
     if(done)return;var last=null,late=false;
     M15.forEach(function(q){var pq=mpm(q[0]);if(q[0]>=tr.ts&&pq.date===ed&&pq.min<1050)last=q;if(pq.date>ed||(pq.date===ed&&pq.min>=1035&&q[0]>=tr.ts))late=true});
     if(late&&last)sClose(tr,last[4],'17:30',last[0])});sSave()}
+var LIVE=null,QS={live:false,t:0};
+function curL(){var now=Date.now()/1000;if(LIVE&&now-LIVE.f<90&&now-LIVE.t<1800){QS={live:true,t:LIVE.t};return [LIVE.t,LIVE.px,LIVE.px,LIVE.px,LIVE.px]}var L=M15.length?M15[M15.length-1]:null;QS={live:false,t:L?L[0]+900:0};return L}
+function liveCheck(){if(!LIVE)return;var p=mpm(LIVE.t);SS.open.slice().forEach(function(tr){if(LIVE.t<tr.ts)return;var x=LIVE.px;
+    if(tr.dir>0){if(x<=tr.stop)sClose(tr,tr.stop,'Stop',LIVE.t);else if(tr.tgt!==null&&x>=tr.tgt)sClose(tr,tr.tgt,'Objetivo',LIVE.t)}
+    else{if(x>=tr.stop)sClose(tr,tr.stop,'Stop',LIVE.t);else if(tr.tgt!==null&&x<=tr.tgt)sClose(tr,tr.tgt,'Objetivo',LIVE.t)}
+    if(SS.open.indexOf(tr)>=0&&p.min>=1050&&p.date===mpm(tr.ts).date)sClose(tr,x,'17:30',LIVE.t)});sSave()}
+function fetchLive(){if(document.hidden)return;var now=Date.now()/1000,p=madParts(now),dow=new Date(now*1000).getUTCDay(),min=p.hh*60+p.mm;if(dow===0||dow===6||min<535||min>1065)return;
+  fetch('https://query1.finance.yahoo.com/v8/finance/chart/%5EGDAXI?interval=1m&range=1d',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){var m=j.chart.result[0].meta;
+    if(m&&m.regularMarketPrice>0&&m.regularMarketTime){LIVE={px:m.regularMarketPrice,t:m.regularMarketTime,f:Date.now()/1000};liveCheck();sRender()}}).catch(function(){})}
 function sRisk(t){return Math.abs(t.entry-t.stop)/t.entry*t.inv+t.cost/100*t.inv}
 function sRoom(){var bal=SS.cap+SS.closed.reduce(function(a,t){return a+t.eur},0);return {bal:bal,room:bal-(SS.cap-SS.maxL)}}
 function sRender(){var RM=sRoom();$('#sRoom').innerHTML='<span class="'+(RM.room>SS.maxL*0.4?'up':'down')+'">'+fmt(Math.max(0,RM.room),2)+' €</span> de '+fmt(SS.maxL,0);$('#sRoomBar').style.width=Math.min(100,Math.max(0,(1-RM.room/SS.maxL)*100))+'%';
   $('#sRule').innerHTML='Con riesgo '+fmt(SS.risk,2)+' % pierdes como máximo <b>'+fmt(SS.cap*SS.risk/100,2)+'</b> por operación. Con un límite de '+fmt(SS.maxL,0)+', <b>'+Math.floor(SS.maxL/(SS.cap*SS.risk/100))+' pérdidas seguidas</b> agotan la cuenta.';
-  var bal=SS.cap+SS.closed.reduce(function(a,t){return a+t.eur},0),tot=bal-SS.cap,L=M15.length?M15[M15.length-1]:null;
+  var bal=SS.cap+SS.closed.reduce(function(a,t){return a+t.eur},0),tot=bal-SS.cap,L=curL();
   if(RM.room<=0)$('#sMsg').innerHTML='<div class="warn"><b>⛔ Has llegado al límite de pérdida.</b> En una cuenta real, estarías fuera. Para seguir, borra y empieza de cero.</div>';
   $('#sBal').textContent=fmt(bal,2)+' €';$('#sTot').innerHTML='<span class="'+(tot>=0?'up':'down')+'">'+sgn(tot,2)+' €</span>';
   $('#sN').textContent=SS.closed.length+' / 60';$('#sBar').style.width=Math.min(100,SS.closed.length/60*100)+'%';
-  if(L){$('#sPx').textContent=fmt(L[4],2);$('#sPxNote').textContent='Última vela de 15 min cerrada a las '+mpm(L[0]+900).hh+'. Se actualiza con el workflow de GitHub.'}
-  else{$('#sPx').textContent='–';$('#sPxNote').textContent='Aún no hay velas de 15 minutos: lanza «Guardar DAX» en GitHub → Actions. Sin ellas, las operaciones no se cierran solas (las puedes cerrar a mano).'}
+  var lv=0;SS.open.forEach(function(t){if(L)lv+=sPnl(t,L[4]).eur});$('#sLive').innerHTML=SS.open.length&&L?'<span class="'+(lv>=0?'up':'down')+'">'+sgn(lv,2)+' €</span>':'–';
+  if(L){$('#sPx').textContent=fmt(L[4],2);var dl=Math.round((Date.now()/1000-QS.t)/60);$('#sPxNote').textContent=QS.live?'Precio en vivo de las '+mpm(QS.t).hh+(dl>2?' (con '+dl+' min de retraso)':'')+'.':'Sin precio en vivo: uso la última vela de 15 min (cerrada a las '+mpm(QS.t).hh+'), así que va con retraso.'}
+  else{$('#sPx').textContent='–';$('#sPxNote').textContent='Aún no hay precio: lanza «Guardar DAX» en GitHub → Actions.'}
   var h='';if(!SS.open.length)h='<p class="note">No tienes ninguna operación abierta.</p>';
   else{SS.open.forEach(function(t){var px=L?L[4]:null,r=px?sPnl(t,px):null,buy=t.dir>0;
       h+='<div class="sigcard '+(buy?'buy':'sell')+'"><div class="t">'+(buy?'▲ COMPRA':'▼ VENTA')+' <span style="font-weight:600;font-size:15px">'+esc(t.rule)+'</span></div><div class="note">Abierta '+esc(mpm(t.ts).date+' '+mpm(t.ts).hh)+' · importe '+fmt(t.inv,0)+' €</div>'+
@@ -545,13 +556,14 @@ $('#sCap').value=SS.cap;$('#sMaxL').value=SS.maxL;$('#sRisk').value=SS.risk;sApp
 $('#sPdf').onclick=function(){sSheet();window.print()};
 document.addEventListener('click',function(e){var t=e.target;if(!t||!t.getAttribute)return;
   if(t.id==='btnSim'){sOpenCalc();return}
-  var id=t.getAttribute('data-sclose');if(id){id=+id;var tr=SS.open.filter(function(x){return x.id===id})[0];if(!tr)return;var L=M15.length?M15[M15.length-1]:null,px=L?L[4]:parseFloat(((document.getElementById('smx'+id)||{}).value||'').replace(',','.'));
+  var id=t.getAttribute('data-sclose');if(id){id=+id;var tr=SS.open.filter(function(x){return x.id===id})[0];if(!tr)return;var L=curL(),px=L?L[4]:parseFloat(((document.getElementById('smx'+id)||{}).value||'').replace(',','.'));
     if(!(px>0)){alert('Escribe el precio al que cierras.');return}sClose(tr,px,'Manual',Math.floor(Date.now()/1000));sSave();sRender()}});
 $('#sCsv').onclick=function(){var r=[['n','fecha','regla','tipo','entrada','stop','objetivo','salida','motivo','importe','resultado_eur','resultado_pct']];
   SS.closed.forEach(function(t,i){r.push([i+1,mpm(t.ts).date,t.rule,t.dir>0?'Compra':'Venta',t.entry,t.stop,t.tgt,t.exit,t.why,t.inv,t.eur.toFixed(2),t.pct.toFixed(3)])});
   var b=new Blob([r.map(function(x){return x.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(';')}).join('\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='diario-simulacion.csv';a.click()};
 $('#sReset').onclick=function(){if(confirm('¿Borrar todas las operaciones y empezar de cero?')){SS={cap:SS.cap,maxL:SS.maxL,risk:SS.risk,open:[],closed:[],seq:1};sSave();sRender()}};
 sRender();
+fetchLive();setInterval(fetchLive,15000);
 function load(){fetch('historial-dax.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){DATA=j;if(!j.h1||j.h1.length<100)throw new Error('pocas velas');build(j.h1);
     var u=new Date(j.updated),age=(Date.now()-u.getTime())/864e5;
     $('#dataInfo').innerHTML='<b>'+DAYS.length+' días</b> de velas de 1 hora ('+esc(DAYS[0].date)+' → '+esc(DAYS[DAYS.length-1].date)+'). Datos guardados el '+esc(j.updated.replace('T',' ').slice(0,16))+' (UTC)'+(age>4?' — <b class="down">tienen '+Math.floor(age)+' días: lanza «Guardar DAX» en GitHub</b>':'')+'.';
