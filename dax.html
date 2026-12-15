@@ -39,6 +39,10 @@ button.go{background:#17693a;color:#fff;border-color:#17693a;font-weight:700}but
 .card>h2.fold::after{content:"▾";font-size:18px;color:var(--mute);transition:transform .15s}
 .card.closed>h2.fold::after{transform:rotate(-90deg)}
 .card>.cbody{margin-top:8px}.card.closed>.cbody{display:none}
+.sigcard{border:2px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}.sigcard.buy{border-color:#17693a}.sigcard.sell{border-color:#b3261e}
+.sigcard .t{font-size:19px;font-weight:800}.sigcard.buy .t{color:var(--good)}.sigcard.sell .t{color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.chip{padding:3px 9px;border-radius:14px;background:var(--soft);font-size:14px}.chip.past{opacity:.45;text-decoration:line-through}.chip.next{background:var(--accent);color:#fff;font-weight:700}
+button.exec{width:100%;font-size:17px;font-weight:700;background:#17693a;color:#fff;border-color:#17693a;margin-top:6px}button.exec.s{background:#b3261e;border-color:#b3261e}
 #sheet{display:none}
 @media print{@page{size:landscape;margin:10mm}body{background:#fff;color:#000}main>*{display:none!important}main>#sheet{display:block!important}#sheet table{font-size:10px;min-width:0}#sheet th,#sheet td{border:1px solid #999;padding:3px 4px}}
 details summary{cursor:pointer}
@@ -49,24 +53,52 @@ details summary{cursor:pointer}
 <main>
 <div id="alertBox"></div>
 <div id="topbar"><button id="btnReload" type="button">🔄 Recargar</button><button id="btnAlert" type="button">🔕 Avisos: apagados</button><button id="btnTestAlert" type="button" class="sm">Probar aviso</button><button id="btnFold" type="button" class="sm">▾ Recoger todo</button></div>
-<h1>DAX alemán: estrategias intradía a prueba</h1>
-<p class="note">Solo práctica y simulación; no es asesoramiento financiero. <a href="index.html">Calculadora</a> · <a href="registro.html">Registro Bitcoin</a> · <a href="trampa-cava.html">Cava</a></p>
+<h1>DAX: mi broker de simulación</h1>
+<p class="note">Solo práctica con dinero ficticio; no es asesoramiento financiero. <a href="index.html">Calculadora</a> · <a href="registro.html">Registro Bitcoin</a> · <a href="trampa-cava.html">Cava</a></p>
+<p class="note" id="dataInfo">Cargando datos…</p>
 
-<section class="card">
-  <h2>Qué hace esta página</h2>
-  <p>Prueba, con las velas de <b>1 hora del DAX de los últimos 2 años</b>, 15 estrategias intradía (las típicas de tendencia, ruptura y reversión, tres que salen del libro de Cava y del artículo de FXNX, y ocho ideas propias de hueco, primera hora y apertura de Wall Street). Cada una se simula <b>con stop y con el coste de operar</b>, saliendo siempre a las 17:30. Después te dice cuáles aguantan en <b>los dos tramos del tiempo</b> y cuáles son casualidad.</p>
-  <p class="note" id="dataInfo">Cargando datos…</p>
-</section>
-
-<section class="card">
-  <h2>🟣 ¿Qué reglas se cumplen ahora?</h2>
-  <button type="button" class="big" id="btnToday">¿Qué dice hoy?</button>
+<section class="card" id="todayCard" data-open="1">
+  <h2>🕘 Hoy</h2>
+  <p><b id="nowTxt"></b></p>
+  <div id="schedBox"></div>
+  <p class="note">Antes de las 9:00 no hay nada que mirar: enciende <b>🔔 Avisos</b> arriba y deja la página abierta. La primera vela cierra a las 10:00; las señales se miran a partir de las 10:05 y luego cada hora.</p>
+  <button type="button" class="big" id="btnToday">🔍 Mirar señales ahora</button>
   <div id="todayBox"></div>
 </section>
 
-<section class="card" id="chartCard">
+<section class="card" id="simCard" data-open="1">
+  <h2>💼 Mi broker (dinero ficticio)</h2>
+  <div class="grid">
+    <div class="kpi"><span>Saldo</span><b id="sBal">–</b></div>
+    <div class="kpi"><span>Resultado</span><b id="sTot">–</b></div>
+    <div class="kpi"><span>Margen hasta el límite</span><b id="sRoom">–</b></div>
+    <div class="kpi"><span>Operaciones</span><b id="sN">0 / 60</b></div>
+    <div class="kpi"><span>DAX (15 min)</span><b id="sPx">–</b></div>
+  </div>
+  <div class="pbar" style="margin-top:8px"><i id="sRoomBar" style="width:0%;background:#b3261e"></i></div>
+  <p class="note">Barra roja: lo que has gastado de tu pérdida máxima. <span id="sPxNote"></span></p>
+  <div id="sMsg"></div>
+  <h3>📂 Operaciones abiertas</h3>
+  <div id="sOpen"></div>
+  <details><summary><b>📒 Diario y estadísticas</b></summary>
+    <div class="pbar" style="margin:8px 0"><i id="sBar" style="width:0%"></i></div>
+    <div id="sStat"></div><div id="sCurve"></div>
+    <div class="scroll"><table><thead><tr><th>Nº</th><th>Fecha</th><th>Regla</th><th>Tipo</th><th>Entrada</th><th>Stop</th><th>Objetivo</th><th>Salida</th><th>Motivo</th><th>Resultado €</th><th>%</th></tr></thead><tbody id="sHist"></tbody></table></div>
+    <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button id="sPdf" type="button">📄 Guardar hoja en PDF</button><button id="sCsv" type="button">⬇ Descargar CSV</button><button id="sReset" type="button">Borrar todo y empezar de cero</button></div>
+  </details>
+  <details><summary><b>⚙ Mi cuenta de fondeo</b></summary>
+    <div class="grid" style="margin-top:8px">
+      <label>Capital de la cuenta<input id="sCap" type="text" inputmode="decimal"></label>
+      <label>Pérdida máxima permitida (total)<input id="sMaxL" type="text" inputmode="decimal"></label>
+      <label>Riesgo por operación (% del saldo)<input id="sRisk" type="text" inputmode="decimal"></label>
+    </div>
+    <p class="note" id="sRule"></p>
+  </details>
+</section>
+
+<section class="card" id="chartCard" data-open="1">
   <h2>📊 Velas del DAX</h2>
-  <p class="note"><b>Cómo se lee:</b> cada vela resume un periodo. <b style="color:var(--good)">Verde</b> = el precio terminó más alto de donde empezó. <b style="color:var(--bad)">Roja</b> = terminó más bajo. El cuerpo va de la apertura al cierre; la línea fina (mecha) llega al máximo y al mínimo. Toca una vela para ver sus números. Elige una regla y verás dónde habría entrado, el stop y el objetivo, con la explicación.</p>
+  <p class="note"><b style="color:var(--good)">Verde</b> = subió en ese periodo, <b style="color:var(--bad)">roja</b> = bajó. Toca una vela para ver sus números.</p>
   <div class="grid">
     <label>Día<select id="chDay"></select></label>
     <label>Velas de<select id="chTf"><option value="60">1 hora</option><option value="15">15 minutos</option></select></label>
@@ -111,50 +143,16 @@ details summary{cursor:pointer}
   <div id="calcBox" style="margin-top:8px"></div>
 </section>
 
-<section class="card" id="simCard">
-  <h2>📈 Mi simulador (dinero ficticio)</h2>
-  <p class="note">En la calculadora de arriba pulsa «Abrir en el simulador» y la operación queda registrada. Se cierra sola cuando el precio toca el stop o el objetivo, o a las 17:30. El historial se guarda en este navegador.</p>
-  <details open><summary><b>⚙ Mi cuenta de fondeo</b></summary>
-  <div class="grid" style="margin-top:8px">
-    <label>Capital de la cuenta<input id="sCap" type="text" inputmode="decimal"></label>
-    <label>Pérdida máxima permitida (total)<input id="sMaxL" type="text" inputmode="decimal"></label>
-    <label>Riesgo por operación (% del capital)<input id="sRisk" type="text" inputmode="decimal"></label>
-  </div>
-  <p class="note" id="sRule"></p></details>
-  <div class="grid">
-    <div class="kpi"><span>Saldo</span><b id="sBal">–</b></div>
-    <div class="kpi"><span>Resultado total</span><b id="sTot">–</b></div>
-    <div class="kpi"><span>Operaciones cerradas</span><b id="sN">0 / 60</b></div>
-    <div class="kpi"><span>Último precio 15 min</span><b id="sPx">–</b></div>
-  </div>
-  <div class="pbar" style="margin-top:10px"><i id="sBar" style="width:0%"></i></div>
-  <p class="note">Barra: operaciones hechas de 60.</p>
-  <div class="kpi" style="margin-top:8px"><span>Margen que te queda antes del límite de pérdida</span><b id="sRoom">–</b></div>
-  <div class="pbar" style="margin-top:6px"><i id="sRoomBar" style="width:0%;background:#b3261e"></i></div>
-  <p class="note">Barra roja: cuánto de tu pérdida máxima has gastado.</p>
-  <p class="note" id="sPxNote"></p>
-  <div id="sMsg"></div>
-  <h3>📂 Operaciones abiertas</h3>
-  <div id="sOpen"></div>
-  <h3>📒 Diario</h3>
-  <div id="sStat"></div><div id="sCurve"></div>
-  <div class="scroll"><table><thead><tr><th>Nº</th><th>Fecha</th><th>Regla</th><th>Tipo</th><th>Entrada</th><th>Stop</th><th>Objetivo</th><th>Salida</th><th>Motivo</th><th>Resultado €</th><th>%</th></tr></thead><tbody id="sHist"></tbody></table></div>
-  <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button id="sPdf" type="button">📄 Guardar hoja en PDF</button><button id="sCsv" type="button">⬇ Descargar CSV</button><button id="sReset" type="button">Borrar todo y empezar de cero</button></div>
-</section>
-
 <div id="sheet"></div>
 
 <section class="card">
-  <h2>🧭 Cómo actuar, paso a paso (para no equivocarte)</h2>
+  <h2>🧭 Cómo se usa, en 5 pasos</h2>
   <ol>
-    <li><b>Mira solo velas CERRADAS.</b> Una vela de 1 hora de las 11:00 se cierra a las 12:00. Hasta entonces no sabes cómo acaba: no entres porque «va camino» de cumplir la regla.</li>
-    <li><b>Mira la tabla de arriba y elige solo reglas ✅.</b> Si no hay ninguna ✅, hoy <b>no operas de verdad</b>: solo practicas en simulación.</li>
-    <li><b>Pulsa «¿Qué dice hoy?»</b> justo después de que cierre una vela (en punto: 10:00, 11:00, 12:00…). Te dirá si alguna regla ✅ ha dado señal y si es «para entrar ahora».</li>
-    <li><b>Entras en la vela siguiente,</b> al precio que tengas, en el momento en que sale la señal. Si ya pasó más de una vela, no entres: llegas tarde.</li>
-    <li><b>Antes de entrar, abre la calculadora:</b> pones el precio de entrada y te dice el stop, el objetivo y cuánto invertir para perder como máximo el 1 % de tu capital.</li>
-    <li><b>Pones siempre el stop</b> en el broker en el mismo momento que entras. Sin stop no se opera.</li>
-    <li><b>Sales por una de tres razones:</b> salta el stop, llega el objetivo, o son las 17:30 (cierre del DAX). No lo cambies a mitad de operación.</li>
-    <li><b>Apunta cada operación</b> (hora, precio, resultado). Hasta tener 60 operaciones apuntadas no sabrás si la regla funciona de verdad.</li>
+    <li>Enciende <b>🔔 Avisos</b> y deja la página abierta.</li>
+    <li>A las <b>10:05, 11:05, 12:05… 17:05</b> (o cuando suene el aviso) pulsa <b>Mirar señales ahora</b>.</li>
+    <li>Si hay una señal nueva (mejor ✅), lee «¿Por qué?» y pulsa <b>Ejecutar</b>. El importe sale solo del riesgo que tengas puesto sobre el saldo que te queda.</li>
+    <li>No toques nada: se cierra sola por stop, por objetivo o a las 17:30.</li>
+    <li>Tras 60 operaciones mira el resultado antes de pensar en dinero real.</li>
   </ol>
   <h3>Qué confirma cada regla antes de entrar</h3>
   <div class="scroll"><table><thead><tr><th>Regla</th><th>Qué debe haber pasado</th><th>Cuándo entras</th></tr></thead><tbody>
@@ -422,29 +420,48 @@ function calc(){var id=$('#cR').value,r=RES.filter(function(x){return x.R.id===i
 ['cR','cD','cE','cI','cS','cK','cP'].forEach(function(id){$('#'+id).addEventListener('input',calc);$('#'+id).addEventListener('change',calc)});
 ['pCost','pAtr','pRR'].forEach(function(id){$('#'+id).addEventListener('change',function(){if(DAYS.length)runAll()})});
 /* ---------- hoy ---------- */
+function sizeFor(sp){var R=sRoom(),P=params(),openR=SS.open.reduce(function(a,t){return a+sRisk(t)},0),riskAmt=Math.min(R.bal*SS.risk/100,R.room-openR),dist=Math.abs(sp.ep-sp.stop)/sp.ep+P.cost/100,inv=riskAmt>0?riskAmt/dist:0;
+  return {riskAmt:Math.max(0,riskAmt),inv:inv,gain:(sp.tgt!==null&&inv>0)?inv*Math.abs(sp.tgt-sp.ep)/sp.ep-P.cost/100*inv:null,cost:P.cost}}
+function doneToday(name,date){return SS.open.concat(SS.closed).some(function(t){return t.rule===name&&mpm(t.ts).date===date})}
 function today(){var box=$('#todayBox');if(!DAYS.length){box.innerHTML='<p class="warn">Aún no hay datos. Lanza «Guardar DAX» en GitHub → Actions.</p>';return}
-  var P=params(),D0=DAYS[DAYS.length-1],now=Date.now()/1000,mp=madParts(now),isToday=D0.date===mp.date;
+  var P=params(),D0=DAYS[DAYS.length-1],now=Date.now()/1000,mp0=madParts(now),isToday=D0.date===mp0.date;
   var bars=D0.bars.filter(function(b){return b.t+(b.hr===17?1800:3600)<=now||!isToday});
-  var Dd={date:D0.date,bars:bars,prevClose:D0.prevClose,wd:D0.wd,live:isToday};
-  var h='<p class="note">Datos del <b>'+D0.date+'</b>'+(isToday?' (hoy), con '+bars.length+' velas cerradas hasta ahora.':' — no son de hoy, así que esto es un ejemplo con el último día guardado.')+'</p>';
-  if(!bars.length){box.innerHTML=h+'<p class="sig wait">⚪ Todavía no hay ninguna vela cerrada.</p>';return}
-  var act=[],pend=[];RES.forEach(function(r){var sp=null;try{sp=r.R.run(Dd,P)}catch(e){sp=null}if(!sp)return;
-    var px=bars[bars.length-1].c,state=sp.ei>=bars.length?'nueva':'ya';act.push({r:r,sp:sp,state:state,px:px})});
-  var good=act.filter(function(a){return a.r.v==='ok'}),mid=act.filter(function(a){return a.r.v==='mid'});
-  if(good.length)h+='<div class="sig '+(good[0].sp.dir>0?'buy':'sell')+'">✅ '+good.length+' regla(s) candidata(s) activa(s)</div>';
-  else h+='<div class="sig wait">⚪ Ninguna regla validada activa: lo honesto hoy es no operar (o solo simular).</div>';
-  if(!act.length)h+='<p class="note">Con las velas de hoy ninguna de las '+RULES.length+' reglas ha dado señal todavía.</p>';
-  else{h+='<div class="scroll"><table><thead><tr><th>Regla</th><th>Qué ha pasado</th><th>Dirección</th><th>Entrada</th><th>Stop</th><th>Objetivo</th><th>Historial</th></tr></thead><tbody>';
-    act.sort(function(a,b){var o={ok:0,mid:1,no:2};return o[a.r.v]-o[b.r.v]}).forEach(function(a){var s=a.sp;
-      h+='<tr><td><b>'+esc(a.r.R.name)+'</b></td><td>'+(a.state==='nueva'?'Señal para entrar <b>ahora</b> ('+whenH(s)+')':'Se activó con '+esc(whenH(s))+'; ya está dentro. Ahora cotiza '+fmt(a.px,2)+'')+'</td><td>'+(s.dir>0?'Comprar':'Vender (simul.)')+'</td><td>'+fmt(s.ep,2)+'</td><td>'+fmt(s.stop,2)+'</td><td>'+(s.tgt!==null?fmt(s.tgt,2):'17:30')+'</td><td><span class="v '+a.r.v+'">'+VL[a.r.v]+'</span></td></tr>'});
-    h+='</tbody></table></div>'}
-  LASTACT={};act.forEach(function(a){LASTACT[a.r.R.id]={sp:a.sp,D:Dd}});LASTSIG={fresh:act.filter(function(a){return a.state==='nueva'}).map(function(a){return a.r.R.name}),good:act.filter(function(a){return a.state==='nueva'&&a.r.v==='ok'}).map(function(a){return a.r.R.name}),bars:bars.length};
-  act.forEach(function(a,k){h+='<details style="margin:8px 0"'+(a.state==='nueva'&&k===0?' open':'')+'><summary><b>📖 ¿Qué se ha hecho exactamente? — '+esc(a.r.R.name)+'</b></summary>'+explain(a.r.R.id,Dd,a.sp,P)+'<p><button class="sm" type="button" data-gocalc="'+a.r.R.id+'">🧮 Llevar a la calculadora</button> <button class="sm" type="button" data-gochart="'+a.r.R.id+'">📊 Verlo en el gráfico</button></p></details>'});
-  h+='<p class="note">Una señal que «ya» se activó no es una orden de entrada: el método pide actuar en el momento. Revisa antes la distancia al stop con la calculadora.</p>';
+  var Dd={date:D0.date,bars:bars,prevClose:D0.prevClose,pH:D0.pH,pL:D0.pL,wd:D0.wd,live:isToday};
+  var h='';if(!isToday)h+='<p class="warn">Estos datos son del '+esc(D0.date)+', no de hoy (mercado cerrado o datos sin actualizar). Es solo un ejemplo.</p>';
+  if(!bars.length){box.innerHTML=h+'<div class="sig wait">⚪ Todavía no ha cerrado ninguna vela (la primera cierra a las 10:00).</div>';return}
+  var act=[];RULES.forEach(function(r){var sp=null;try{sp=r.run(Dd,P)}catch(e){sp=null}if(!sp)return;act.push({r:r,sp:sp,state:sp.ei>=bars.length?'nueva':'ya'})});
+  var o={ok:0,mid:1,no:2};act.sort(function(a,b){return o[a.r.v]-o[b.r.v]});
+  LASTACT={};act.forEach(function(a){LASTACT[a.r.id]={sp:a.sp,D:Dd}});
+  var fresh=act.filter(function(a){return a.state==='nueva'});
+  LASTSIG={fresh:fresh.map(function(a){return a.r.name}),good:fresh.filter(function(a){return a.r.v==='ok'}).map(function(a){return a.r.name}),bars:bars.length};
+  var lb=bars[bars.length-1],R0=sRoom();
+  h+='<p class="note">Última vela cerrada: <b>'+hrTxt(lb.hr)+'</b> (cerró a las '+(lb.hr===17?'17:30':hrTxt(lb.hr+1))+'). Riesgo por operación: '+fmt(SS.risk,2)+' % de tu saldo = <b>'+fmt(R0.bal*SS.risk/100,2)+' €</b>.</p>';
+  if(!fresh.length)h+='<div class="sig wait">⚪ Sin señal nueva. No hagas nada hasta la próxima mirada.</div>';
+  fresh.forEach(function(a){var sp=a.sp,r=a.r,z=sizeFor(sp),buy=sp.dir>0,dn=doneToday(r.name,Dd.date),vl=r.v==='ok'?'✅ validada':(r.v==='mid'?'🟡 débil: solo practicar':'❌ no validada: solo practicar');
+    h+='<div class="sigcard '+(buy?'buy':'sell')+'"><div class="t">'+(buy?'▲ COMPRA':'▼ VENTA')+' · <span style="font-weight:600">'+esc(r.name)+'</span></div><div class="note">'+vl+'</div>'+
+     '<table><tbody><tr><td>Entrada</td><td><b>'+fmt(sp.ep,2)+'</b> (a las '+entryAt(Dd,sp)+')</td></tr><tr><td>Stop</td><td><b class="down">'+fmt(sp.stop,2)+'</b></td></tr><tr><td>Objetivo</td><td><b class="up">'+(sp.tgt!==null?fmt(sp.tgt,2):'sin objetivo: sales a las 17:30')+'</b></td></tr>'+
+     '<tr><td>Importe</td><td><b>'+fmt(z.inv,0)+' €</b>'+(z.inv>R0.bal?' ('+fmt(z.inv/R0.bal,1)+'× tu saldo: apalancamiento)':'')+'</td></tr><tr><td>Pierdes si salta el stop</td><td><b>'+fmt(z.riskAmt,2)+' €</b></td></tr>'+(z.gain!==null?'<tr><td>Ganas si llega al objetivo</td><td><b>'+fmt(z.gain,2)+' €</b></td></tr>':'')+'</tbody></table>'+
+     (dn?'<p class="up">✔ Ya la tienes en el simulador hoy.</p>':(z.inv>0?'<button type="button" class="exec'+(buy?'':' s')+'" data-exec="'+r.id+'">▶ Ejecutar '+(buy?'COMPRA':'VENTA')+' en el simulador</button>':'<p class="warn">No queda margen de riesgo para otra operación.</p>'))+
+     '<details style="margin-top:6px"><summary>📖 ¿Por qué esta señal?</summary>'+explain(r.id,Dd,sp,P)+'<p><button class="sm" type="button" data-gochart="'+r.id+'">📊 Verlo en el gráfico</button></p></details></div>'});
+  var old=act.length-fresh.length;if(old)h+='<p class="note">'+old+' regla(s) más se activaron antes (por ejemplo, hueco al abrir): ya no se puede entrar a ese precio, así que no aparecen.</p>';
   box.innerHTML=h}
+function execSig(id){var A=LASTACT[id];if(!A)return;var sp=A.sp,r=RULES.filter(function(x){return x.id===id})[0],P=params(),z=sizeFor(sp),RM=sRoom(),m='';
+  if(RM.room<=0)m='Has llegado al límite de pérdida.';else if(!(z.inv>0))m='No queda margen de riesgo para otra operación.';else if(doneToday(r.name,A.D.date))m='Esta regla ya la tienes hoy.';
+  if(m){$('#sMsg').innerHTML='<div class="warn">⛔ No se ejecuta: '+m+'</div>';$('#simCard').scrollIntoView({behavior:'smooth'});return}
+  SS.open.push({id:SS.seq++,ts:Math.floor(Date.now()/1000),rule:r.name,dir:sp.dir,entry:sp.ep,stop:sp.stop,tgt:sp.tgt,inv:z.inv,cost:P.cost});sSave();
+  $('#sMsg').innerHTML='<div class="warn">✔ Ejecutada: '+(sp.dir>0?'COMPRA':'VENTA')+' a '+fmt(sp.ep,2)+'. Stop '+fmt(sp.stop,2)+(sp.tgt!==null?' · objetivo '+fmt(sp.tgt,2):' · sales a las 17:30')+'. No la toques.</div>';
+  sRender();today();$('#simCard').scrollIntoView({behavior:'smooth'})}
+/* ---------- reloj y horario ---------- */
+var HRS=[10,11,12,13,14,15,16,17];
+function schedTick(){var now=Date.now()/1000,p=madParts(now),dow=new Date(now*1000).getUTCDay(),wk=dow>0&&dow<6,cur=p.hh*60+p.mm,nx=null;
+  var chips=HRS.map(function(h){var t=h*60+5,cls=(!wk||cur>=t+5)?'past':'';if(wk&&!nx&&cur<t+5){nx=h;cls='next'}return '<span class="chip '+cls+'">'+hrTxt(h).replace(':00',':05')+'</span>'}).join('');
+  var txt='Ahora son las '+(p.hh<10?'0':'')+p.hh+':'+(p.mm<10?'0':'')+p.mm+'. ';
+  if(!wk)txt+='Hoy no hay mercado. Próxima mirada: lunes a las 10:05.';else if(nx!==null)txt+='Próxima mirada: <b>'+hrTxt(nx).replace(':00',':05')+'</b>.';else txt+='Mercado cerrado por hoy. Próxima mirada: mañana a las 10:05.';
+  $('#nowTxt').innerHTML=txt;$('#schedBox').innerHTML='<div class="chips">'+chips+'</div>'}
 $('#btnToday').addEventListener('click',today);
 document.addEventListener('click',function(e){var t=e.target;if(!t||!t.getAttribute)return;
   var g=t.getAttribute('data-gocalc');if(g&&LASTACT[g]){var sp=LASTACT[g].sp;$('#cR').value=g;$('#cD').value=String(sp.dir);$('#cE').value=sp.ep.toFixed(2);calc();$('#calcCard').scrollIntoView({behavior:'smooth'});return}
+  var ex=t.getAttribute('data-exec');if(ex){execSig(ex);return}
   var c=t.getAttribute('data-gochart');if(c){$('#chRule').value=c;CH.di=DAYS.length-1;drawChart();$('#chartCard').scrollIntoView({behavior:'smooth'});return}
   if(t.id==='alertOk')$('#alertBox').style.display='none';
   if(t.id==='alertGo'){$('#alertBox').style.display='none';$('#btnToday').scrollIntoView({behavior:'smooth'})}});
@@ -452,13 +469,13 @@ document.addEventListener('click',function(e){var t=e.target;if(!t||!t.getAttrib
 $('#chPrev').onclick=function(){if(CH.di>0){CH.di--;drawChart()}};$('#chNext').onclick=function(){if(CH.di<DAYS.length-1){CH.di++;drawChart()}};
 $('#btnAlert').onclick=function(){AL.on=!AL.on;try{localStorage.setItem('dax-alert',AL.on?'1':'0')}catch(e){}alertUi();if(AL.on){beep();try{window.Notification&&Notification.permission==='default'&&Notification.requestPermission()}catch(e){}}};
 $('#btnTestAlert').onclick=function(){notify('Aviso de prueba','Así te avisaré 5 y 10 minutos después de cada vela cerrada (10:05, 10:10, 11:05…). Funciona con la página abierta.')};
-alertUi();setInterval(alertTick,20000);
+alertUi();setInterval(alertTick,20000);schedTick();setInterval(schedTick,30000);
 /* cuadros plegables */
 (function(){var FK='dax-fold',st={};try{st=JSON.parse(localStorage.getItem(FK))||{}}catch(e){}
   var cards=Array.prototype.slice.call(document.querySelectorAll('main > section.card'));
   function saveF(){try{localStorage.setItem(FK,JSON.stringify(st))}catch(e){}}
   cards.forEach(function(c){var h=c.querySelector(':scope > h2');if(!h)return;var key=h.textContent.trim(),body=document.createElement('div');body.className='cbody';
-    while(h.nextSibling)body.appendChild(h.nextSibling);c.appendChild(body);h.classList.add('fold');if(st[key])c.classList.add('closed');
+    while(h.nextSibling)body.appendChild(h.nextSibling);c.appendChild(body);h.classList.add('fold');if(st[key]===undefined?!c.hasAttribute('data-open'):st[key])c.classList.add('closed');
     h.addEventListener('click',function(){c.classList.toggle('closed');st[key]=c.classList.contains('closed');saveF();
       if(!c.classList.contains('closed')&&c.id==='chartCard')try{drawChart()}catch(e){}})});
   var btn=document.getElementById('btnFold');function lab(){var all=cards.every(function(c){return c.classList.contains('closed')||!c.querySelector(':scope > h2.fold')});btn.textContent=all?'▸ Abrir todo':'▾ Recoger todo'}
@@ -477,8 +494,8 @@ function sClose(tr,px,why,ts){var r=sPnl(tr,px);tr.exit=px;tr.exitTs=ts;tr.why=w
 function sCheck(){if(!M15.length)return;
   SS.open.slice().forEach(function(tr){var ed=mpm(tr.ts).date,done=false;
     for(var i=0;i<M15.length&&!done;i++){var b=M15[i];if(b[0]<tr.ts)continue;var p=mpm(b[0]);if(p.date!==ed||p.min>=1050)continue;var o=b[1],h=b[2],l=b[3];
-      if(tr.dir>0){if(l<=tr.stop){sClose(tr,o<tr.stop?o:tr.stop,'Stop',b[0]);done=true}else if(h>=tr.tgt){sClose(tr,tr.tgt,'Objetivo',b[0]);done=true}}
-      else{if(h>=tr.stop){sClose(tr,o>tr.stop?o:tr.stop,'Stop',b[0]);done=true}else if(l<=tr.tgt){sClose(tr,tr.tgt,'Objetivo',b[0]);done=true}}}
+      if(tr.dir>0){if(l<=tr.stop){sClose(tr,o<tr.stop?o:tr.stop,'Stop',b[0]);done=true}else if(tr.tgt!==null&&h>=tr.tgt){sClose(tr,tr.tgt,'Objetivo',b[0]);done=true}}
+      else{if(h>=tr.stop){sClose(tr,o>tr.stop?o:tr.stop,'Stop',b[0]);done=true}else if(tr.tgt!==null&&l<=tr.tgt){sClose(tr,tr.tgt,'Objetivo',b[0]);done=true}}}
     if(done)return;var last=null,late=false;
     M15.forEach(function(q){var pq=mpm(q[0]);if(q[0]>=tr.ts&&pq.date===ed&&pq.min<1050)last=q;if(pq.date>ed||(pq.date===ed&&pq.min>=1035&&q[0]>=tr.ts))late=true});
     if(late&&last)sClose(tr,last[4],'17:30',last[0])});sSave()}
@@ -493,10 +510,10 @@ function sRender(){var RM=sRoom();$('#sRoom').innerHTML='<span class="'+(RM.room
   if(L){$('#sPx').textContent=fmt(L[4],2);$('#sPxNote').textContent='Última vela de 15 min cerrada a las '+mpm(L[0]+900).hh+'. Se actualiza con el workflow de GitHub.'}
   else{$('#sPx').textContent='–';$('#sPxNote').textContent='Aún no hay velas de 15 minutos: lanza «Guardar DAX» en GitHub → Actions. Sin ellas, las operaciones no se cierran solas (las puedes cerrar a mano).'}
   var h='';if(!SS.open.length)h='<p class="note">No tienes ninguna operación abierta.</p>';
-  else{h='<div class="scroll"><table><thead><tr><th>Regla</th><th>Tipo</th><th>Entrada</th><th>Stop</th><th>Objetivo</th><th>Ahora</th><th>Resultado €</th><th></th></tr></thead><tbody>';
-    SS.open.forEach(function(t){var px=L?L[4]:null,r=px?sPnl(t,px):null;
-      h+='<tr><td>'+esc(t.rule)+'<br><span class="note">'+esc(mpm(t.ts).date+' '+mpm(t.ts).hh)+'</span></td><td>'+(t.dir>0?'Compra':'Venta')+'</td><td>'+fmt(t.entry,2)+'</td><td>'+fmt(t.stop,2)+'</td><td>'+fmt(t.tgt,2)+'</td><td>'+(px?fmt(px,2):'<input id="smx'+t.id+'" type="text" inputmode="decimal" style="width:90px" placeholder="precio">')+'</td><td class="'+(r&&r.eur>=0?'up':'down')+'">'+(r?sgn(r.eur,2):'–')+'</td><td><button class="sm" data-sclose="'+t.id+'">Cerrar ahora</button></td></tr>'});
-    h+='</tbody></table></div>'}
+  else{SS.open.forEach(function(t){var px=L?L[4]:null,r=px?sPnl(t,px):null,buy=t.dir>0;
+      h+='<div class="sigcard '+(buy?'buy':'sell')+'"><div class="t">'+(buy?'▲ COMPRA':'▼ VENTA')+' <span style="font-weight:600;font-size:15px">'+esc(t.rule)+'</span></div><div class="note">Abierta '+esc(mpm(t.ts).date+' '+mpm(t.ts).hh)+' · importe '+fmt(t.inv,0)+' €</div>'+
+       '<div class="grid" style="margin-top:6px"><div><span class="note">Entrada</span><br><b>'+fmt(t.entry,2)+'</b></div><div><span class="note">Ahora</span><br><b>'+(px?fmt(px,2):'<input id="smx'+t.id+'" type="text" inputmode="decimal" style="width:100px" placeholder="precio">')+'</b></div><div><span class="note">Stop</span><br><b class="down">'+fmt(t.stop,2)+'</b></div><div><span class="note">Objetivo</span><br><b class="up">'+(t.tgt!==null?fmt(t.tgt,2):'17:30')+'</b></div></div>'+
+       '<p style="margin:8px 0 0">Resultado ahora: <b class="'+(r&&r.eur>=0?'up':'down')+'">'+(r?sgn(r.eur,2)+' €':'–')+'</b> <button class="sm" data-sclose="'+t.id+'" style="float:right">Cerrar ahora</button></p></div>'})}
   $('#sOpen').innerHTML=h;
   var rows='',n=SS.closed.length;SS.closed.slice().reverse().forEach(function(t,i){rows+='<tr><td>'+(n-i)+'</td><td>'+esc(mpm(t.ts).date)+'</td><td>'+esc(t.rule)+'</td><td>'+(t.dir>0?'Compra':'Venta')+'</td><td>'+fmt(t.entry,2)+'</td><td>'+fmt(t.stop,2)+'</td><td>'+fmt(t.tgt,2)+'</td><td>'+fmt(t.exit,2)+'</td><td>'+esc(t.why)+'</td><td class="'+(t.eur>=0?'up':'down')+'">'+sgn(t.eur,2)+'</td><td class="'+(t.pct>=0?'up':'down')+'">'+sgn(t.pct,2)+'</td></tr>'});
   $('#sHist').innerHTML=rows||'<tr><td colspan="11" class="note" style="text-align:left">Todavía no hay operaciones cerradas.</td></tr>';
