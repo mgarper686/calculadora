@@ -95,7 +95,7 @@ body.nohelp .help{display:none!important}
 
 <section class="card">
   <h2>4. Gráfico diario</h2>
-  <div class="fbox"><div class="bar" style="margin:4px 0;gap:6px;align-items:center"><label>Señales en el gráfico<select id="selSig"><option value="last" selected>Solo la última, con detalle</option><option value="all">Todas con detalle</option></select></label><label>Ver<select id="selV"><option value="63">3 meses</option><option value="126" selected>6 meses</option><option value="252">1 año</option><option value="sig">Última señal (zoom)</option></select></label><span class="note">Gráfico:</span><button type="button" id="zo" aria-label="Reducir gráfico">🔍 −</button><button type="button" id="zi" aria-label="Ampliar gráfico">🔍 +</button><button type="button" id="fu">⛶ Pantalla completa</button><button type="button" id="btnTV">📈 Ver también en TradingView</button></div>
+  <div class="fbox"><div class="bar" style="margin:4px 0;gap:6px;align-items:center"><label>Señales en el gráfico<select id="selSig"><option value="last" selected>Solo la última, con detalle</option><option value="all">Todas con detalle</option></select></label><label>Ver<select id="selV"><option value="63">3 meses</option><option value="126" selected>6 meses</option><option value="252">1 año</option><option value="sig">Última señal (zoom)</option><option value="op">La operación (entrada, stop y objetivo)</option></select></label><span class="note">Gráfico:</span><button type="button" id="zo" aria-label="Reducir gráfico">🔍 −</button><button type="button" id="zi" aria-label="Ampliar gráfico">🔍 +</button><button type="button" id="fu">⛶ Pantalla completa</button><button type="button" id="btnOp">🎯 Ampliar la operación</button><button type="button" id="btnTV">📈 Ver también en TradingView</button></div>
   <div class="cw" id="cW" style="margin:0 auto"><svg id="cSvg" viewBox="0 0 740 680" role="img" aria-label="Velas diarias"></svg><div class="tip" id="cTip"></div></div></div>
   <div class="leg" id="cLeg"><span><i class="sw" style="background:#1f5fd6"></i>Nivel previo (máximo o mínimo roto)</span><span><b class="bd" style="background:#f7931a">1</b>Ruptura</span><span><b class="bd" style="background:#555">2</b>Gatillo: cierre de vuelta (entrada)</span><span><i class="sw" style="background:#222"></i>Entrada</span><span><i class="sw" style="background:#d14343"></i>Stop (zona de riesgo)</span><span><i class="sw" style="background:#1f9d55"></i>Objetivo (zona de beneficio)</span><span><i class="sw" style="background:#8a6bd1"></i>Media de 50 velas</span></div>
   <div id="cWhy" class="why"></div>
@@ -271,8 +271,8 @@ function corrWith(bars,ref,nBars){ // rentabilidades diarias de la accion frente
 if(typeof module!=='undefined')module.exports={calcInd:calcInd,detect:detect,analyze:analyze,summarize:summarize,currentState:currentState,corrWith:corrWith};
 
 /* ===== interfaz ===== */
-var GRP=[['Defensivas (suelen ir a la contra de Bitcoin)',['MCD','KO','PG','JNJ','PFE','WMT','BTI']],['Tecnológicas',['NVDA','TSLA','AAPL','MSFT','AMZN','ORCL','SMCI']],['Otras',['GLD','XOM','JPM','SLV','SPY','XBI']],['Referencia',['BTC']]];
-var TVS={MCD:'NYSE:MCD',KO:'NYSE:KO',PG:'NYSE:PG',NVDA:'NASDAQ:NVDA',TSLA:'NASDAQ:TSLA',AAPL:'NASDAQ:AAPL',GLD:'AMEX:GLD',JNJ:'NYSE:JNJ',PFE:'NYSE:PFE',WMT:'NYSE:WMT',BTI:'NYSE:BTI',MSFT:'NASDAQ:MSFT',AMZN:'NASDAQ:AMZN',ORCL:'NYSE:ORCL',SMCI:'NASDAQ:SMCI',SLV:'AMEX:SLV',SPY:'AMEX:SPY',XBI:'AMEX:XBI',XOM:'NYSE:XOM',JPM:'NYSE:JPM',BTC:'COINBASE:BTCUSD'};
+var GRP=[['Defensivas (suelen ir a la contra de Bitcoin)',['MCD','KO','PG','JNJ','PFE','WMT','BTI']],['Tecnológicas',['NVDA','TSLA','AAPL','MSFT','AMZN','ORCL','SMCI']],['Otras',['GLD','XOM','JPM','SLV','SPY','XBI','HIMS']],['Referencia',['BTC']]];
+var TVS={MCD:'NYSE:MCD',KO:'NYSE:KO',PG:'NYSE:PG',NVDA:'NASDAQ:NVDA',TSLA:'NASDAQ:TSLA',AAPL:'NASDAQ:AAPL',GLD:'AMEX:GLD',JNJ:'NYSE:JNJ',PFE:'NYSE:PFE',WMT:'NYSE:WMT',BTI:'NYSE:BTI',HIMS:'NYSE:HIMS',MSFT:'NASDAQ:MSFT',AMZN:'NASDAQ:AMZN',ORCL:'NYSE:ORCL',SMCI:'NASDAQ:SMCI',SLV:'AMEX:SLV',SPY:'AMEX:SPY',XBI:'AMEX:XBI',XOM:'NYSE:XOM',JPM:'NYSE:JPM',BTC:'COINBASE:BTCUSD'};
 var DATA=null,CUR='MCD',VIEW=126,AN={},TIPDATA=[];
 function $(s){return document.querySelector(s)}
 function esc(t){return String(t).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
@@ -350,11 +350,13 @@ function renderChart(A){
   var b=A.b,n=b.length,N=Math.min(A.P.tf==='W'?Math.max(20,Math.round(VIEW/4)):VIEW,n),lastEv=null;
   A.all.forEach(function(e){var t=e.trig?e.trig.k:e.j;if(!lastEv||t>(lastEv.trig?lastEv.trig.k:lastEv.j))lastEv=e});
   if(VIEW==='sig'){N=Math.min(n,Math.max(Math.round(A.P.tf==='W'?20:45),lastEv?n-Math.max(0,Math.min(lastEv.r-8,lastEv.j-25)):126),170)}
+  if(VIEW==='op'){var tk=lastEv&&lastEv.trig?lastEv.trig.k:(lastEv?lastEv.j:n-12);N=Math.min(n,Math.max(18,n-Math.max(0,tk-9)))}
   var from=n-N,W=740,H=680,L=62,R=108,T=14,PB=480,VT=528,VB=652,pw=W-L-R,FUT=Math.max(5,Math.round(A.P.H*0.45)),step=pw/(N+FUT);
   var mx=-1e18,mn=1e18,vm=0;
   for(var i=from;i<n;i++){mx=Math.max(mx,b[i][2]);mn=Math.min(mn,b[i][3]);vm=Math.max(vm,b[i][5])}
   var st=currentState(A),lines=[];
   var evs=A.all.filter(function(e){return e.j>=from||(e.trig&&e.trig.k>=from)||(e.pending)});
+  if(VIEW==='op'&&lastEv&&lastEv.trig){var T9=lastEv.trig;[T9.entry,T9.stop,T9.target].forEach(function(v){if(isFinite(v)){mx=Math.max(mx,v);mn=Math.min(mn,v)}})}
   var pad=(mx-mn)*0.06;mx+=pad;mn-=pad;
   function X(i){return L+(i-from+0.5)*step}function Y(p){return T+(PB-T)*(1-(p-mn)/(mx-mn))}
   var h='';
@@ -533,11 +535,13 @@ function renderScreen(){
   box.innerHTML=h;wireRows(box)}
 
 function init(){
-  var sel=$('#selK');sel.innerHTML=GRP.map(function(g){return '<optgroup label="'+g[0]+'">'+g[1].map(function(k){return '<option value="'+k+'">'+k+' · '+({MCD:"McDonald's",KO:'Coca-Cola',PG:'Procter & Gamble',NVDA:'Nvidia',TSLA:'Tesla',AAPL:'Apple',GLD:'Oro (GLD)',XOM:'Exxon (energía)',JPM:'JPMorgan (banca)',JNJ:'Johnson & Johnson',PFE:'Pfizer',WMT:'Walmart',MSFT:'Microsoft',AMZN:'Amazon',ORCL:'Oracle',SMCI:'Super Micro Computer',BTI:'British American Tobacco (tabaco)',SLV:'Plata (SLV)',SPY:'S&P 500 (SPY)',XBI:'Biotecnología (XBI)',BTC:'Bitcoin'}[k])+'</option>'}).join('')+'</optgroup>'}).join('');
+  var sel=$('#selK');sel.innerHTML=GRP.map(function(g){return '<optgroup label="'+g[0]+'">'+g[1].map(function(k){return '<option value="'+k+'">'+k+' · '+({MCD:"McDonald's",KO:'Coca-Cola',PG:'Procter & Gamble',NVDA:'Nvidia',TSLA:'Tesla',AAPL:'Apple',GLD:'Oro (GLD)',XOM:'Exxon (energía)',JPM:'JPMorgan (banca)',JNJ:'Johnson & Johnson',PFE:'Pfizer',WMT:'Walmart',MSFT:'Microsoft',AMZN:'Amazon',ORCL:'Oracle',SMCI:'Super Micro Computer',BTI:'British American Tobacco (tabaco)',HIMS:'Hims & Hers Health',SLV:'Plata (SLV)',SPY:'S&P 500 (SPY)',XBI:'Biotecnología (XBI)',BTC:'Bitcoin'}[k])+'</option>'}).join('')+'</optgroup>'}).join('');
   sel.value=CUR;sel.addEventListener('change',function(){CUR=this.value;render();if(window.tvReload)tvReload()});
   ['pL','pM','pR','pRR','pLow','pTr','pTF','pTM','pClx'].forEach(function(id){$('#'+id).addEventListener('change',run)});
   $('#selSig').addEventListener('change',function(){if(AN[CUR])renderChart(AN[CUR])});
-  $('#selV').addEventListener('change',function(){VIEW=this.value==='sig'?'sig':+this.value;if(AN[CUR])renderChart(AN[CUR])});
+  var btnOp=$('#btnOp'),prevV='126';
+  btnOp.addEventListener('click',function(){var sv=$('#selV');if(VIEW==='op'){sv.value=prevV}else{prevV=sv.value;sv.value='op'}sv.dispatchEvent(new Event('change'));$('#cW').scrollIntoView({behavior:'smooth',block:'nearest'})});
+  $('#selV').addEventListener('change',function(){VIEW=this.value==='sig'?'sig':this.value==='op'?'op':+this.value;if(btnOp)btnOp.textContent=VIEW==='op'?'↩ Volver a la vista normal':'🎯 Ampliar la operación';if(AN[CUR])renderChart(AN[CUR])});
   function tvSym(k){return TVS[k]||(k==='BTC'?'COINBASE:BTCUSD':k.replace('-','.'))}
   function tvLoad(){var box=$('#tvBox'),sym=tvSym(CUR),dark=matchMedia('(prefers-color-scheme:dark)').matches,
       url='https://s.tradingview.com/widgetembed/?symbol='+encodeURIComponent(sym)+'&interval=D&theme='+(dark?'dark':'light')+'&style=1&locale=es&timezone=Europe%2FMadrid&withdateranges=1&hide_side_toolbar=0&allow_symbol_change=0',
