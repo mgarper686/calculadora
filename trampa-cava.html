@@ -110,7 +110,7 @@ body.nohelp .help{display:none!important}
 
 <section class="card">
   <h2>6. Comparativa de las acciones</h2>
-  <p class="note help"><b>Defensivas:</b> McDonald's, Coca-Cola, Procter &amp; Gamble, Johnson &amp; Johnson, Pfizer (el ejemplo que más usa en su libro) y Walmart. <b>Tecnológicas:</b> Nvidia (el valor al que más atención presta, por su peso en el S&amp;P 500), Tesla, Apple, Microsoft, Amazon, Oracle (comentada por él por su deuda) y Super Micro Computer (SMCI, añadida a petición tuya). <b>Otras:</b> oro (GLD), plata (SLV), el S&amp;P 500 (SPY, su índice de referencia), biotecnología (XBI, sector que ha comentado), Exxon (energía) y JPMorgan (banca). Bitcoin sale solo como referencia para la correlación. Elegidas según lo que Cava analiza y cita; él no da una lista oficial.</p>
+  <p class="note help"><b>Defensivas:</b> McDonald's, Coca-Cola, Procter &amp; Gamble, Johnson &amp; Johnson, Pfizer (el ejemplo que más usa en su libro), Walmart y British American Tobacco (tabaco). <b>Tecnológicas:</b> Nvidia (el valor al que más atención presta, por su peso en el S&amp;P 500), Tesla, Apple, Microsoft, Amazon, Oracle (comentada por él por su deuda) y Super Micro Computer (SMCI, añadida a petición tuya). <b>Otras:</b> oro (GLD), plata (SLV), el S&amp;P 500 (SPY, su índice de referencia), biotecnología (XBI, sector que ha comentado), Exxon (energía) y JPMorgan (banca). Bitcoin sale solo como referencia para la correlación. Elegidas según lo que Cava analiza y cita; él no da una lista oficial.</p>
   <div id="cmpBox"></div>
 </section>
 
@@ -271,8 +271,8 @@ function corrWith(bars,ref,nBars){ // rentabilidades diarias de la accion frente
 if(typeof module!=='undefined')module.exports={calcInd:calcInd,detect:detect,analyze:analyze,summarize:summarize,currentState:currentState,corrWith:corrWith};
 
 /* ===== interfaz ===== */
-var GRP=[['Defensivas (suelen ir a la contra de Bitcoin)',['MCD','KO','PG','JNJ','PFE','WMT']],['Tecnológicas',['NVDA','TSLA','AAPL','MSFT','AMZN','ORCL','SMCI']],['Otras',['GLD','XOM','JPM','SLV','SPY','XBI']],['Referencia',['BTC']]];
-var TVS={MCD:'NYSE:MCD',KO:'NYSE:KO',PG:'NYSE:PG',NVDA:'NASDAQ:NVDA',TSLA:'NASDAQ:TSLA',AAPL:'NASDAQ:AAPL',GLD:'AMEX:GLD',JNJ:'NYSE:JNJ',PFE:'NYSE:PFE',WMT:'NYSE:WMT',MSFT:'NASDAQ:MSFT',AMZN:'NASDAQ:AMZN',ORCL:'NYSE:ORCL',SMCI:'NASDAQ:SMCI',SLV:'AMEX:SLV',SPY:'AMEX:SPY',XBI:'AMEX:XBI',XOM:'NYSE:XOM',JPM:'NYSE:JPM',BTC:'COINBASE:BTCUSD'};
+var GRP=[['Defensivas (suelen ir a la contra de Bitcoin)',['MCD','KO','PG','JNJ','PFE','WMT','BTI']],['Tecnológicas',['NVDA','TSLA','AAPL','MSFT','AMZN','ORCL','SMCI']],['Otras',['GLD','XOM','JPM','SLV','SPY','XBI']],['Referencia',['BTC']]];
+var TVS={MCD:'NYSE:MCD',KO:'NYSE:KO',PG:'NYSE:PG',NVDA:'NASDAQ:NVDA',TSLA:'NASDAQ:TSLA',AAPL:'NASDAQ:AAPL',GLD:'AMEX:GLD',JNJ:'NYSE:JNJ',PFE:'NYSE:PFE',WMT:'NYSE:WMT',BTI:'NYSE:BTI',MSFT:'NASDAQ:MSFT',AMZN:'NASDAQ:AMZN',ORCL:'NYSE:ORCL',SMCI:'NASDAQ:SMCI',SLV:'AMEX:SLV',SPY:'AMEX:SPY',XBI:'AMEX:XBI',XOM:'NYSE:XOM',JPM:'NYSE:JPM',BTC:'COINBASE:BTCUSD'};
 var DATA=null,CUR='MCD',VIEW=126,AN={},TIPDATA=[];
 function $(s){return document.querySelector(s)}
 function esc(t){return String(t).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
@@ -482,7 +482,7 @@ function renderCompare(){
 
 /* ===== radar y rastreador ===== */
 function isExtra(k){return !!(DATA&&DATA.tickers[k]&&DATA.tickers[k].extra)}
-function goTo(k){CUR=k;$('#selK').value=k;render();$('#sigBox').scrollIntoView({behavior:'smooth',block:'start'})}
+function goTo(k){CUR=k;$('#selK').value=k;render();if(window.tvReload)tvReload();$('#sigBox').scrollIntoView({behavior:'smooth',block:'start'})}
 function wireRows(box){Array.prototype.forEach.call(box.querySelectorAll('tr[data-k]'),function(tr){tr.addEventListener('click',function(){goTo(tr.getAttribute('data-k'))})})}
 function grpName(k){if(isExtra(k))return 'Rastreador';for(var i=0;i<GRP.length;i++)if(GRP[i][1].indexOf(k)>=0)return GRP[i][0].split(' (')[0];return ''}
 var TND={U:'alcista',D:'bajista',L:'lateral'};
@@ -533,16 +533,20 @@ function renderScreen(){
   box.innerHTML=h;wireRows(box)}
 
 function init(){
-  var sel=$('#selK');sel.innerHTML=GRP.map(function(g){return '<optgroup label="'+g[0]+'">'+g[1].map(function(k){return '<option value="'+k+'">'+k+' · '+({MCD:"McDonald's",KO:'Coca-Cola',PG:'Procter & Gamble',NVDA:'Nvidia',TSLA:'Tesla',AAPL:'Apple',GLD:'Oro (GLD)',XOM:'Exxon (energía)',JPM:'JPMorgan (banca)',JNJ:'Johnson & Johnson',PFE:'Pfizer',WMT:'Walmart',MSFT:'Microsoft',AMZN:'Amazon',ORCL:'Oracle',SMCI:'Super Micro Computer',SLV:'Plata (SLV)',SPY:'S&P 500 (SPY)',XBI:'Biotecnología (XBI)',BTC:'Bitcoin'}[k])+'</option>'}).join('')+'</optgroup>'}).join('');
-  sel.value=CUR;sel.addEventListener('change',function(){CUR=this.value;render()});
+  var sel=$('#selK');sel.innerHTML=GRP.map(function(g){return '<optgroup label="'+g[0]+'">'+g[1].map(function(k){return '<option value="'+k+'">'+k+' · '+({MCD:"McDonald's",KO:'Coca-Cola',PG:'Procter & Gamble',NVDA:'Nvidia',TSLA:'Tesla',AAPL:'Apple',GLD:'Oro (GLD)',XOM:'Exxon (energía)',JPM:'JPMorgan (banca)',JNJ:'Johnson & Johnson',PFE:'Pfizer',WMT:'Walmart',MSFT:'Microsoft',AMZN:'Amazon',ORCL:'Oracle',SMCI:'Super Micro Computer',BTI:'British American Tobacco (tabaco)',SLV:'Plata (SLV)',SPY:'S&P 500 (SPY)',XBI:'Biotecnología (XBI)',BTC:'Bitcoin'}[k])+'</option>'}).join('')+'</optgroup>'}).join('');
+  sel.value=CUR;sel.addEventListener('change',function(){CUR=this.value;render();if(window.tvReload)tvReload()});
   ['pL','pM','pR','pRR','pLow','pTr','pTF','pTM','pClx'].forEach(function(id){$('#'+id).addEventListener('change',run)});
   $('#selSig').addEventListener('change',function(){if(AN[CUR])renderChart(AN[CUR])});
   $('#selV').addEventListener('change',function(){VIEW=this.value==='sig'?'sig':+this.value;if(AN[CUR])renderChart(AN[CUR])});
+  function tvSym(k){return TVS[k]||(k==='BTC'?'COINBASE:BTCUSD':k.replace('-','.'))}
+  function tvLoad(){var box=$('#tvBox'),sym=tvSym(CUR),dark=matchMedia('(prefers-color-scheme:dark)').matches,
+      url='https://s.tradingview.com/widgetembed/?symbol='+encodeURIComponent(sym)+'&interval=D&theme='+(dark?'dark':'light')+'&style=1&locale=es&timezone=Europe%2FMadrid&withdateranges=1&hide_side_toolbar=0&allow_symbol_change=0',
+      link='https://www.tradingview.com/chart/?symbol='+encodeURIComponent(sym);
+    box.style.display='block';
+    box.innerHTML='<p class="note">Gráfico de <b>'+esc(CUR)+'</b> en TradingView. Si no carga (bloqueador de anuncios, red de empresa o app instalada), <a href="'+link+'" target="_blank" rel="noopener"><b>ábrelo aquí en TradingView ↗</b></a>.</p><iframe src="'+url+'" style="width:100%;height:520px;border:0;border-radius:10px" loading="lazy" allowfullscreen></iframe>'}
+  window.tvReload=function(){var box=$('#tvBox');if(box&&box.style.display==='block')tvLoad()};
   $('#btnTV').addEventListener('click',function(){var box=$('#tvBox');if(box.style.display==='block'){box.style.display='none';box.innerHTML='';this.textContent='📈 Ver también en TradingView';return}
-    box.style.display='block';this.textContent='✕ Cerrar TradingView';box.innerHTML='<div class="tradingview-widget-container" style="height:520px"><div class="tradingview-widget-container__widget" style="height:100%"></div></div>';
-    var sc=document.createElement('script');sc.src='https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';sc.async=true;
-    sc.text=JSON.stringify({autosize:true,symbol:TVS[CUR],interval:'D',timezone:'Europe/Madrid',theme:matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light',style:'1',locale:'es',allow_symbol_change:false,support_host:'https://www.tradingview.com'});
-    box.firstChild.appendChild(sc)});
+    this.textContent='✕ Cerrar TradingView';tvLoad();box.scrollIntoView({behavior:'smooth',block:'nearest'})});
   fetch('acciones.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){DATA=j;
     var age=(Date.now()-new Date(j.updated).getTime())/86400000;
     $('#dataInfo').innerHTML='Datos guardados el <b>'+esc(j.updated.replace('T',' ').slice(0,16))+' (UTC)</b>'+(age>4?' — <b class="down">tienen '+Math.floor(age)+' días: lanza «Guardar acciones» en GitHub</b>':'')+'.'+liveNote(j);(function(){var ex=Object.keys(j.tickers).filter(function(k){return j.tickers[k].extra});if(ex.length){$('#selK').insertAdjacentHTML('beforeend','<optgroup label="Rastreador (otras acciones)">'+ex.map(function(k){return '<option value="'+k+'">'+k+' · '+esc(j.tickers[k].name)+'</option>'}).join('')+'</optgroup>');$('#selK').value=CUR}})();run()})
