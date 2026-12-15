@@ -28,13 +28,23 @@ button.big{font-size:17px;font-weight:600;background:#7b3fc4;color:#fff;border-c
 a{color:var(--accent)}
 #topbar{position:sticky;top:0;z-index:20;background:var(--bg);padding:6px 0;display:flex;flex-wrap:wrap;gap:8px}
 .scroll table{min-width:700px}.scroll td:first-child{min-width:170px}#todayBox td{white-space:normal}
+.kpi{background:var(--soft);border-radius:12px;padding:10px}.kpi b{display:block;font-size:20px}.kpi span{font-size:13px;color:var(--mute)}
+.pbar{height:12px;background:var(--soft);border-radius:6px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--accent)}
+button.go{background:#17693a;color:#fff;border-color:#17693a;font-weight:700}button.sm{padding:5px 9px;font-size:13px}
+#alertBox{position:fixed;left:8px;right:8px;top:8px;z-index:50;display:none;background:#7b3fc4;color:#fff;border-radius:12px;padding:12px;box-shadow:0 4px 18px #0006}
+#alertBox button{background:#fff;color:#7b3fc4;border-color:#fff;margin-top:6px}
+#chSvg svg{width:100%;height:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;touch-action:manipulation}
+.expl p{margin:6px 0}.expl b.k{color:var(--accent)}
+#sheet{display:none}
+@media print{@page{size:landscape;margin:10mm}body{background:#fff;color:#000}main>*{display:none!important}main>#sheet{display:block!important}#sheet table{font-size:10px;min-width:0}#sheet th,#sheet td{border:1px solid #999;padding:3px 4px}}
 details summary{cursor:pointer}
 #calcBox td,#todayBox td{white-space:normal;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <main>
-<div id="topbar"><button id="btnReload" type="button">🔄 Recargar</button></div>
+<div id="alertBox"></div>
+<div id="topbar"><button id="btnReload" type="button">🔄 Recargar</button><button id="btnAlert" type="button">🔕 Avisos: apagados</button><button id="btnTestAlert" type="button" class="sm">Probar aviso</button></div>
 <h1>DAX alemán: estrategias intradía a prueba</h1>
 <p class="note">Solo práctica y simulación; no es asesoramiento financiero. <a href="index.html">Calculadora</a> · <a href="registro.html">Registro Bitcoin</a> · <a href="trampa-cava.html">Cava</a></p>
 
@@ -48,6 +58,22 @@ details summary{cursor:pointer}
   <h2>🟣 ¿Qué reglas se cumplen ahora?</h2>
   <button type="button" class="big" id="btnToday">¿Qué dice hoy?</button>
   <div id="todayBox"></div>
+</section>
+
+<section class="card" id="chartCard">
+  <h2>📊 Velas del DAX</h2>
+  <p class="note"><b>Cómo se lee:</b> cada vela resume un periodo. <b style="color:var(--good)">Verde</b> = el precio terminó más alto de donde empezó. <b style="color:var(--bad)">Roja</b> = terminó más bajo. El cuerpo va de la apertura al cierre; la línea fina (mecha) llega al máximo y al mínimo. Toca una vela para ver sus números. Elige una regla y verás dónde habría entrado, el stop y el objetivo, con la explicación.</p>
+  <div class="grid">
+    <label>Día<select id="chDay"></select></label>
+    <label>Velas de<select id="chTf"><option value="60">1 hora</option><option value="15">15 minutos</option></select></label>
+    <label>Mostrar regla<select id="chRule"><option value="">(ninguna)</option></select></label>
+  </div>
+  <div style="margin:8px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button id="chPrev" type="button" class="sm">◀ Día anterior</button><button id="chNext" type="button" class="sm">Día siguiente ▶</button>
+    <label style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" id="chEma" checked style="width:auto">EMA 20/50</label>
+    <label style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" id="chLv" checked style="width:auto">Niveles (1ª hora, cierre de ayer)</label></div>
+  <div id="chSvg"></div>
+  <p class="note" id="chInfo">Toca una vela para ver sus números.</p>
+  <div id="chExp" class="expl"></div>
 </section>
 
 <section class="card">
@@ -80,6 +106,39 @@ details summary{cursor:pointer}
   </div>
   <div id="calcBox" style="margin-top:8px"></div>
 </section>
+
+<section class="card" id="simCard">
+  <h2>📈 Mi simulador (dinero ficticio)</h2>
+  <p class="note">En la calculadora de arriba pulsa «Abrir en el simulador» y la operación queda registrada. Se cierra sola cuando el precio toca el stop o el objetivo, o a las 17:30. El historial se guarda en este navegador.</p>
+  <details open><summary><b>⚙ Mi cuenta de fondeo</b></summary>
+  <div class="grid" style="margin-top:8px">
+    <label>Capital de la cuenta<input id="sCap" type="text" inputmode="decimal"></label>
+    <label>Pérdida máxima permitida (total)<input id="sMaxL" type="text" inputmode="decimal"></label>
+    <label>Riesgo por operación (% del capital)<input id="sRisk" type="text" inputmode="decimal"></label>
+  </div>
+  <p class="note" id="sRule"></p></details>
+  <div class="grid">
+    <div class="kpi"><span>Saldo</span><b id="sBal">–</b></div>
+    <div class="kpi"><span>Resultado total</span><b id="sTot">–</b></div>
+    <div class="kpi"><span>Operaciones cerradas</span><b id="sN">0 / 60</b></div>
+    <div class="kpi"><span>Último precio 15 min</span><b id="sPx">–</b></div>
+  </div>
+  <div class="pbar" style="margin-top:10px"><i id="sBar" style="width:0%"></i></div>
+  <p class="note">Barra: operaciones hechas de 60.</p>
+  <div class="kpi" style="margin-top:8px"><span>Margen que te queda antes del límite de pérdida</span><b id="sRoom">–</b></div>
+  <div class="pbar" style="margin-top:6px"><i id="sRoomBar" style="width:0%;background:#b3261e"></i></div>
+  <p class="note">Barra roja: cuánto de tu pérdida máxima has gastado.</p>
+  <p class="note" id="sPxNote"></p>
+  <div id="sMsg"></div>
+  <h3>📂 Operaciones abiertas</h3>
+  <div id="sOpen"></div>
+  <h3>📒 Diario</h3>
+  <div id="sStat"></div><div id="sCurve"></div>
+  <div class="scroll"><table><thead><tr><th>Nº</th><th>Fecha</th><th>Regla</th><th>Tipo</th><th>Entrada</th><th>Stop</th><th>Objetivo</th><th>Salida</th><th>Motivo</th><th>Resultado €</th><th>%</th></tr></thead><tbody id="sHist"></tbody></table></div>
+  <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button id="sPdf" type="button">📄 Guardar hoja en PDF</button><button id="sCsv" type="button">⬇ Descargar CSV</button><button id="sReset" type="button">Borrar todo y empezar de cero</button></div>
+</section>
+
+<div id="sheet"></div>
 
 <section class="card">
   <h2>🧭 Cómo actuar, paso a paso (para no equivocarte)</h2>
@@ -252,9 +311,96 @@ function render(){var box=$('#resBox');if(!RES.length){box.innerHTML='<p class="
   Array.prototype.forEach.call(box.querySelectorAll('button[data-calc]'),function(b){b.addEventListener('click',function(){$('#cR').value=b.getAttribute('data-calc');calc();$('#calcCard').scrollIntoView({behavior:'smooth',block:'start'})})});
   var sel=$('#cR'),cur=sel.value;sel.innerHTML=RES.map(function(r){return '<option value="'+r.R.id+'">'+esc(r.R.name)+'</option>'}).join('');if(cur)sel.value=cur;calc()}
 /* ---------- calculadora ---------- */
+
+/* ---------- explicaciones ---------- */
+var LASTACT={},LASTSIG={fresh:[],good:[],bars:0};
+function whenH(sp){var m=/^(\d+):00 \(cierre/.exec(sp.when||'');return m?'la vela de las '+hrTxt(+m[1])+', que cerró a las '+hrTxt(+m[1]+1):(sp.when||'')}
+function hrTxt(h){return (h<10?'0':'')+h+':00'}
+function barHr(D,h){for(var i=0;i<D.bars.length;i++)if(D.bars[i].hr===h)return D.bars[i];return null}
+function sigHr(sp){var m=/^(\d+)/.exec(sp.when||'');return m?+m[1]:null}
+function entryAt(D,sp){var b=D.bars[sp.ei];return b?hrTxt(b.hr):hrTxt(D.bars[D.bars.length-1].hr+1)}
+function explain(id,D,sp,P){var dir=sp.dir>0,bs=D.bars,sh=sigHr(sp),b=sh!==null?barHr(D,sh):null,f=bs[0],a=0,seen='',stopW='',tgtW='';
+  var rr=P.rr,risk=Math.abs(sp.ep-sp.stop),atrM=P.atr;
+  function lvl(x){return '<b>'+fmt(x,2)+'</b>'}
+  if(id==='ema'||id==='ema2'){var e20=IND.e20[b.gi],e50=IND.e50[b.gi];seen='La media de 20 velas (EMA20, '+lvl(e20)+') está '+(e20>e50?'por encima':'por debajo')+' de la de 50 (EMA50, '+lvl(e50)+'): la tendencia de fondo es '+(e20>e50?'<b>alcista</b>':'<b>bajista</b>')+'. La vela de las '+hrTxt(b.hr)+' '+(dir?'bajó hasta '+lvl(b.l):'subió hasta '+lvl(b.h))+', tocó la zona de las medias y cerró en '+lvl(b.c)+' con forma de '+(dir?'martillo o envolvente alcista (rebote)':'estrella o envolvente bajista (rechazo)')+'. Es un <b>retroceso dentro de la tendencia</b>: el precio se frena en la media y reanuda.';
+    stopW=id==='ema'?'Stop: '+(dir?'un poco por debajo del mínimo':'un poco por encima del máximo')+' de esa vela (con 0,1 × ATR de margen): si rompe eso, el rebote ha fallado.':'Stop: '+(dir?'bajo el mínimo':'sobre el máximo')+' de las últimas 10 velas (con un pequeño margen): si lo rompe, el retroceso era algo más que un retroceso.';
+    tgtW=id==='ema'?'Objetivo: entrada '+(dir?'+':'−')+' '+fmt(rr,1)+' veces el riesgo.':'Objetivo: el '+(dir?'máximo':'mínimo')+' de las últimas 10 velas, solo si el beneficio es al menos 1,5 veces el riesgo.'}
+  else if(id==='orb'){var H=f.h,L=f.l;seen='La primera hora (09:00–10:00) marcó un máximo de '+lvl(H)+' y un mínimo de '+lvl(L)+'. Es el «rango de apertura». La vela de las '+hrTxt(b.hr)+' <b>cerró en '+lvl(b.c)+'</b>, '+(dir?'por encima del máximo':'por debajo del mínimo')+': eso confirma la ruptura (no basta con tocarlo; hay que cerrar fuera).';
+    stopW='Stop: el lado contrario del rango ('+lvl(sp.stop)+'). Si vuelve a entrar y cruza el rango entero, la ruptura era falsa.';tgtW='Objetivo: entrada '+(dir?'+':'−')+' '+fmt(rr,1)+' veces el riesgo.'}
+  else if(id==='bb'){var lo=IND.bl[b.gi],up=IND.bu[b.gi],md=IND.bm[b.gi];seen='Las bandas de Bollinger marcan el recorrido normal del precio. La vela de las '+hrTxt(b.hr)+' <b>cerró en '+lvl(b.c)+'</b>, '+(dir?'por debajo de la banda inferior ('+lvl(lo)+')':'por encima de la banda superior ('+lvl(up)+')')+': el precio se ha estirado más de lo normal. La regla apuesta a que vuelve hacia la media ('+lvl(md)+').';
+    stopW='Stop: '+fmt(atrM,1)+' veces el ATR (lo que se mueve una vela de media) en contra.';tgtW='Objetivo: la banda media, '+lvl(sp.tgt)+'.'}
+  else if(id==='rsi'){var r=IND.rsi[b.gi];seen='El RSI mide si el precio ha subido o bajado demasiado rápido (de 0 a 100). A las '+hrTxt(b.hr)+' cerró en <b>'+fmt(r,1)+'</b>, '+(dir?'por debajo de 25 (sobreventa: ha caído de más)':'por encima de 75 (sobrecompra: ha subido de más)')+'. Se apuesta a que rebota.';
+    stopW='Stop: '+fmt(atrM,1)+' veces el ATR en contra.';tgtW='Objetivo: entrada '+(dir?'+':'−')+' '+fmt(rr,1)+' veces el riesgo.'}
+  else if(id==='gapf'||id==='gapc'){var g=(f.o/D.prevClose-1)*100;seen='Ayer el DAX cerró en '+lvl(D.prevClose)+' y hoy abrió en '+lvl(f.o)+': un <b>hueco</b> de '+fmt(g,2)+' %. ('+(id==='gapf'?'La idea: los huecos tienden a rellenarse, o sea, a volver al cierre de ayer.':'La idea: un hueco grande marca la dirección del día.')+')';
+    stopW='Stop: '+fmt(atrM,1)+' veces el ATR en contra.';tgtW=id==='gapf'?'Objetivo: el cierre de ayer, '+lvl(D.prevClose)+'.':'No hay objetivo: se sale a las 17:30 o por stop.'}
+  else if(id==='fh1'||id==='fh2'){var m=(f.c/f.o-1)*100;seen='La primera vela (09:00–10:00) se movió <b>'+fmt(m,2)+' %</b> (abrió en '+lvl(f.o)+' y cerró en '+lvl(f.c)+'), más de 0,15 %. '+(id==='fh1'?'La idea: el empuje de la apertura continúa.':'La idea: el empuje de la apertura se agota y vuelve.');
+    stopW='Stop: '+fmt(atrM,1)+' veces el ATR en contra.';tgtW='No hay objetivo: se sale a las 17:30 o por stop.'}
+  else if(id==='us1'||id==='us2'||id==='mid1'||id==='mid2'){var hh=id[0]==='u'?15:12,bi=barHr(D,hh),m2=bi?(bi.o/f.o-1)*100:0;seen='Entre las 09:00 y las '+hrTxt(hh)+' el DAX se movió <b>'+fmt(m2,2)+' %</b> (de '+lvl(f.o)+' a '+lvl(bi?bi.o:0)+'). '+((id==='us1'||id==='mid2')?'La idea: la tendencia de la mañana sigue.':'La idea: tras un movimiento fuerte, el precio corrige.')+(hh===15?' A las 15:30 abre Wall Street y suele mover el DAX.':'');
+    stopW='Stop: '+fmt(atrM,1)+' veces el ATR en contra.';tgtW='No hay objetivo: se sale a las 17:30 o por stop.'}
+  else if(id==='piv'){var M=D.pH,L2=D.pL,C=D.prevClose,p=(M+L2+C)/3;seen='Con el máximo ('+lvl(M)+'), mínimo ('+lvl(L2)+') y cierre ('+lvl(C)+') de ayer se calcula el pivote P = '+lvl(p)+'. De él salen los niveles: R1 = '+lvl(2*p-L2)+', S1 = '+lvl(2*p-M)+', R3 = '+lvl(M+2*(p-L2))+', S3 = '+lvl(L2-2*(M-p))+'. Hoy el precio <b>tocó '+lvl(sp.ep)+'</b> por primera vez. La idea (de Cava): esos niveles frenan el precio, así que se va '+(dir?'a favor del rebote (compra en soporte)':'en contra de la subida (venta en resistencia)')+'.';
+    stopW='Stop: '+fmt(atrM,1)+' veces el ATR (unos '+fmt(risk,0)+' puntos).';tgtW='Objetivo: medio riesgo, '+lvl(sp.tgt)+'. Acierta mucho, pero gana poco cada vez: por eso el resultado final depende de las pérdidas.'}
+  else if(id==='orb2'){var H2=Math.max(bs[0].h,bs[1].h),L3=Math.min(bs[0].l,bs[1].l),C2=bs[1].c,p2=(H2+L3+C2)/3;seen='Las dos primeras horas (09:00–11:00) dieron máximo '+lvl(H2)+', mínimo '+lvl(L3)+' y cierre '+lvl(C2)+'. Con ellos se calculan R1 = '+lvl(2*p2-L3)+' y S1 = '+lvl(2*p2-H2)+'. La vela de las '+hrTxt(b.hr)+' <b>cerró en '+lvl(b.c)+'</b>, '+(dir?'por encima de R1':'por debajo de S1')+': ruptura confirmada.';
+    stopW='Stop: '+fmt(atrM,1)+' veces el ATR en contra.';tgtW='Objetivo: entrada '+(dir?'+':'−')+' '+fmt(rr,1)+' veces el riesgo.'}
+  else{seen='Se cumplió la condición de la regla.';stopW='Stop: '+lvl(sp.stop)+'.';tgtW=sp.tgt!==null?'Objetivo: '+lvl(sp.tgt)+'.':'Sin objetivo.'}
+  var timing,when=sp.when||'';
+  if(/cierre|\(cierre/.test(when))timing='<b>Cuándo entrar:</b> la señal se confirma cuando <b>cierra</b> la vela de las '+hrTxt(sh)+' (a las '+hrTxt(sh+1)+'). Entras <b>en la vela siguiente</b>, a las '+entryAt(D,sp)+', al precio de apertura (≈ '+fmt(sp.ep,2)+'). Mira 5–10 minutos después de la hora en punto; si ya han pasado más de 15 minutos de esa vela, no entres.';
+  else if(id==='piv')timing='<b>Cuándo entrar:</b> con una orden pendiente <b>en el nivel</b> '+fmt(sp.ep,2)+' (el precio tiene que llegar ahí). No esperas a un cierre: el nivel es la señal. Si no llega, no hay operación.';
+  else timing='<b>Cuándo entrar:</b> a las '+when+', sin esperar nada más (la condición ya se conoce antes de esa hora), al precio de ese momento (≈ '+fmt(sp.ep,2)+').';
+  return '<div class="expl"><p><b class="k">1. Qué busca la regla.</b> '+esc((RULES.filter(function(r){return r.id===id})[0]||{}).desc||'')+'</p><p><b class="k">2. Qué ha pasado.</b> '+seen+'</p><p><b class="k">3. Dirección.</b> <b>'+(dir?'COMPRA':'VENTA (solo simulación)')+'</b>.</p><p><b class="k">4. Cuándo entrar.</b> '+timing.replace('<b>Cuándo entrar:</b> ','')+'</p><p><b class="k">5. '+stopW.replace(/^Stop:/,'Stop</b> (dónde sales si te equivocas):')+' Resultado: <b class="down">'+fmt(sp.stop,2)+'</b>.</p><p><b class="k">6. '+tgtW.replace(/^Objetivo:/,'Objetivo</b> (dónde sales si aciertas):')+(sp.tgt!==null?' Resultado: <b class="up">'+fmt(sp.tgt,2)+'</b>.':'')+'</p><p><b class="k">7. Salida por tiempo.</b> Si no salta ni stop ni objetivo, cierras a las 17:30.</p></div>'}
+/* ---------- gráfico de velas ---------- */
+var CH={di:-1};
+function chBars(D,tf){var now=Date.now()/1000,isT=D.date===madParts(now).date,out=[];
+  if(tf===60){D.bars.forEach(function(b){if(isT&&b.t+(b.hr===17?1800:3600)>now)return;out.push({t:b.t,min:b.hr*60,o:b.o,h:b.h,l:b.l,c:b.c,gi:b.gi})})}
+  else{M15.forEach(function(b){var p=mpm(b[0]);if(p.date===D.date&&p.min>=540&&p.min<1050&&(!isT||b[0]+900<=now))out.push({t:b[0],min:p.min,o:b[1],h:b[2],l:b[3],c:b[4]})})}
+  return out}
+function drawChart(){if(!DAYS.length)return;var sel=$('#chDay');if(CH.di<0||CH.di>=DAYS.length)CH.di=DAYS.length-1;
+  if(!sel.options.length){for(var k=DAYS.length-1;k>=0;k--){var o=document.createElement('option');o.value=k;o.textContent=DAYS[k].date;sel.appendChild(o)}
+    var rs=$('#chRule');RULES.forEach(function(r){var o=document.createElement('option');o.value=r.id;o.textContent=r.name;rs.appendChild(o)})}
+  sel.value=CH.di;var D=DAYS[CH.di],tf=+$('#chTf').value,bars=chBars(D,tf),P=params();
+  if(!bars.length){$('#chSvg').innerHTML='<p class="note">'+(tf===15?'No hay velas de 15 minutos de ese día (solo se guardan desde que lanzaste «Guardar DAX»).':'Todavía no hay velas cerradas ese día.')+'</p>';$('#chExp').innerHTML='';return}
+  var now=Date.now()/1000,isT=D.date===madParts(now).date,Dd={date:D.date,bars:D.bars.filter(function(b){return !isT||b.t+(b.hr===17?1800:3600)<=now}),prevClose:D.prevClose,pH:D.pH,pL:D.pL,wd:D.wd,live:isT};
+  var rid=$('#chRule').value,sp=null;if(rid&&Dd.bars.length){try{sp=RULES.filter(function(r){return r.id===rid})[0].run(Dd,P)}catch(e){sp=null}}
+  var W=520,H=300,pl=46,pr=6,pt=10,pb=22,slots=tf===60?9:34,sw=(W-pl-pr)/slots,cw=Math.max(3,sw*0.62),lv=[];
+  var lo=Infinity,hi=-Infinity;bars.forEach(function(b){if(b.l<lo)lo=b.l;if(b.h>hi)hi=b.h});
+  var showLv=$('#chLv').checked,f1=D.bars[0];
+  if(showLv){if(D.prevClose)lv.push({v:D.prevClose,t:'Cierre ayer',c:'#8a8f9a'});lv.push({v:f1.h,t:'Máx 1ª hora',c:'#c28a00'},{v:f1.l,t:'Mín 1ª hora',c:'#c28a00'})}
+  if(sp){lv.push({v:sp.ep,t:'Entrada',c:'#1f5fd6'},{v:sp.stop,t:'Stop',c:'#b3261e'});if(sp.tgt!==null)lv.push({v:sp.tgt,t:'Objetivo',c:'#17693a'})}
+  var show=lv.filter(function(x){return x.v>lo-(hi-lo)*1.2&&x.v<hi+(hi-lo)*1.2});show.forEach(function(x){if(x.v<lo)lo=x.v;if(x.v>hi)hi=x.v});
+  var pad=(hi-lo)*0.05||1;lo-=pad;hi+=pad;function Y(v){return pt+(hi-v)/(hi-lo)*(H-pt-pb)}function X(min){return pl+(min-540)/tf*sw}
+  var g='<svg viewBox="0 0 '+W+' '+H+'" id="chSv">';
+  for(var i=0;i<=5;i++){var v=lo+(hi-lo)*i/5,y=Y(v);g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="var(--line)" stroke-width="1"/><text x="'+(pl-4)+'" y="'+(y+4)+'" text-anchor="end" font-size="13" fill="var(--mute)">'+fmt(v,0)+'</text>'}
+  for(var h2=9;h2<=17;h2++){var x=X(h2*60);g+='<text x="'+(x+2)+'" y="'+(H-6)+'" font-size="13" fill="var(--mute)">'+(h2<10?'0':'')+h2+'h</text><line x1="'+x+'" x2="'+x+'" y1="'+pt+'" y2="'+(H-pb)+'" stroke="var(--line)" stroke-dasharray="2 4"/>'}
+  var sg=sp?sigHr(sp):null;if(sg!==null&&/cierre/.test(sp.when||''))g+='<rect x="'+X(sg*60)+'" y="'+pt+'" width="'+sw+'" height="'+(H-pt-pb)+'" fill="#e0a80033"/>';
+  show.forEach(function(x){var y=Y(x.v);g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="'+x.c+'" stroke-width="1.5" stroke-dasharray="6 4"/><text x="'+(W-pr-2)+'" y="'+(y-3)+'" text-anchor="end" font-size="13" font-weight="700" fill="'+x.c+'">'+x.t+' '+fmt(x.v,0)+'</text>'});
+  bars.forEach(function(b,i){var cx=X(b.min)+sw/2,up=b.c>=b.o,col=up?'#1f9d55':'#d14343',y1=Y(Math.max(b.o,b.c)),y2=Y(Math.min(b.o,b.c));
+    g+='<line x1="'+cx+'" x2="'+cx+'" y1="'+Y(b.h)+'" y2="'+Y(b.l)+'" stroke="'+col+'" stroke-width="1.5"/><rect x="'+(cx-cw/2)+'" y="'+y1+'" width="'+cw+'" height="'+Math.max(1.5,y2-y1)+'" fill="'+col+'"/>'});
+  if($('#chEma').checked&&tf===60){[['e20','#1f5fd6'],['e50','#9b59b6']].forEach(function(e){var d='';Dd.bars.forEach(function(b){var v=IND[e[0]][b.gi];if(v===null||v===undefined)return;d+=(d?'L':'M')+(X(b.hr*60)+sw/2)+','+Y(v)});if(d)g+='<path d="'+d+'" fill="none" stroke="'+e[1]+'" stroke-width="2"/>'});g+='<text x="'+(pl+4)+'" y="'+(pt+12)+'" font-size="13" fill="#1f5fd6">— EMA20</text><text x="'+(pl+64)+'" y="'+(pt+12)+'" font-size="13" fill="#9b59b6">— EMA50</text>'}
+  if(sp){var em=null,eb=Dd.bars[sp.ei];em=eb?eb.hr*60:(Dd.bars[Dd.bars.length-1].hr+1)*60;var ex=X(em)+sw/2,ey=Y(sp.ep);g+='<polygon points="'+(ex-7)+','+(sp.dir>0?ey+14:ey-14)+' '+(ex+7)+','+(sp.dir>0?ey+14:ey-14)+' '+ex+','+ey+'" fill="#1f5fd6"/>'}
+  g+='</svg>';$('#chSvg').innerHTML=g;
+  var svg=$('#chSv');svg.onclick=function(e){var r=svg.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,slot=Math.floor((x-pl)/sw),min=540+slot*tf,b=bars.filter(function(q){return q.min===min})[0];
+    if(!b){$('#chInfo').textContent='Toca encima de una vela.';return}var p=mpm(b.t);$('#chInfo').innerHTML='<b>'+esc(D.date)+' '+p.hh+'</b> · abre '+fmt(b.o,2)+' · máx '+fmt(b.h,2)+' · mín '+fmt(b.l,2)+' · cierra '+fmt(b.c,2)+' → <b class="'+(b.c>=b.o?'up':'down')+'">'+(b.c>=b.o?'subió':'bajó')+' '+fmt(Math.abs(b.c/b.o-1)*100,2)+' %</b>, rango '+fmt(b.h-b.l,1)+' puntos'};
+  if(rid){var R=RULES.filter(function(r){return r.id===rid})[0];$('#chExp').innerHTML=sp?'<h3>📖 Qué hizo «'+esc(R.name)+'» este día</h3>'+explain(rid,Dd,sp,P):'<h3>📖 «'+esc(R.name)+'»</h3><p>Este día <b>no dio señal</b> (no se cumplió su condición).</p><p class="note">'+esc(R.desc)+'</p>'}
+  else $('#chExp').innerHTML='<p class="note">Elige una regla arriba para ver dónde habría entrado ese día y por qué.</p>'}
+/* ---------- avisos ---------- */
+var AL={on:false,ctx:null,last:''};
+try{AL.on=localStorage.getItem('dax-alert')==='1'}catch(e){}
+function beep(){try{var C=AL.ctx||(AL.ctx=new (window.AudioContext||window.webkitAudioContext)());var o=C.createOscillator(),g=C.createGain();o.connect(g);g.connect(C.destination);o.frequency.value=880;g.gain.value=0.15;o.start();o.stop(C.currentTime+0.35)}catch(e){}}
+function notify(title,body){var b=$('#alertBox');b.innerHTML='<b>'+esc(title)+'</b><br>'+body+'<br><button type="button" id="alertOk">Entendido</button> <button type="button" id="alertGo">Ver señales</button>';b.style.display='block';beep();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+  try{if(window.Notification&&Notification.permission==='granted')new Notification(title,{body:body.replace(/<[^>]+>/g,'')})}catch(e){}}
+function alertUi(){$('#btnAlert').textContent=AL.on?'🔔 Avisos: encendidos':'🔕 Avisos: apagados'}
+function alertTick(){if(!AL.on)return;var now=Date.now()/1000,p=madParts(now),dow=new Date(now*1000).getUTCDay();if(dow===0||dow===6)return;
+  var cand=(p.mm>=5&&p.mm<10)?5:(p.mm>=10&&p.mm<15)?10:0;if(!cand||p.hh<10||p.hh>17)return;var key=p.date+'-'+p.hh+'-'+cand;if(AL.last===key)return;AL.last=key;
+  fetch('historial-dax.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){DATA=j;build(j.h1);runAll();sData();today();drawChart();
+    var D0=DAYS[DAYS.length-1],has=D0.date===p.date&&barHr(D0,p.hh-1),fresh=LASTSIG.fresh,good=LASTSIG.good;
+    if(!has)notify('Vela de las '+hrTxt(p.hh-1)+' cerrada','Los datos aún no incluyen esa vela (GitHub tarda unos minutos). Vuelvo a mirar en 5 minutos. No decidas todavía.');
+    else if(good.length)notify('🟢 Señal NUEVA en regla ✅ ('+hrTxt(p.hh-1)+')',esc(good.join(', '))+'. Pulsa «Ver señales», lee la explicación y calcula stop y objetivo antes de entrar.');
+    else if(fresh.length)notify('Vela de las '+hrTxt(p.hh-1)+' cerrada','Hay señales nuevas, pero de reglas no validadas (🟡/❌): solo para practicar. '+esc(fresh.join(', ')));
+    else notify('Vela de las '+hrTxt(p.hh-1)+' cerrada','Sin señales nuevas ahora. No hagas nada hasta la próxima vela.')}).catch(function(){})}
+var CALC=null;
 function calc(){var id=$('#cR').value,r=RES.filter(function(x){return x.R.id===id})[0],out=$('#calcBox');if(!r||!DAYS.length){out.innerHTML='';return}
   var P=params(),last=FLAT[FLAT.length-1].c,E=pnum('#cE',last),D=+$('#cD').value,S=pnum('#cS',r.mae75!==null?r.mae75:0.5),K=pnum('#cK',350),R=pnum('#cP',1),
-      stopP=E*(1-D*S/100),tgtP=E*(1+D*S*P.rr/100),maxLoss=K*R/100,rec=maxLoss/(S/100),inv=pnum('#cI',rec),loss=inv*S/100,gain=inv*S*P.rr/100,lev=inv/K,costD=inv*P.cost/100;
+      stopP=E*(1-D*S/100),tgtP=E*(1+D*S*P.rr/100),maxLoss=K*R/100,rec=maxLoss/((S+P.cost)/100),inv=pnum('#cI',rec),loss=inv*(S+P.cost)/100,gain=inv*S*P.rr/100,lev=inv/K,costD=inv*P.cost/100;
+  CALC={rule:r.R.name,dir:D,entry:E,stop:stopP,tgt:tgtP,inv:inv,cost:P.cost,cap:K};
   var hits=r.tr.length?r.tr.filter(function(x){return x.mae>=S}).length/r.tr.length*100:null;
   var h='<table><tbody><tr><td>Operación</td><td><b>'+(D>0?'COMPRA':'VENTA (simulación)')+'</b> a '+fmt(E,2)+' con '+fmt(inv,0)+(pnum('#cI',0)?'':' (recomendado)')+'</td></tr>'+
    '<tr><td>Stop</td><td><b class="down">'+fmt(stopP,2)+'</b> ('+fmt(S,2)+' % en contra)</td></tr>'+
@@ -267,6 +413,7 @@ function calc(){var id=$('#cR').value,r=RES.filter(function(x){return x.R.id===i
   if(loss>maxLoss*1.001)h+='<p class="warn">⚠ Pierdes más del '+fmt(R,1)+' % de tu capital si salta el stop. Invierte como máximo '+fmt(rec,0)+'.</p>';
   if(lev>3)h+='<p class="warn">⚠ Necesitas más de 3× de apalancamiento. Reduce el importe.</p>';
   if(r.v==='no')h+='<p class="warn">Esta regla salió ❌ en el historial: úsala solo para practicar el cálculo.</p>';
+  h+='<p><button class="go" type="button" id="btnSim">➕ Abrir en el simulador ('+(D>0?'COMPRA':'VENTA')+')</button></p>';
   out.innerHTML=h}
 ['cR','cD','cE','cI','cS','cK','cP'].forEach(function(id){$('#'+id).addEventListener('input',calc);$('#'+id).addEventListener('change',calc)});
 ['pCost','pAtr','pRR'].forEach(function(id){$('#'+id).addEventListener('change',function(){if(DAYS.length)runAll()})});
@@ -285,17 +432,98 @@ function today(){var box=$('#todayBox');if(!DAYS.length){box.innerHTML='<p class
   if(!act.length)h+='<p class="note">Con las velas de hoy ninguna de las '+RULES.length+' reglas ha dado señal todavía.</p>';
   else{h+='<div class="scroll"><table><thead><tr><th>Regla</th><th>Qué ha pasado</th><th>Dirección</th><th>Entrada</th><th>Stop</th><th>Objetivo</th><th>Historial</th></tr></thead><tbody>';
     act.sort(function(a,b){var o={ok:0,mid:1,no:2};return o[a.r.v]-o[b.r.v]}).forEach(function(a){var s=a.sp;
-      h+='<tr><td><b>'+esc(a.r.R.name)+'</b></td><td>'+(a.state==='nueva'?'Señal para entrar <b>ahora</b> (a '+s.when+')':'Se activó a las '+esc(s.when)+'; ya está dentro. Ahora cotiza '+fmt(a.px,2)+'')+'</td><td>'+(s.dir>0?'Comprar':'Vender (simul.)')+'</td><td>'+fmt(s.ep,2)+'</td><td>'+fmt(s.stop,2)+'</td><td>'+(s.tgt!==null?fmt(s.tgt,2):'17:30')+'</td><td><span class="v '+a.r.v+'">'+VL[a.r.v]+'</span></td></tr>'});
+      h+='<tr><td><b>'+esc(a.r.R.name)+'</b></td><td>'+(a.state==='nueva'?'Señal para entrar <b>ahora</b> ('+whenH(s)+')':'Se activó con '+esc(whenH(s))+'; ya está dentro. Ahora cotiza '+fmt(a.px,2)+'')+'</td><td>'+(s.dir>0?'Comprar':'Vender (simul.)')+'</td><td>'+fmt(s.ep,2)+'</td><td>'+fmt(s.stop,2)+'</td><td>'+(s.tgt!==null?fmt(s.tgt,2):'17:30')+'</td><td><span class="v '+a.r.v+'">'+VL[a.r.v]+'</span></td></tr>'});
     h+='</tbody></table></div>'}
+  LASTACT={};act.forEach(function(a){LASTACT[a.r.R.id]={sp:a.sp,D:Dd}});LASTSIG={fresh:act.filter(function(a){return a.state==='nueva'}).map(function(a){return a.r.R.name}),good:act.filter(function(a){return a.state==='nueva'&&a.r.v==='ok'}).map(function(a){return a.r.R.name}),bars:bars.length};
+  act.forEach(function(a,k){h+='<details style="margin:8px 0"'+(a.state==='nueva'&&k===0?' open':'')+'><summary><b>📖 ¿Qué se ha hecho exactamente? — '+esc(a.r.R.name)+'</b></summary>'+explain(a.r.R.id,Dd,a.sp,P)+'<p><button class="sm" type="button" data-gocalc="'+a.r.R.id+'">🧮 Llevar a la calculadora</button> <button class="sm" type="button" data-gochart="'+a.r.R.id+'">📊 Verlo en el gráfico</button></p></details>'});
   h+='<p class="note">Una señal que «ya» se activó no es una orden de entrada: el método pide actuar en el momento. Revisa antes la distancia al stop con la calculadora.</p>';
   box.innerHTML=h}
 $('#btnToday').addEventListener('click',today);
+document.addEventListener('click',function(e){var t=e.target;if(!t||!t.getAttribute)return;
+  var g=t.getAttribute('data-gocalc');if(g&&LASTACT[g]){var sp=LASTACT[g].sp;$('#cR').value=g;$('#cD').value=String(sp.dir);$('#cE').value=sp.ep.toFixed(2);calc();$('#calcCard').scrollIntoView({behavior:'smooth'});return}
+  var c=t.getAttribute('data-gochart');if(c){$('#chRule').value=c;CH.di=DAYS.length-1;drawChart();$('#chartCard').scrollIntoView({behavior:'smooth'});return}
+  if(t.id==='alertOk')$('#alertBox').style.display='none';
+  if(t.id==='alertGo'){$('#alertBox').style.display='none';$('#btnToday').scrollIntoView({behavior:'smooth'})}});
+['chDay','chTf','chRule','chEma','chLv'].forEach(function(id){$('#'+id).addEventListener('change',function(){if(id==='chDay')CH.di=+$('#chDay').value;drawChart()})});
+$('#chPrev').onclick=function(){if(CH.di>0){CH.di--;drawChart()}};$('#chNext').onclick=function(){if(CH.di<DAYS.length-1){CH.di++;drawChart()}};
+$('#btnAlert').onclick=function(){AL.on=!AL.on;try{localStorage.setItem('dax-alert',AL.on?'1':'0')}catch(e){}alertUi();if(AL.on){beep();try{window.Notification&&Notification.permission==='default'&&Notification.requestPermission()}catch(e){}}};
+$('#btnTestAlert').onclick=function(){notify('Aviso de prueba','Así te avisaré 5 y 10 minutos después de cada vela cerrada (10:05, 10:10, 11:05…). Funciona con la página abierta.')};
+alertUi();setInterval(alertTick,20000);
 $('#btnReload').addEventListener('click',function(){location.reload()});
 /* ---------- carga ---------- */
+
+/* ===== SIMULADOR ===== */
+var SKEY='broker-dax-v1',SS,M15=[];
+function sLoad(){try{SS=JSON.parse(localStorage.getItem(SKEY))}catch(e){SS=null}if(!SS)SS={cap:5000,open:[],closed:[],seq:1};if(!SS.maxL)SS.maxL=60;if(!SS.risk)SS.risk=0.5}
+function sSave(){try{localStorage.setItem(SKEY,JSON.stringify(SS))}catch(e){}}
+function mpm(t){var p=madParts(t);return {date:p.date,min:p.hh*60+p.mm,hh:(p.hh<10?'0':'')+p.hh+':'+(p.mm<10?'0':'')+p.mm}}
+function sPnl(tr,px){var r=tr.dir*(px-tr.entry)/tr.entry;return {eur:r*tr.inv-tr.cost/100*tr.inv,pct:(r-tr.cost/100)*100}}
+function sClose(tr,px,why,ts){var r=sPnl(tr,px);tr.exit=px;tr.exitTs=ts;tr.why=why;tr.eur=r.eur;tr.pct=r.pct;SS.open=SS.open.filter(function(x){return x.id!==tr.id});SS.closed.push(tr)}
+function sCheck(){if(!M15.length)return;
+  SS.open.slice().forEach(function(tr){var ed=mpm(tr.ts).date,done=false;
+    for(var i=0;i<M15.length&&!done;i++){var b=M15[i];if(b[0]<tr.ts)continue;var p=mpm(b[0]);if(p.date!==ed||p.min>=1050)continue;var o=b[1],h=b[2],l=b[3];
+      if(tr.dir>0){if(l<=tr.stop){sClose(tr,o<tr.stop?o:tr.stop,'Stop',b[0]);done=true}else if(h>=tr.tgt){sClose(tr,tr.tgt,'Objetivo',b[0]);done=true}}
+      else{if(h>=tr.stop){sClose(tr,o>tr.stop?o:tr.stop,'Stop',b[0]);done=true}else if(l<=tr.tgt){sClose(tr,tr.tgt,'Objetivo',b[0]);done=true}}}
+    if(done)return;var last=null,late=false;
+    M15.forEach(function(q){var pq=mpm(q[0]);if(q[0]>=tr.ts&&pq.date===ed&&pq.min<1050)last=q;if(pq.date>ed||(pq.date===ed&&pq.min>=1035&&q[0]>=tr.ts))late=true});
+    if(late&&last)sClose(tr,last[4],'17:30',last[0])});sSave()}
+function sRisk(t){return Math.abs(t.entry-t.stop)/t.entry*t.inv+t.cost/100*t.inv}
+function sRoom(){var bal=SS.cap+SS.closed.reduce(function(a,t){return a+t.eur},0);return {bal:bal,room:bal-(SS.cap-SS.maxL)}}
+function sRender(){var RM=sRoom();$('#sRoom').innerHTML='<span class="'+(RM.room>SS.maxL*0.4?'up':'down')+'">'+fmt(Math.max(0,RM.room),2)+' €</span> de '+fmt(SS.maxL,0);$('#sRoomBar').style.width=Math.min(100,Math.max(0,(1-RM.room/SS.maxL)*100))+'%';
+  $('#sRule').innerHTML='Con riesgo '+fmt(SS.risk,2)+' % pierdes como máximo <b>'+fmt(SS.cap*SS.risk/100,2)+'</b> por operación. Con un límite de '+fmt(SS.maxL,0)+', <b>'+Math.floor(SS.maxL/(SS.cap*SS.risk/100))+' pérdidas seguidas</b> agotan la cuenta.';
+  var bal=SS.cap+SS.closed.reduce(function(a,t){return a+t.eur},0),tot=bal-SS.cap,L=M15.length?M15[M15.length-1]:null;
+  if(RM.room<=0)$('#sMsg').innerHTML='<div class="warn"><b>⛔ Has llegado al límite de pérdida.</b> En una cuenta real, estarías fuera. Para seguir, borra y empieza de cero.</div>';
+  $('#sBal').textContent=fmt(bal,2)+' €';$('#sTot').innerHTML='<span class="'+(tot>=0?'up':'down')+'">'+sgn(tot,2)+' €</span>';
+  $('#sN').textContent=SS.closed.length+' / 60';$('#sBar').style.width=Math.min(100,SS.closed.length/60*100)+'%';
+  if(L){$('#sPx').textContent=fmt(L[4],2);$('#sPxNote').textContent='Última vela de 15 min cerrada a las '+mpm(L[0]+900).hh+'. Se actualiza con el workflow de GitHub.'}
+  else{$('#sPx').textContent='–';$('#sPxNote').textContent='Aún no hay velas de 15 minutos: lanza «Guardar DAX» en GitHub → Actions. Sin ellas, las operaciones no se cierran solas (las puedes cerrar a mano).'}
+  var h='';if(!SS.open.length)h='<p class="note">No tienes ninguna operación abierta.</p>';
+  else{h='<div class="scroll"><table><thead><tr><th>Regla</th><th>Tipo</th><th>Entrada</th><th>Stop</th><th>Objetivo</th><th>Ahora</th><th>Resultado €</th><th></th></tr></thead><tbody>';
+    SS.open.forEach(function(t){var px=L?L[4]:null,r=px?sPnl(t,px):null;
+      h+='<tr><td>'+esc(t.rule)+'<br><span class="note">'+esc(mpm(t.ts).date+' '+mpm(t.ts).hh)+'</span></td><td>'+(t.dir>0?'Compra':'Venta')+'</td><td>'+fmt(t.entry,2)+'</td><td>'+fmt(t.stop,2)+'</td><td>'+fmt(t.tgt,2)+'</td><td>'+(px?fmt(px,2):'<input id="smx'+t.id+'" type="text" inputmode="decimal" style="width:90px" placeholder="precio">')+'</td><td class="'+(r&&r.eur>=0?'up':'down')+'">'+(r?sgn(r.eur,2):'–')+'</td><td><button class="sm" data-sclose="'+t.id+'">Cerrar ahora</button></td></tr>'});
+    h+='</tbody></table></div>'}
+  $('#sOpen').innerHTML=h;
+  var rows='',n=SS.closed.length;SS.closed.slice().reverse().forEach(function(t,i){rows+='<tr><td>'+(n-i)+'</td><td>'+esc(mpm(t.ts).date)+'</td><td>'+esc(t.rule)+'</td><td>'+(t.dir>0?'Compra':'Venta')+'</td><td>'+fmt(t.entry,2)+'</td><td>'+fmt(t.stop,2)+'</td><td>'+fmt(t.tgt,2)+'</td><td>'+fmt(t.exit,2)+'</td><td>'+esc(t.why)+'</td><td class="'+(t.eur>=0?'up':'down')+'">'+sgn(t.eur,2)+'</td><td class="'+(t.pct>=0?'up':'down')+'">'+sgn(t.pct,2)+'</td></tr>'});
+  $('#sHist').innerHTML=rows||'<tr><td colspan="11" class="note" style="text-align:left">Todavía no hay operaciones cerradas.</td></tr>';
+  var C=SS.closed;if(!n){$('#sStat').innerHTML='';$('#sCurve').innerHTML='';return}
+  var w=C.filter(function(t){return t.eur>0}).length,mean=C.reduce(function(a,t){return a+t.pct},0)/n,st=0,worst=0;C.forEach(function(t){if(t.eur<=0){st++;if(st>worst)worst=st}else st=0});
+  var msg=n<60?'Faltan '+(60-n)+' operaciones para poder opinar.':(mean>0?'Con 60 o más operaciones, la media es positiva. Aun así, prueba con importes pequeños.':'Con 60 o más operaciones, la media no es positiva: así no funciona, no uses dinero real.');
+  $('#sStat').innerHTML='<div class="grid"><div class="kpi"><span>Aciertos</span><b>'+Math.round(w/n*100)+' %</b></div><div class="kpi"><span>Media por operación</span><b class="'+(mean>=0?'up':'down')+'">'+sgn(mean,3)+' %</b></div><div class="kpi"><span>Peor racha de pérdidas</span><b>'+worst+'</b></div></div><p class="warn">'+msg+'</p>';
+  var cum=[SS.cap],a=SS.cap;C.forEach(function(t){a+=t.eur;cum.push(a)});var mn=Math.min.apply(null,cum),mx=Math.max.apply(null,cum),W=600,H=90,pts=cum.map(function(v,i){return (i/(cum.length-1||1)*W).toFixed(1)+','+(H-4-(v-mn)/((mx-mn)||1)*(H-8)).toFixed(1)}).join(' ');
+  $('#sCurve').innerHTML='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:90px"><polyline points="'+pts+'" fill="none" stroke="var(--accent)" stroke-width="2"/></svg><p class="note">Evolución del saldo.</p>'}
+function sSheet(){var C=SS.closed,RM=sRoom(),w=C.filter(function(t){return t.eur>0}).length,t='<h1>Diario de simulación DAX</h1><p>Cuenta: '+fmt(SS.cap,0)+' · Pérdida máxima: '+fmt(SS.maxL,0)+' · Riesgo por operación: '+fmt(SS.risk,2)+' % · Saldo: '+fmt(RM.bal,2)+' · Resultado: '+sgn(RM.bal-SS.cap,2)+' · Operaciones: '+C.length+' · Aciertos: '+(C.length?Math.round(w/C.length*100):0)+' % · Generado: '+new Date().toLocaleString("es-ES")+'</p><table><thead><tr><th>Nº</th><th>Fecha</th><th>Hora</th><th>Regla</th><th>Tipo</th><th>Entrada</th><th>Stop</th><th>Objetivo</th><th>Salida</th><th>Motivo</th><th>Resultado €</th><th>%</th></tr></thead><tbody>';
+  C.forEach(function(x,i){t+='<tr><td>'+(i+1)+'</td><td>'+esc(mpm(x.ts).date)+'</td><td>'+esc(mpm(x.ts).hh)+'</td><td>'+esc(x.rule)+'</td><td>'+(x.dir>0?'Compra':'Venta')+'</td><td>'+fmt(x.entry,2)+'</td><td>'+fmt(x.stop,2)+'</td><td>'+fmt(x.tgt,2)+'</td><td>'+fmt(x.exit,2)+'</td><td>'+esc(x.why)+'</td><td>'+sgn(x.eur,2)+'</td><td>'+sgn(x.pct,2)+'</td></tr>'});
+  for(var k=C.length;k<Math.max(20,C.length);k++)t+='<tr><td>'+(k+1)+'</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>';
+  $('#sheet').innerHTML=t+'</tbody></table>'}
+function sData(){M15=((DATA&&DATA.m15)||[]).filter(function(b){return b&&b[0]&&b[4]});M15.sort(function(a,b){return a[0]-b[0]});sCheck();sRender()}
+function sOpenCalc(){if(!CALC)return;var RM=sRoom();
+  var nt={entry:CALC.entry,stop:CALC.stop,inv:CALC.inv,cost:CALC.cost},ls=sRisk(nt),openR=SS.open.reduce(function(a,t){return a+sRisk(t)},0),maxT=SS.cap*SS.risk/100,msg='';
+  if(RM.room<=0)msg='Ya has llegado al límite de pérdida.';
+  else if(ls>maxT*1.02)msg='Esta operación arriesga '+fmt(ls,2)+' y tu máximo por operación es '+fmt(maxT,2)+'. Baja el importe en la calculadora (te recomienda cuánto).';
+  else if(ls+openR>RM.room)msg='Con esta operación podrías perder '+fmt(ls+openR,2)+' en total y solo te quedan '+fmt(RM.room,2)+' antes del límite.';
+  if(msg){$('#sMsg').innerHTML='<div class="warn">⛔ No se abre: '+msg+'</div>';$('#simCard').scrollIntoView({behavior:'smooth'});return}
+  SS.open.push({id:SS.seq++,ts:Math.floor(Date.now()/1000),rule:CALC.rule,dir:CALC.dir,entry:CALC.entry,stop:CALC.stop,tgt:CALC.tgt,inv:CALC.inv,cost:CALC.cost});sSave();
+  $('#sMsg').innerHTML='<div class="warn">✔ Operación abierta en el simulador. Ahora espera; no la toques.</div>';sRender();$('#simCard').scrollIntoView({behavior:'smooth'})}
+var _sr=sRender;sRender=function(){_sr();sSheet()};
+sLoad();
+function sApplySet(){$('#cK').value=String(SS.cap);$('#cP').value=String(SS.risk);}
+$('#sCap').value=SS.cap;$('#sMaxL').value=SS.maxL;$('#sRisk').value=SS.risk;sApplySet();
+['sCap','sMaxL','sRisk'].forEach(function(id){$('#'+id).addEventListener('change',function(){var c=parseFloat($('#sCap').value.replace(',','.')),m=parseFloat($('#sMaxL').value.replace(',','.')),r=parseFloat($('#sRisk').value.replace(',','.'));
+  if(c>0)SS.cap=c;if(m>0)SS.maxL=m;if(r>0)SS.risk=r;sSave();sApplySet();sRender();calc()})});
+$('#sPdf').onclick=function(){sSheet();window.print()};
+document.addEventListener('click',function(e){var t=e.target;if(!t||!t.getAttribute)return;
+  if(t.id==='btnSim'){sOpenCalc();return}
+  var id=t.getAttribute('data-sclose');if(id){id=+id;var tr=SS.open.filter(function(x){return x.id===id})[0];if(!tr)return;var L=M15.length?M15[M15.length-1]:null,px=L?L[4]:parseFloat(((document.getElementById('smx'+id)||{}).value||'').replace(',','.'));
+    if(!(px>0)){alert('Escribe el precio al que cierras.');return}sClose(tr,px,'Manual',Math.floor(Date.now()/1000));sSave();sRender()}});
+$('#sCsv').onclick=function(){var r=[['n','fecha','regla','tipo','entrada','stop','objetivo','salida','motivo','importe','resultado_eur','resultado_pct']];
+  SS.closed.forEach(function(t,i){r.push([i+1,mpm(t.ts).date,t.rule,t.dir>0?'Compra':'Venta',t.entry,t.stop,t.tgt,t.exit,t.why,t.inv,t.eur.toFixed(2),t.pct.toFixed(3)])});
+  var b=new Blob([r.map(function(x){return x.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(';')}).join('\n')],{type:'text/csv'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='diario-simulacion.csv';a.click()};
+$('#sReset').onclick=function(){if(confirm('¿Borrar todas las operaciones y empezar de cero?')){SS={cap:SS.cap,maxL:SS.maxL,risk:SS.risk,open:[],closed:[],seq:1};sSave();sRender()}};
+sRender();
 function load(){fetch('historial-dax.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){DATA=j;if(!j.h1||j.h1.length<100)throw new Error('pocas velas');build(j.h1);
     var u=new Date(j.updated),age=(Date.now()-u.getTime())/864e5;
     $('#dataInfo').innerHTML='<b>'+DAYS.length+' días</b> de velas de 1 hora ('+esc(DAYS[0].date)+' → '+esc(DAYS[DAYS.length-1].date)+'). Datos guardados el '+esc(j.updated.replace('T',' ').slice(0,16))+' (UTC)'+(age>4?' — <b class="down">tienen '+Math.floor(age)+' días: lanza «Guardar DAX» en GitHub</b>':'')+'.';
-    runAll()}).catch(function(e){$('#dataInfo').innerHTML='<b class="down">Faltan los datos del DAX.</b> En GitHub → Actions → «Guardar DAX (velas de 1 hora y 15 minutos)» → Run workflow, y recarga esta página. ('+esc(e.message||e)+')';$('#resBox').innerHTML='<p class="note">Sin datos.</p>'})}
+    runAll();sData();drawChart()}).catch(function(e){sData();$('#dataInfo').innerHTML='<b class="down">Faltan los datos del DAX.</b> En GitHub → Actions → «Guardar DAX (velas de 1 hora y 15 minutos)» → Run workflow, y recarga esta página. ('+esc(e.message||e)+')';$('#resBox').innerHTML='<p class="note">Sin datos.</p>'})}
 load();setInterval(function(){if(!document.hidden)load()},600000);
 })();
 </script>
