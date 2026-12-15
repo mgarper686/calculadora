@@ -2,7 +2,7 @@
 """Guarda velas DIARIAS (fecha, apertura, maximo, minimo, cierre, volumen) de unas cuantas acciones
 en acciones.json. Fuente: Yahoo Finance; si da 429, Stooq (acciones) o Coinbase (Bitcoin).
 Nunca borra datos viejos: junta lo nuevo con lo que ya habia. Si un valor falla, se queda como estaba."""
-import csv, io, json, sys, time, urllib.request, urllib.error, datetime as dt
+import csv, io, json, os, sys, time, urllib.request, urllib.error, datetime as dt
 
 FILE = "acciones.json"
 TICKERS = {  # clave: (nombre, simbolo Yahoo, simbolo Stooq)
@@ -47,6 +47,7 @@ EXTRA = {  # rastreador: otras acciones para ver donde funciona el metodo (se gu
 KEEP_BARS = 1000
 KEEP_EXTRA = 640
 WAITS = [6, 15, 30, 60]
+LIVE = os.environ.get("LIVE") == "1"   # modo en vivo: solo las 20 principales, rango corto (incluye la vela de hoy en formacion)
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
            "Accept": "application/json,text/plain,*/*", "Accept-Language": "en-US,en;q=0.9"}
 
@@ -61,11 +62,11 @@ def http_json(url):
     return json.loads(http_text(url))
 
 
-def yahoo(sym):
+def yahoo(sym, rng="3y"):
     last = None
     for i, wait in enumerate(WAITS):
         host = ("query1", "query2")[i % 2]
-        url = f"https://{host}.finance.yahoo.com/v8/finance/chart/{sym}?range=3y&interval=1d"
+        url = f"https://{host}.finance.yahoo.com/v8/finance/chart/{sym}?range={rng}&interval=1d"
         try:
             j = http_json(url)
             res = j["chart"]["result"][0]
@@ -78,7 +79,7 @@ def yahoo(sym):
                     continue
                 d = dt.datetime.fromtimestamp(t + off, dt.timezone.utc).strftime("%Y-%m-%d")
                 out[d] = [d, round(o, 4), round(h, 4), round(l, 4), round(c, 4), int(v or 0)]
-            if len(out) > 50:
+            if len(out) > (2 if rng != "3y" else 50):
                 return out
             raise ValueError("pocas velas")
         except urllib.error.HTTPError as e:
@@ -129,11 +130,13 @@ def main():
         old = {}
     tick = old.get("tickers", {})
     fails = []
-    todo = [(k, v, False) for k, v in TICKERS.items()] + [(k, v, True) for k, v in EXTRA.items()]
+    todo = [(k, v, False) for k, v in TICKERS.items()]
+    if not LIVE:
+        todo += [(k, v, True) for k, v in EXTRA.items()]
     for key, (name, ysym, ssym), extra in todo:
         new, src = None, None
         try:
-            new, src = yahoo(ysym), "Yahoo"
+            new, src = yahoo(ysym, "5d" if LIVE and tick.get(key, {}).get("bars") else "3y"), "Yahoo"
         except Exception as e:
             print(e, file=sys.stderr)
             try:
@@ -149,10 +152,10 @@ def main():
             tick[key] = {"name": name, "src": src or tick.get(key, {}).get("src", ""), "bars": ordered}
             if extra:
                 tick[key]["extra"] = True
-        time.sleep(2)
+        time.sleep(1 if LIVE else 2)
     if not tick:
         sys.exit("No se pudo bajar ninguna accion")
-    json.dump({"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "tickers": tick},
+    json.dump({"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "live": LIVE, "tickers": tick},
               open(FILE, "w", encoding="utf-8"), separators=(",", ":"))
     print("OK", {k: len(v["bars"]) for k, v in tick.items()}, "fallos:", fails)
 
