@@ -271,8 +271,8 @@ function corrWith(bars,ref,nBars){ // rentabilidades diarias de la accion frente
 if(typeof module!=='undefined')module.exports={calcInd:calcInd,detect:detect,analyze:analyze,summarize:summarize,currentState:currentState,corrWith:corrWith};
 
 /* ===== interfaz ===== */
-var GRP=[['Defensivas (suelen ir a la contra de Bitcoin)',['MCD','KO','PG','JNJ','PFE','WMT','BTI']],['Tecnológicas',['NVDA','TSLA','AAPL','MSFT','AMZN','ORCL','SMCI']],['Otras',['GLD','XOM','JPM','SLV','SPY','XBI','HIMS']],['Referencia',['BTC']]];
-var TVS={MCD:'NYSE:MCD',KO:'NYSE:KO',PG:'NYSE:PG',NVDA:'NASDAQ:NVDA',TSLA:'NASDAQ:TSLA',AAPL:'NASDAQ:AAPL',GLD:'AMEX:GLD',JNJ:'NYSE:JNJ',PFE:'NYSE:PFE',WMT:'NYSE:WMT',BTI:'NYSE:BTI',HIMS:'NYSE:HIMS',MSFT:'NASDAQ:MSFT',AMZN:'NASDAQ:AMZN',ORCL:'NYSE:ORCL',SMCI:'NASDAQ:SMCI',SLV:'AMEX:SLV',SPY:'AMEX:SPY',XBI:'AMEX:XBI',XOM:'NYSE:XOM',JPM:'NYSE:JPM',BTC:'COINBASE:BTCUSD'};
+var GRP=[['Defensivas (suelen ir a la contra de Bitcoin)',['MCD','KO','PG','JNJ','PFE','WMT','BTI']],['Tecnológicas',['NVDA','TSLA','AAPL','MSFT','AMZN','ORCL','SMCI']],['Otras',['GLD','XOM','JPM','SLV','SPY','XBI','HIMS','VNQ']],['Referencia',['BTC']]];
+var TVS={MCD:'NYSE:MCD',KO:'NYSE:KO',PG:'NYSE:PG',NVDA:'NASDAQ:NVDA',TSLA:'NASDAQ:TSLA',AAPL:'NASDAQ:AAPL',GLD:'AMEX:GLD',JNJ:'NYSE:JNJ',PFE:'NYSE:PFE',WMT:'NYSE:WMT',BTI:'NYSE:BTI',HIMS:'NYSE:HIMS',VNQ:'AMEX:VNQ',MSFT:'NASDAQ:MSFT',AMZN:'NASDAQ:AMZN',ORCL:'NYSE:ORCL',SMCI:'NASDAQ:SMCI',SLV:'AMEX:SLV',SPY:'AMEX:SPY',XBI:'AMEX:XBI',XOM:'NYSE:XOM',JPM:'NYSE:JPM',BTC:'COINBASE:BTCUSD'};
 var DATA=null,CUR='MCD',VIEW=126,AN={},TIPDATA=[];
 function $(s){return document.querySelector(s)}
 function esc(t){return String(t).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
@@ -535,7 +535,7 @@ function renderScreen(){
   box.innerHTML=h;wireRows(box)}
 
 function init(){
-  var sel=$('#selK');sel.innerHTML=GRP.map(function(g){return '<optgroup label="'+g[0]+'">'+g[1].map(function(k){return '<option value="'+k+'">'+k+' · '+({MCD:"McDonald's",KO:'Coca-Cola',PG:'Procter & Gamble',NVDA:'Nvidia',TSLA:'Tesla',AAPL:'Apple',GLD:'Oro (GLD)',XOM:'Exxon (energía)',JPM:'JPMorgan (banca)',JNJ:'Johnson & Johnson',PFE:'Pfizer',WMT:'Walmart',MSFT:'Microsoft',AMZN:'Amazon',ORCL:'Oracle',SMCI:'Super Micro Computer',BTI:'British American Tobacco (tabaco)',HIMS:'Hims & Hers Health',SLV:'Plata (SLV)',SPY:'S&P 500 (SPY)',XBI:'Biotecnología (XBI)',BTC:'Bitcoin'}[k])+'</option>'}).join('')+'</optgroup>'}).join('');
+  var sel=$('#selK');sel.innerHTML=GRP.map(function(g){return '<optgroup label="'+g[0]+'">'+g[1].map(function(k){return '<option value="'+k+'">'+k+' · '+({MCD:"McDonald's",KO:'Coca-Cola',PG:'Procter & Gamble',NVDA:'Nvidia',TSLA:'Tesla',AAPL:'Apple',GLD:'Oro (GLD)',XOM:'Exxon (energía)',JPM:'JPMorgan (banca)',JNJ:'Johnson & Johnson',PFE:'Pfizer',WMT:'Walmart',MSFT:'Microsoft',AMZN:'Amazon',ORCL:'Oracle',SMCI:'Super Micro Computer',BTI:'British American Tobacco (tabaco)',HIMS:'Hims & Hers Health',VNQ:'Inmobiliario (ETF VNQ)',SLV:'Plata (SLV)',SPY:'S&P 500 (SPY)',XBI:'Biotecnología (XBI)',BTC:'Bitcoin'}[k])+'</option>'}).join('')+'</optgroup>'}).join('');
   sel.value=CUR;sel.addEventListener('change',function(){CUR=this.value;render();if(window.tvReload)tvReload()});
   ['pL','pM','pR','pRR','pLow','pTr','pTF','pTM','pClx'].forEach(function(id){$('#'+id).addEventListener('change',run)});
   $('#selSig').addEventListener('change',function(){if(AN[CUR])renderChart(AN[CUR])});
