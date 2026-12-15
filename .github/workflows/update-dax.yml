@@ -1,0 +1,32 @@
+name: Guardar DAX (velas de 1 hora y 15 minutos)
+on:
+  schedule:
+    - cron: "*/15 7-16 * * 1-5"   # durante la bolsa de Fráncfort (UTC)
+    - cron: "0 17 * * 1-5"        # despues del cierre
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: dax
+  cancel-in-progress: false
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/update_dax.py
+      - name: Guardar cambios
+        run: |
+          git config user.name "precios-bot"
+          git config user.email "precios-bot@users.noreply.github.com"
+          git add historial-dax.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Actualizar DAX"
+            for i in 1 2 3; do
+              git pull --rebase origin main && git push && break
+              sleep 5
+            done
+          fi
