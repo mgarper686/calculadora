@@ -14,6 +14,7 @@ TICKERS = {  # clave: (nombre, simbolo Yahoo, simbolo Stooq)
     "WMT":  ("Walmart", "WMT", "wmt.us"),
     "BTI":  ("British American Tobacco (tabaco)", "BTI", "bti.us"),
     "HIMS": ("Hims & Hers Health", "HIMS", "hims.us"),
+    "VNQ":  ("Vanguard Real Estate ETF", "VNQ", "vnq.us"),
     "NVDA": ("Nvidia", "NVDA", "nvda.us"),
     "TSLA": ("Tesla", "TSLA", "tsla.us"),
     "AAPL": ("Apple", "AAPL", "aapl.us"),
