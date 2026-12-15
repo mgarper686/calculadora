@@ -344,7 +344,7 @@ function renderSignal(A){
   if(P.tf==='W')h+='<p class="note">Velas semanales: la última vela es la semana en curso; una señal de esta semana es <b>provisional</b> hasta el cierre del viernes.</p>';
   var S=summarize(A,A.P.yb);
   h+='<p class="note">En el último año este método dio en '+esc(name(CUR))+' <b>'+S.n+'</b> señales cerradas con '+fmt(S.win*100,0)+' % de aciertos y una media de '+sgn(S.meanR,2)+' R (R = el riesgo de cada operación). Más abajo, el detalle.</p>';
-  $('#sigBox').innerHTML=h}
+  $('#sigBox').innerHTML=h;$('#sigBox').insertAdjacentHTML('afterbegin','<p style="margin:4px 0"><button type="button" class="calcBtn" id="calcCur">🧮 Calcular entrada, stop y objetivo de '+esc(CUR)+'</button></p>');$('#calcCur').addEventListener('click',function(){openCalc(CUR)})}
 
 function renderChart(A){
   var b=A.b,n=b.length,N=Math.min(A.P.tf==='W'?Math.max(20,Math.round(VIEW/4)):VIEW,n),lastEv=null;
@@ -485,7 +485,60 @@ function renderCompare(){
 /* ===== radar y rastreador ===== */
 function isExtra(k){return !!(DATA&&DATA.tickers[k]&&DATA.tickers[k].extra)}
 function goTo(k){CUR=k;$('#selK').value=k;render();if(window.tvReload)tvReload();$('#sigBox').scrollIntoView({behavior:'smooth',block:'start'})}
-function wireRows(box){Array.prototype.forEach.call(box.querySelectorAll('tr[data-k]'),function(tr){tr.addEventListener('click',function(){goTo(tr.getAttribute('data-k'))})})}
+
+function calcSetup(k){var A=AN[k];if(!A)return null;var b=A.b,n=b.length,P=A.P,st=currentState(A),px=b[n-1][4],at=A.ind.atr[n-1]||px*0.015,o={k:k,px:px,at:at,P:P};
+  var s0=st.signals.slice().sort(function(a,c){return c.trig.k-a.trig.k})[0];
+  if(s0){o.kind='Señal confirmada';o.dir=s0.dir;o.level=s0.level;o.peak=s0.peak;o.entry=s0.trig.entry;o.stopFix=s0.trig.stop;o.est=false;return o}
+  var p0=st.pending.slice().sort(function(a,c){return c.j-a.j})[0];
+  if(p0){o.kind='En vigilancia (falta el cierre de vuelta)';o.dir=p0.dir;o.level=p0.level;o.peak=p0.peak;o.entry=p0.level;o.est=false;return o}
+  var th=Math.max(1,at/px*100),cs=[];if(st.hi.dist<=th*3)cs.push({dir:1,dist:st.hi.dist,lv:st.hi.v});if(st.lo.dist<=th*3)cs.push({dir:-1,dist:st.lo.dist,lv:st.lo.v});
+  if(!cs.length){cs=[{dir:st.hi.dist<=st.lo.dist?1:-1,dist:Math.min(st.hi.dist,st.lo.dist),lv:st.hi.dist<=st.lo.dist?st.hi.v:st.lo.v}]}
+  cs.sort(function(a,c){return a.dist-c.dist});var c0=cs[0];
+  o.kind='Cerca del '+(c0.dir>0?'máximo':'mínimo')+' (aún sin ruptura)';o.dir=c0.dir;o.level=c0.lv;o.peak=c0.lv+c0.dir*at;o.entry=c0.lv;o.est=true;return o}
+function openCalc(k){var o=calcSetup(k);if(!o){return}
+  var K='cava-calc',S={cap:350,risk:1};try{var q=JSON.parse(localStorage.getItem(K)||'{}');if(q.cap>0)S.cap=q.cap;if(q.risk>0)S.risk=q.risk}catch(e){}
+  var old=document.getElementById('calcOv');if(old)old.remove();
+  var ov=document.createElement('div');ov.id='calcOv';ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:12px';
+  var short=o.dir>0,dec=o.px<20?3:2;
+  ov.innerHTML='<style>#calcOv input{width:100%;box-sizing:border-box;min-width:0}#calcOv label{min-width:0}</style><div style="background:var(--bg,#fff);color:inherit;max-width:520px;width:100%;border-radius:14px;padding:16px;margin:auto;box-shadow:0 8px 30px rgba(0,0,0,.35)">'+
+   '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px">🧮 '+esc(k)+' · '+esc(name(k))+'</b><button type="button" id="ccX" aria-label="Cerrar">✕</button></div>'+
+   '<p class="note" style="margin:6px 0">'+esc(o.kind)+'. El método Cava <b>'+(short?'vende (corto, solo simulación)':'compra')+'</b> cuando el precio '+(short?'rompe un máximo con poco volumen y vuelve a cerrar por debajo':'rompe un mínimo con poco volumen y vuelve a cerrar por encima')+' de <b>'+fmt(o.level,dec)+'</b>. Precio actual: <b>'+fmt(o.px,dec)+'</b>.</p>'+
+   '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+
+   '<label>Precio de entrada ($)<input id="ccE" type="text" inputmode="decimal" value="" placeholder="'+fmt(o.entry,dec)+'"></label>'+
+   '<label>Dinero que inviertes ($)<input id="ccI" type="text" inputmode="decimal" value="" placeholder="automático"></label>'+
+   '<label>Stop (opcional)<input id="ccS" type="text" inputmode="decimal" value="" placeholder="'+(o.stopFix?fmt(o.stopFix,dec):'del método')+'"></label>'+
+   '<label>Objetivo = veces el riesgo<input id="ccR" type="text" inputmode="decimal" value="" placeholder="'+fmt(o.P.rr,1)+'"></label>'+
+   '<label>Capital total ($)<input id="ccK" type="text" inputmode="decimal" value="'+S.cap+'"></label>'+
+   '<label>Riesgo máx. (% capital)<input id="ccP" type="text" inputmode="decimal" value="'+S.risk+'"></label></div>'+
+   '<div id="ccOut" style="margin-top:10px"></div>'+
+   '<p class="note">Stop del método = el extremo de la falsa ruptura '+(short?'+':'−')+' '+fmt(o.P.stopAtr,1)+' × ATR ('+fmt(o.at,dec)+')'+(o.est?'. <b>Aún no hay ruptura</b>: el extremo se estima en nivel '+(short?'+':'−')+' 1 ATR y puede cambiar.':'.')+' Práctica y simulación, no asesoramiento financiero.</p></div>';
+  document.body.appendChild(ov);
+  function num(id,def){var x=parseFloat(document.getElementById(id).value.replace(',','.'));return isFinite(x)&&x>0?x:def}
+  function calc(){var E=num('ccE',o.entry),stopAuto=o.stopFix||(short?o.peak+o.P.stopAtr*o.at:o.peak-o.P.stopAtr*o.at),St=num('ccS',stopAuto),rr=num('ccR',o.P.rr),K=num('ccK',350),R=num('ccP',1),out='';
+    var bad=short?St<=E:St>=E;
+    if(bad){document.getElementById('ccOut').innerHTML='<p class="warn">⚠ El stop ('+fmt(St,dec)+') debe estar '+(short?'por encima':'por debajo')+' de la entrada ('+fmt(E,dec)+'). Cambia uno de los dos.</p>';return}
+    var risk=Math.abs(St-E),Tg=short?E-rr*risk:E+rr*risk,maxLoss=K*R/100,sharesRec=maxLoss/risk,inv=num('ccI',sharesRec*E),sh=inv/E,loss=sh*risk,gain=sh*rr*risk,lev=inv/K,riskPct=risk/E*100,shW=Math.floor(sh);
+    out='<table><tbody>'+
+     '<tr><td>Operación</td><td><b>'+(short?'VENTA (simulación)':'COMPRA')+'</b> a '+fmt(E,dec)+' $</td></tr>'+
+     '<tr><td>Stop loss</td><td><b class="down">'+fmt(St,dec)+' $</b> ('+fmt(riskPct,2)+' % en contra)</td></tr>'+
+     '<tr><td>Take profit (objetivo)</td><td><b class="up">'+fmt(Tg,dec)+' $</b> ('+fmt(rr*riskPct,2)+' % a favor, '+fmt(rr,1)+' R)</td></tr>'+
+     '<tr><td>Importe y acciones</td><td><b>'+fmt(inv,0)+' $</b> = '+fmt(sh,3)+' acciones'+(shW>=1?' ('+shW+' enteras)':'')+(num('ccI',0)?'':' · recomendado')+'</td></tr>'+
+     '<tr><td>Pierdes si salta el stop</td><td><b>'+fmt(loss,2)+' $</b> ('+fmt(loss/K*100,2)+' % de tu capital)</td></tr>'+
+     '<tr><td>Ganas si llega al objetivo</td><td><b>'+fmt(gain,2)+' $</b></td></tr>'+
+     '<tr><td>Apalancamiento</td><td><b>'+fmt(lev,2)+' ×</b> tu capital'+(lev>1?' (necesitas apalancamiento)':'')+'</td></tr>'+
+     '<tr><td>Salida por tiempo</td><td>Si no salta ni stop ni objetivo, el método cierra a las '+o.P.H+' velas.</td></tr></tbody></table>';
+    if(loss>maxLoss*1.001)out+='<p class="warn">⚠ Pierdes más del '+fmt(R,1)+' % de tu capital si salta el stop. Para no pasarte, invierte como máximo '+fmt(sharesRec*E,0)+' $.</p>';
+    if(riskPct>8)out+='<p class="warn">⚠ El stop está muy lejos ('+fmt(riskPct,1)+' %): la ganancia/riesgo y el tamaño salen poco prácticos.</p>';
+    if(lev>3)out+='<p class="warn">⚠ Necesitas más de 3× de apalancamiento. Reduce el importe.</p>';
+    if(!o.stopFix&&!num('ccS',0)&&o.kind.indexOf('Cerca')===0)out+='<p class="note">Todavía no hay señal: esto es solo un plan por si el precio rompe el nivel y cierra de vuelta.</p>';
+    document.getElementById('ccOut').innerHTML=out;
+    try{localStorage.setItem(K,JSON.stringify({cap:K_(),risk:R}))}catch(e){}}
+  function K_(){return num('ccK',350)}
+  ['ccE','ccI','ccS','ccR','ccK','ccP'].forEach(function(id){document.getElementById(id).addEventListener('input',calc)});
+  function close(){ov.remove();document.removeEventListener('keydown',esc2)}function esc2(e){if(e.key==='Escape')close()}
+  document.addEventListener('keydown',esc2);document.getElementById('ccX').addEventListener('click',close);ov.addEventListener('click',function(e){if(e.target===ov)close()});
+  calc()}
+function wireRows(box){Array.prototype.forEach.call(box.querySelectorAll('tr[data-k]'),function(tr){tr.addEventListener('click',function(){goTo(tr.getAttribute('data-k'))})});Array.prototype.forEach.call(box.querySelectorAll('button.calcBtn'),function(bt){bt.addEventListener('click',function(e){e.stopPropagation();openCalc(bt.getAttribute('data-k'))})})}
 function grpName(k){if(isExtra(k))return 'Rastreador';for(var i=0;i<GRP.length;i++)if(GRP[i][1].indexOf(k)>=0)return GRP[i][0].split(' (')[0];return ''}
 var TND={U:'alcista',D:'bajista',L:'lateral'};
 function histTxt(A){var S=summarize(A,A.P.yb*2);return S.n?(S.n+' señales · '+fmt(S.win*100,0)+' % · '+sgn(S.meanR,2)+' R'):'sin señales cerradas'}
@@ -508,7 +561,7 @@ function renderRadar(){
     if(r.cat===0){var e=r.e,T=e.trig;st=(e.dir>0?'🔴 Trampa alcista confirmada':'🟢 Trampa bajista confirmada')+' el '+fdate(T.date);d='Entrada '+fmt(T.entry,2)+' · stop '+fmt(T.stop,2)+' · objetivo '+fmt(T.target,2)+'<br>'+viabLine(e,A.b)}
     else if(r.cat===1){var e2=r.e;st='🟡 Vigilar: rompió el '+(e2.dir>0?'máximo':'mínimo')+' de '+fmt(e2.level,2)+(e2.ratio!==null?' con '+fmt(e2.ratio*100,0)+' % del volumen':'');d='Falta que cierre '+(e2.dir>0?'por debajo':'por encima')+' de '+fmt(e2.level,2)+' (quedan '+Math.max(0,e2.j+P.M-(n-1))+' velas)'}
     else{var c=r.c;st='🟠 A '+fmt(c.dist,1)+' % del '+(c.dir>0?'máximo':'mínimo')+' de '+P.L+' velas';d='Tendencia '+TND[r.tn.d]+(r.al?' ✓ encaja':' ✗ menos favorable')}
-    return '<tr data-k="'+k+'" style="cursor:pointer"><td style="text-align:left"><b>'+k+'</b> '+esc(name(k))+(isExtra(k)?' <span class="note">(rastreador)</span>':'')+'</td><td style="text-align:left">'+st+'<br><span class="note">'+d+'</span></td><td style="text-align:left" class="note">'+histTxt(A)+'</td></tr>'}
+    return '<tr data-k="'+k+'" style="cursor:pointer"><td style="text-align:left"><b>'+k+'</b> '+esc(name(k))+(isExtra(k)?' <span class="note">(rastreador)</span>':'')+'<br><button type="button" class="calcBtn" data-k="'+k+'">🧮 Calcular entrada</button></td><td style="text-align:left">'+st+'<br><span class="note">'+d+'</span></td><td style="text-align:left" class="note">'+histTxt(A)+'</td></tr>'}
   var head='<div class="scroll"><table><thead><tr><th style="text-align:left">Acción</th><th style="text-align:left">Situación</th><th style="text-align:left">Este método en 2 años</th></tr></thead><tbody>';
   h+=head+rows.slice(0,6).map(row).join('')+'</tbody></table></div>';
   if(rows.length>6)h+='<details><summary>Ver las otras '+(rows.length-6)+'</summary>'+head+rows.slice(6).map(row).join('')+'</tbody></table></div></details>';
