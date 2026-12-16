@@ -233,7 +233,7 @@ function bear(b,p){var body=Math.abs(b.c-b.o),up=b.h-Math.max(b.o,b.c),lo=Math.m
 function nextEntry(bars,i){return bars[i+1]?{ei:i+1,ep:bars[i+1].o,live:false}:{ei:i+1,ep:bars[i].c,live:true}}
 function atrAt(b){return IND.atr[b.gi]||b.c*0.004}
 /* cada regla devuelve {ei,ep,dir,stop,tgt,when} o null; usa solo datos anteriores a la entrada */
-function mk(id,name,desc,run){return {id:id,name:name,desc:desc,run:run}}
+var RN=0;function mk(id,name,desc,run){RN++;return {id:id,n:RN,name:RN+'. '+name,desc:desc,run:run}}
 var RULES=[
  mk('ema','Retroceso a la media (EMA 20/50, 1 h)','Tendencia con EMA20 sobre/bajo EMA50; el precio toca la EMA20 y hay martillo o envolvente. Stop tras la vela; objetivo en veces el riesgo.',function(D,P){var bs=D.bars;
    for(var i=1;i<bs.length-1||(i<bs.length&&D.live);i++){var b=bs[i],p=bs[i-1],e20=IND.e20[b.gi],e50=IND.e50[b.gi];if(e20===null||e50===null)continue;var a=atrAt(b);
