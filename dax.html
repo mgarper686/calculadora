@@ -56,6 +56,8 @@ details summary{cursor:pointer}
 <h1>DAX: mi broker de simulación</h1>
 <p class="note">Solo práctica con dinero ficticio; no es asesoramiento financiero. <a href="index.html">Calculadora</a> · <a href="registro.html">Registro Bitcoin</a> · <a href="trampa-cava.html">Cava</a></p>
 <p class="note" id="dataInfo">Cargando datos…</p>
+<div id="staleBox"></div>
+<div style="margin:6px 0"><button type="button" id="btnRef" class="sm">🔄 Actualizar ahora (pide Yahoo)</button></div>
 
 <section class="card" id="todayCard" data-open="1">
   <h2>🕘 Hoy</h2>
@@ -564,11 +566,22 @@ $('#sCsv').onclick=function(){var r=[['n','fecha','regla','tipo','entrada','stop
 $('#sReset').onclick=function(){if(confirm('¿Borrar todas las operaciones y empezar de cero?')){SS={cap:SS.cap,maxL:SS.maxL,risk:SS.risk,open:[],closed:[],seq:1};sSave();sRender()}};
 sRender();
 fetchLive();setInterval(fetchLive,15000);
+function parseY(j){var r=j.chart.result[0],ts=r.timestamp||[],q=r.indicators.quote[0],o=[],i,a,h,l,c;for(i=0;i<ts.length;i++){a=q.open[i];h=q.high[i];l=q.low[i];c=q.close[i];if(a==null||h==null||l==null||c==null)continue;o.push([ts[i],Math.round(a*100)/100,Math.round(h*100)/100,Math.round(l*100)/100,Math.round(c*100)/100])}return o}
+function yGet(iv){return fetch('https://query1.finance.yahoo.com/v8/finance/chart/%5EGDAXI?interval='+iv+'&range=5d&includePrePost=false',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(parseY)}
+function mergeB(old,nw){var m={};old.forEach(function(b){m[b[0]]=b});nw.forEach(function(b){m[b[0]]=b});return Object.keys(m).map(Number).sort(function(a,b){return a-b}).map(function(k){return m[k]})}
+var YOK=null;
+function lastBarT(){var t=0;((DATA&&DATA.m15)||[]).forEach(function(b){if(b[0]>t)t=b[0]});((DATA&&DATA.h1)||[]).forEach(function(b){if(b[0]>t)t=b[0]});return t}
+function staleInfo(){var el=$('#staleBox');if(!el||!DATA)return;var now=Date.now()/1000,p=madParts(now),dow=new Date(now*1000).getUTCDay(),min=p.hh*60+p.mm,mk=dow>0&&dow<6&&min>=540&&min<=1050,lt=lastBarT(),ag=Math.round((now-lt)/60),h='';
+  if(mk&&ag>45)h='<div class="warn"><b>Las velas guardadas llegan hasta las '+mpm(lt).hh+'</b> (hace '+ag+' min).'+(YOK===false?' Esta página no puede pedir Yahoo directamente desde tu navegador, así que depende de GitHub: abre <a href="https://github.com/mgarper686/calculadora/actions/workflows/update-dax.yml" target="_blank" rel="noopener">Actions → Guardar DAX</a> y pulsa «Run workflow».':' Pulsa «Actualizar ahora».')+'</div>';
+  else if(YOK===true)h='<p class="note">✅ Velas completadas con Yahoo directamente desde esta página (última a las '+mpm(lt).hh+').</p>';
+  el.innerHTML=h}
+function refreshBars(){if(!DATA)return Promise.resolve();return Promise.all([yGet('1h'),yGet('15m')]).then(function(r){DATA.h1=mergeB(DATA.h1||[],r[0]);DATA.m15=mergeB(DATA.m15||[],r[1]);YOK=true;build(DATA.h1);runAll();sData();today();drawChart();staleInfo()}).catch(function(){YOK=false;staleInfo()})}
 function load(){fetch('historial-dax.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){DATA=j;if(!j.h1||j.h1.length<100)throw new Error('pocas velas');build(j.h1);
     var u=new Date(j.updated),age=(Date.now()-u.getTime())/864e5;
     $('#dataInfo').innerHTML='<b>'+DAYS.length+' días</b> de velas de 1 hora ('+esc(DAYS[0].date)+' → '+esc(DAYS[DAYS.length-1].date)+'). Datos guardados el '+esc(j.updated.replace('T',' ').slice(0,16))+' (UTC)'+(age>4?' — <b class="down">tienen '+Math.floor(age)+' días: lanza «Guardar DAX» en GitHub</b>':'')+'.';
-    runAll();sData();drawChart()}).catch(function(e){sData();$('#dataInfo').innerHTML='<b class="down">Faltan los datos del DAX.</b> En GitHub → Actions → «Guardar DAX (velas de 1 hora y 15 minutos)» → Run workflow, y recarga esta página. ('+esc(e.message||e)+')';$('#resBox').innerHTML='<p class="note">Sin datos.</p>'})}
-load();setInterval(function(){if(!document.hidden)load()},600000);
+    runAll();sData();drawChart();staleInfo();refreshBars()}).catch(function(e){sData();$('#dataInfo').innerHTML='<b class="down">Faltan los datos del DAX.</b> En GitHub → Actions → «Guardar DAX (velas de 1 hora y 15 minutos)» → Run workflow, y recarga esta página. ('+esc(e.message||e)+')';$('#resBox').innerHTML='<p class="note">Sin datos.</p>'})}
+$('#btnRef').onclick=function(){$('#btnRef').textContent='⏳ Actualizando…';load();setTimeout(function(){$('#btnRef').textContent='🔄 Actualizar ahora (pide Yahoo)'},2500)};
+load();setInterval(function(){if(!document.hidden)load()},300000);
 })();
 </script>
 </body>
