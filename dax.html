@@ -69,6 +69,7 @@ details summary{cursor:pointer}
 <p class="note">Solo para ver cómo se mueve el precio. Las señales de abajo siguen usando las velas guardadas y cerradas. Puede tener retraso según el símbolo: cámbialo con la lupa del propio gráfico si quieres otro (por ejemplo una versión CFD del DAX).</p>
 <div id="tvWrap" style="height:420px"></div>
 <p class="note" id="tvMsg"></p>
+<p class="note">Si sale «Este símbolo no está disponible aquí», pulsa el nombre arriba a la izquierda del gráfico y busca otro (prueba «DE40», «GER40» o «DE30»). También puedes <a href="https://www.tradingview.com/chart/?symbol=FOREXCOM%3AGRXEUR" target="_blank" rel="noopener">abrirlo en TradingView</a>.</p>
 </details>
 <section class="card" id="todayCard" data-open="1">
   <h2>🕘 Hoy</h2>
@@ -599,7 +600,7 @@ load();setInterval(function(){if(!document.hidden)load()},300000);
 (function(){var d=document.getElementById('tvBox'),done=false;if(!d)return;
  function go(){if(done||!d.open)return;done=true;var m=document.getElementById('tvMsg');m.textContent='Cargando gráfico…';
   var sc=document.createElement('script');sc.src='https://s3.tradingview.com/tv.js';
-  sc.onload=function(){try{new TradingView.widget({container_id:'tvWrap',autosize:true,symbol:'TVC:DAX',interval:'15',timezone:'Europe/Madrid',theme:window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light',style:'1',locale:'es',enable_publishing:false,allow_symbol_change:true,hide_side_toolbar:false,withdateranges:true});m.textContent=''}catch(e){m.textContent='No se pudo mostrar el gráfico aquí. Ábrelo en TradingView: tradingview.com/chart/?symbol=TVC%3ADAX'}};
+  sc.onload=function(){try{new TradingView.widget({container_id:'tvWrap',autosize:true,symbol:'FOREXCOM:GRXEUR',interval:'15',timezone:'Europe/Madrid',theme:window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light',style:'1',locale:'es',enable_publishing:false,allow_symbol_change:true,hide_side_toolbar:false,withdateranges:true});m.textContent=''}catch(e){m.textContent='No se pudo mostrar el gráfico aquí. Ábrelo en TradingView: tradingview.com/chart/?symbol=TVC%3ADAX'}};
   sc.onerror=function(){done=false;m.innerHTML='No se pudo cargar el gráfico (¿sin conexión o bloqueado?). Ábrelo directamente: <a href="https://www.tradingview.com/chart/?symbol=TVC%3ADAX" target="_blank" rel="noopener">TradingView DAX</a>'};
   document.body.appendChild(sc)}
  d.addEventListener('toggle',go)})();
