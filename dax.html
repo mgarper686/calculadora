@@ -205,7 +205,8 @@ function build(h1){
     var bar={t:b[0],hr:p.hh,o:b[1],h:b[2],l:b[3],c:b[4],date:p.date};
     if(!byDay[p.date]){byDay[p.date]=[];order.push(p.date)}byDay[p.date].push(bar)});
   order.sort();DAYS=[];FLAT=[];
-  order.forEach(function(d){var bs=byDay[d].sort(function(a,c){return a.t-c.t});if(bs.length<5||bs[0].hr!==9)return;
+  var tdy=madParts(Date.now()/1000).date;
+  order.forEach(function(d){var bs=byDay[d].sort(function(a,c){return a.t-c.t});var al={};bs.forEach(function(x){if(madParts(x.t).mm===0)al[x.hr]=1});bs=bs.filter(function(x){return madParts(x.t).mm===0||!al[x.hr]});if((bs.length<5&&d!==tdy)||!bs.length||bs[0].hr!==9)return;
     var D={date:d,bars:bs,wd:wd(d)};D.gi0=FLAT.length;bs.forEach(function(b,i){b.gi=FLAT.length;FLAT.push(b)});DAYS.push(D)});
   for(var i=0;i<DAYS.length;i++){var pb=i?DAYS[i-1].bars:null;DAYS[i].prevClose=pb?pb[pb.length-1].c:null;DAYS[i].pH=pb?Math.max.apply(null,pb.map(function(b){return b.h})):null;DAYS[i].pL=pb?Math.min.apply(null,pb.map(function(b){return b.l})):null}
   indicators()}
