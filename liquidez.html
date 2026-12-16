@@ -46,32 +46,13 @@ a{color:var(--accent)}
 <!-- ===== PRÁCTICA ===== -->
 <div id="vP">
 <section class="card">
-  <h2>🎯 Práctica con velas reales</h2>
-  <ol style="margin:0 0 8px 18px;padding:0">
-    <li>El gráfico se corta justo <b>antes de la apertura de Londres (9:00) o de Nueva York (14:00)</b>, hora de España. No ves lo que pasó después.</li>
-    <li>Toca el gráfico para poner <b>rayas horizontales</b> donde crees que hay liquidez: máximos y mínimos donde la gente tiene sus stops.</li>
-    <li>Elige qué hará el precio en las próximas 2 horas y media. Si quieres, marca tu <b>máximo y mínimo previstos</b>.</li>
-    <li>Pulsa <b>Corregir</b>: verás qué pasó de verdad y qué te habría dado el método.</li>
-  </ol>
+  <h2>🎯 Práctica guiada con velas reales</h2>
+  <p class="note">El gráfico se corta justo antes de Londres (9:00) o Nueva York (14:00), hora de España. Yo te voy preguntando y dando pistas; tú marcas la liquidez y <b>dibujas cómo crees que irá el precio</b>. Después las velas aparecen una a una y te corrijo.</p>
   <div class="row"><button id="bNew" class="big" type="button">▶ Nuevo ejercicio</button>
-    <label style="flex-direction:row;gap:6px;align-items:center">Velas de <select id="selTf" style="width:auto"><option value="3600">1 hora</option><option value="14400">4 horas</option></select></label>
-    <label style="flex-direction:row;gap:6px;align-items:center"><input type="checkbox" id="chHint" style="width:auto">Pistas (muestra los niveles)</label></div>
+    <span class="note">Velas:</span><button class="sm sel" data-ptf="900" type="button">15 min</button><button class="sm" data-ptf="3600" type="button">1 h</button><button class="sm" data-ptf="14400" type="button">4 h</button></div>
   <p class="note" id="exInfo"></p>
+  <div id="coach"></div>
   <div id="chartA"></div>
-  <div id="tools" style="display:none">
-    <div class="row"><span class="note">Qué raya pones al tocar:</span>
-      <button class="sm sel" data-tool="liq" type="button"><span class="dot" style="background:#1f5fd6"></span>Liquidez</button>
-      <button class="sm" data-tool="max" type="button"><span class="dot" style="background:#17693a"></span>Mi máximo previsto</button>
-      <button class="sm" data-tool="min" type="button"><span class="dot" style="background:#b3261e"></span>Mi mínimo previsto</button></div>
-    <div class="row"><button class="sm" id="bUndo" type="button">↩ Deshacer última</button><button class="sm" id="bClear" type="button">🗑 Borrar todas</button><span class="note" id="lineInfo"></span></div>
-    <label>¿Qué crees que hará el precio en la sesión?<select id="selPred"><option value="">— elige —</option>
-      <option value="sweepH">Barre un máximo y se da la vuelta (baja)</option>
-      <option value="sweepL">Barre un mínimo y se da la vuelta (sube)</option>
-      <option value="breakH">Rompe un máximo y sigue subiendo</option>
-      <option value="breakL">Rompe un mínimo y sigue bajando</option>
-      <option value="rango">No barre nada (se queda en rango)</option></select></label>
-    <div class="row"><button id="bCheck" class="big" type="button">✔ Corregir</button></div>
-  </div>
   <div id="msg"></div>
 </section>
 <section class="card" id="resCard" style="display:none">
@@ -88,6 +69,8 @@ a{color:var(--accent)}
 <section class="card">
   <h2>📈 Bitcoin en vivo: liquidez, barridos y entradas</h2>
   <p class="note" id="liveInfo"></p>
+  <div id="fcBox"></div>
+  <div class="row"><button id="bFc" class="sm" type="button">🔄 Nueva previsión</button></div>
   <div id="stateBox"></div>
   <div class="row"><label style="flex-direction:row;gap:6px;align-items:center">Velas de <select id="selTfE" style="width:auto"><option value="900">15 min</option><option value="3600" selected>1 hora</option><option value="14400">4 horas</option></select></label><button id="bRefE" class="sm" type="button">🔄 Actualizar</button><button id="bAlert" class="sm" type="button">🔕 Avisos: apagados</button></div>
   <div id="chartE"></div>
@@ -195,7 +178,7 @@ function entrySim(i,ev,maxK){var s=ev.k,dir=ev.L.side==='H'?-1:1,ext=dir>0?Infin
   return res}
 /* ---------- dibujo ---------- */
 function draw(cfg){var W=520,H=cfg.h||360,pl=54,pr=6,pt=12,pb=24,cs=cfg.cs,t0=cfg.t0,t1=cfg.t1,lo=Infinity,hi=-Infinity;
-  cs.forEach(function(c){if(c.l<lo)lo=c.l;if(c.h>hi)hi=c.h});var pd=(hi-lo)*0.10;lo-=pd;hi+=pd;
+  cs.forEach(function(c){if(c.l<lo)lo=c.l;if(c.h>hi)hi=c.h});(cfg.incl||[]).forEach(function(v){if(v<lo)lo=v;if(v>hi)hi=v});var pd=(hi-lo)*0.10;lo-=pd;hi+=pd;
   function X(t){return pl+(t-t0)/(t1-t0)*(W-pl-pr)}function Y(p){return pt+(hi-p)/(hi-lo)*(H-pt-pb)}
   var g='<svg viewBox="0 0 '+W+' '+H+'" id="'+cfg.id+'">';
   for(var i=0;i<=5;i++){var v=lo+(hi-lo)*i/5,y=Y(v);g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="var(--line)"/><text x="'+(pl-4)+'" y="'+(y+4)+'" text-anchor="end" font-size="12" fill="var(--mute)">'+fmt(v,0)+'</text>'}
@@ -205,29 +188,127 @@ function draw(cfg){var W=520,H=cfg.h||360,pl=54,pr=6,pt=12,pb=24,cs=cfg.cs,t0=cf
   if(cfg.futureBands)cfg.futureBands.forEach(function(b){bands.push(b)});
   bands.forEach(function(b){var x0=Math.max(pl,X(b[0])),x1=Math.min(W-pr,X(b[1]));if(x1>x0)g+='<rect x="'+x0+'" y="'+pt+'" width="'+(x1-x0)+'" height="'+(H-pt-pb)+'" fill="#e0a80022"/><text x="'+(x0+3)+'" y="'+(pt+12)+'" font-size="12" fill="#9a7400">'+b[2]+'</text>'});
   if(cfg.boxes)cfg.boxes.forEach(function(b){g+='<rect x="'+X(b.t0)+'" y="'+Y(b.p1)+'" width="'+Math.max(2,X(b.t1)-X(b.t0))+'" height="'+Math.max(2,Y(b.p0)-Y(b.p1))+'" fill="'+b.fill+'"/>'});
+  var plab='';
+  if(cfg.paths){g+='<clipPath id="clp'+cfg.id+'"><rect x="'+pl+'" y="'+pt+'" width="'+(W-pl-pr)+'" height="'+(H-pt-pb)+'"/></clipPath><g clip-path="url(#clp'+cfg.id+')">';
+    cfg.paths.forEach(function(P){var d=P.pts.map(function(q,j){return (j?'L':'M')+X(q[0]).toFixed(1)+' '+Y(q[1]).toFixed(1)}).join(' ');
+      g+='<path d="'+d+'" fill="none" stroke="'+P.color+'" stroke-width="'+(P.w||2.4)+'" stroke-linejoin="round" stroke-linecap="round"'+(P.dash?' stroke-dasharray="'+P.dash+'"':'')+' opacity="'+(P.op||1)+'"/>';
+      if(P.dots)P.pts.forEach(function(q,j){if(j>0)g+='<circle cx="'+X(q[0]).toFixed(1)+'" cy="'+Y(q[1]).toFixed(1)+'" r="4" fill="'+P.color+'" opacity="'+(P.op||1)+'"/>'});
+      if(P.label){var q=P.pts[P.pts.length-1],lx=Math.min(W-pr-4,Math.max(pl+4,X(q[0])));plab+='<text x="'+lx+'" y="'+(Y(q[1])+(P.dy||-7))+'" font-size="12.5" font-weight="700" text-anchor="end" fill="'+P.color+'" opacity="'+(P.op||1)+'" stroke="var(--card)" stroke-width="3" paint-order="stroke">'+esc(P.label)+'</text>'}});
+    g+='</g>'}
   var bw=Math.max(2,cfg.tf/(t1-t0)*(W-pl-pr)*0.7);
   cs.forEach(function(c){var cx=X(c.t)+cfg.tf/(t1-t0)*(W-pl-pr)/2,up=c.c>=c.o,col=up?'#1f9d55':'#d14343',y1=Y(Math.max(c.o,c.c)),y2=Y(Math.min(c.o,c.c));
     g+='<line x1="'+cx+'" x2="'+cx+'" y1="'+Y(c.h)+'" y2="'+Y(c.l)+'" stroke="'+col+'" stroke-width="1.4"/><rect x="'+(cx-bw/2)+'" y="'+y1+'" width="'+bw+'" height="'+Math.max(1.2,y2-y1)+'" fill="'+col+'"/>'});
   (cfg.lines||[]).forEach(function(L){var y=Y(L.p);if(y<pt||y>H-pb)return;var x0=L.t0?X(L.t0):pl,x1=L.t1?X(L.t1):W-pr;g+='<line x1="'+x0+'" x2="'+x1+'" y1="'+y+'" y2="'+y+'" stroke="'+L.color+'" stroke-width="'+(L.w||1.6)+'"'+(L.dash?' stroke-dasharray="'+L.dash+'"':'')+'/>'+(L.label?'<text x="'+(L.right?(W-pr-3):(x0+3))+'" y="'+(y-3)+'" font-size="12.5" font-weight="700" text-anchor="'+(L.right?'end':'start')+'" fill="'+L.color+'">'+esc(L.label)+'</text>':'')});
   (cfg.vlines||[]).forEach(function(v){var x=X(v.t);g+='<line x1="'+x+'" x2="'+x+'" y1="'+pt+'" y2="'+(H-pb)+'" stroke="'+v.color+'" stroke-width="1.6" stroke-dasharray="5 3"/><text x="'+(x+3)+'" y="'+(H-pb-4)+'" font-size="11" fill="'+v.color+'">'+esc(v.label)+'</text>'});
   (cfg.marks||[]).forEach(function(m){var x=X(m.t)+cfg.tf/(t1-t0)*(W-pl-pr)/2,y=Y(m.p),up=m.up;g+='<polygon points="'+(x-6)+','+(up?y+13:y-13)+' '+(x+6)+','+(up?y+13:y-13)+' '+x+','+y+'" fill="'+m.color+'"/><text x="'+x+'" y="'+(up?y+26:y-17)+'" font-size="12.5" font-weight="700" text-anchor="middle" fill="'+m.color+'">'+esc(m.txt)+'</text>'});
-  g+='</svg>';$(cfg.box).innerHTML=g;
-  var svg=document.getElementById(cfg.id);return {inv:function(ev){var r=svg.getBoundingClientRect(),y=(ev.clientY-r.top)/r.height*H;return hi-(y-pt)/(H-pt-pb)*(hi-lo)},inPlot:function(ev){var r=svg.getBoundingClientRect(),y=(ev.clientY-r.top)/r.height*H,x=(ev.clientX-r.left)/r.width*W;return y>pt&&y<H-pb&&x>pl},svg:svg}}
-/* ---------- ejercicio ---------- */
-var CHA=null,HINT=[];
+  g+=plab+'</svg>';$(cfg.box).innerHTML=g;
+  var svg=document.getElementById(cfg.id);return {invT:function(ev){var r=svg.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*W;return t0+(x-pl)/(W-pl-pr)*(t1-t0)},inv:function(ev){var r=svg.getBoundingClientRect(),y=(ev.clientY-r.top)/r.height*H;return hi-(y-pt)/(H-pt-pb)*(hi-lo)},inPlot:function(ev){var r=svg.getBoundingClientRect(),y=(ev.clientY-r.top)/r.height*H,x=(ev.clientX-r.left)/r.width*W;return y>pt&&y<H-pb&&x>pl},svg:svg}}
+/* ---------- previsión del método ---------- */
+function forecastAt(t0,last,lv,atr){var H=3600,up=lv.filter(function(L){return L.side==='H'&&L.v>last}).sort(function(a,b){return a.v-b.v})[0],dn=lv.filter(function(L){return L.side==='L'&&L.v<last}).sort(function(a,b){return b.v-a.v})[0];
+  if(!up&&!dn)return null;var tg=(up&&dn)?((up.v-last)<=(last-dn.v)?up:dn):(up||dn),s=tg.side==='H'?1:-1,other=s>0?dn:up,
+  h1=Math.max(0.75,Math.min(4,Math.abs(tg.v-last)/atr)),poke=0.25*atr,back=tg.v-s*0.25*atr,ret=other?other.v:tg.v-s*2.5*atr;
+  if(Math.abs(tg.v-ret)>3.5*atr)ret=tg.v-s*3.5*atr;
+  return {kind:'level',side:tg.side,Lv:tg.v,Lname:tg.name,other:other,ret:ret,t0:t0,p0:last,atr:atr,
+    A:[[t0,last],[t0+h1*H,tg.v+s*poke],[t0+(h1+0.5)*H,back],[t0+(h1+3)*H,ret]],
+    B:[[t0,last],[t0+h1*H,tg.v+s*poke],[t0+(h1+1)*H,tg.v+s*atr],[t0+(h1+3)*H,tg.v+s*2.2*atr]]}}
+function fcText(f){var s=f.side==='H'?1:-1,pc=(f.Lv/f.p0-1)*100;
+  if(f.kind==='setup'){var buy=f.dir>0;return {
+    head:'Ya hubo un <b>barrido de '+(buy?'mínimo':'máximo')+'</b>, así que el método busca '+(buy?'<b>compras</b>':'<b>ventas</b>')+'.',
+    A:'<b>A · Posible reversión (la buena para el método):</b> el precio '+(buy?'sube':'baja')+' hacia <b>'+fmt(f.tgtA,0)+'</b> y confirma el barrido.',
+    B:'<b>B · Posible continuación (el barrido falla):</b> el precio rompe el extremo del barrido ('+fmt(f.ext,0)+', '+(buy?'por debajo':'por encima')+') y sigue '+(buy?'bajando':'subiendo')+'. Ahí se invalida la idea.',
+    why:'Por qué: tras tomar la liquidez de '+(buy?'debajo del mínimo':'encima del máximo')+', el precio suele volver en sentido contrario.'}}
+  return {
+    head:'Elijo <b>«'+esc(f.Lname)+'»</b> ('+fmt(f.Lv,0)+', '+(pc>=0?'+':'')+fmt(pc,2)+' %) porque es el nivel con liquidez pendiente <b>más cercano</b> al precio: el precio suele ir a buscar el más cercano.',
+    A:'<b>A · Posible reversión (barrido):</b> el precio '+(s>0?'sube':'baja')+' hasta ese nivel, lo pasa un poco, cierra de vuelta dentro y '+(s>0?'baja':'sube')+' hacia '+(f.other?'«'+esc(f.other.name)+'» ('+fmt(f.other.v,0)+')':fmt(f.ret,0))+'.',
+    B:'<b>B · Posible continuación (ruptura):</b> cierra '+(s>0?'por encima':'por debajo')+' de ese nivel y sigue '+(s>0?'subiendo':'bajando')+' hacia '+fmt(f.B[3][1],0)+'.',
+    why:'Por qué: '+(s>0?'encima de un máximo hay stops de quienes vendieron y órdenes de quienes esperan la ruptura: es liquidez para que los grandes vendan':'debajo de un mínimo hay stops de quienes compraron y órdenes de quienes esperan la ruptura: es liquidez para que los grandes compren')+'; tras tomarla, el precio suele volver.'}}
+var BASE='En mis 236 sesiones de prueba: barrido y vuelta <b>43 %</b>, ruptura <b>21 %</b>, rango sin tocar nada <b>36 %</b>. Es orientativo, no una promesa.';
+/* ---------- práctica ---------- */
+var CHA=null,PR={step:0,tf:900,hint:0,hl:null,hs:0,shown:[],pick:null,pred:null,pts:[],k:0,timer:null,narr:[],msg:''};
+function lastPx(){return C[EX.i-1].c}
+function tolA(){return Math.max(lastPx()*0.0008,EX.atr*0.25)}
+function impLevels(){var lv=EX.levels,up=lv.filter(function(L){return L.side==='H'}).sort(function(a,b){return a.v-b.v}).slice(0,2),dn=lv.filter(function(L){return L.side==='L'}).sort(function(a,b){return b.v-a.v}).slice(0,2);return up.concat(dn).sort(function(a,b){return Math.abs(a.v-lastPx())-Math.abs(b.v-lastPx())})}
+function userHas(L){var t=tolA();return LINES.some(function(x){return x.type==='liq'&&Math.abs(x.p-L.v)<=t})}
+function isMarked(L){return userHas(L)||PR.shown.indexOf(L)>=0}
+function kindOf(L){var n=L.name,s=L.side==='H';if(/iguales/.test(n))return (s?'unos máximos iguales':'unos mínimos iguales');if(/ayer/.test(n))return 'el '+(s?'máximo':'mínimo')+' de ayer';if(/Londres/.test(n))return 'el '+(s?'máximo':'mínimo')+' de la sesión de Londres';if(/hoy/.test(n))return 'el '+(s?'máximo':'mínimo')+' de hoy';if(/4h/.test(n))return 'un '+(s?'máximo':'mínimo')+' claro de 4 horas';return 'un '+(s?'máximo':'mínimo')+' claro de 1 hora'}
+function whyLevel(L){var n=L.name,s=L.side==='H',x=s?'Encima hay stops de quienes vendieron en corto y órdenes de quienes esperan una ruptura.':'Debajo hay stops de quienes compraron y órdenes de quienes esperan que rompa a la baja.';
+  if(/iguales/.test(n))return 'Son <b>'+(s?'máximos':'mínimos')+' iguales</b>: dos picos a la misma altura. Mucha gente pone sus stops justo '+(s?'encima':'debajo')+', así que hay mucha liquidez acumulada.';
+  if(/ayer/.test(n))return 'Es el '+(s?'máximo':'mínimo')+' de <b>ayer</b>: todos los traders lo ven. '+x;
+  if(/Londres/.test(n))return 'Es el '+(s?'máximo':'mínimo')+' de la <b>sesión de Londres</b>: Nueva York suele ir a buscarlo. '+x;
+  if(/hoy/.test(n))return 'Es el '+(s?'máximo':'mínimo')+' de <b>hoy</b> hasta ahora y aún no se ha pasado. '+x;
+  if(/4h/.test(n))return 'Es un '+(s?'máximo':'mínimo')+' claro en velas de <b>4 horas</b>: pesa más que uno de 1 hora. '+x;
+  return 'Es un '+(s?'máximo':'mínimo')+' claro de <b>1 hora</b> que el precio no ha vuelto a tocar. '+x}
 function newEx(){if(!CAND.length)return;var tries=0,ci;do{ci=CAND[Math.floor(Math.random()*CAND.length)];tries++}while(LASTSEEN.indexOf(ci)>=0&&tries<20);LASTSEEN.push(ci);if(LASTSEEN.length>8)LASTSEEN.shift();
-  EX={i:ci,levels:levelsAt(ci),atr:atr1h(ci)};LINES=[];DONE=false;$('#selPred').value='';$('#resCard').style.display='none';$('#msg').innerHTML='';$('#tools').style.display='block';$('#bCheck').style.display='';
-  var m=mp(C[ci].t);$('#exInfo').innerHTML='Ejercicio: el gráfico acaba justo antes de las <b>'+pad(m.hh)+':00</b> de España ('+(m.hh===9?'Londres':'Nueva York')+'). Marca tu liquidez y elige qué pasará.';drawA()}
-function drawA(){var i=EX.i,sec=+$('#selTf').value,cut=C[i].t,n=sec===3600?72:60,cs=agg(C.slice(Math.max(0,i-n*sec/900-8),i),sec,cut).slice(-n),lines=[];
-  var m=mp(cut),fut=[[cut,cut+(m.hh===9?7200:9000),m.hh===9?'Londres':'N. York']];
-  if($('#chHint').checked||DONE)EX.levels.forEach(function(L){lines.push({p:L.v,color:L.side==='H'?'#c28a00':'#0b8f8f',dash:'6 4',w:1.2,label:(DONE?L.name.replace(/ \(.*\)/,''):'pista')})});
-  LINES.forEach(function(L){lines.push({p:L.p,color:L.type==='liq'?'#1f5fd6':(L.type==='max'?'#17693a':'#b3261e'),w:2,right:true,label:(L.type==='liq'?'Liquidez ':(L.type==='max'?'Mi máx ':'Mi mín '))+fmt(L.p,0)})});
-  CHA=draw({id:'svgA',box:'#chartA',cs:cs,tf:sec,t0:cs[0].t,t1:cut+14400,lines:lines,vlines:[{t:cut,label:'Corte',color:'#7b3fc4'}],futureBands:fut});
-  CHA.svg.onclick=function(e){if(DONE||!CHA.inPlot(e))return;var p=CHA.inv(e);if(TOOL!=='liq')LINES=LINES.filter(function(L){return L.type!==TOOL});LINES.push({type:TOOL,p:p});drawA();info()}}
-function info(){var n=LINES.filter(function(L){return L.type==='liq'}).length;$('#lineInfo').textContent=n+' línea(s) de liquidez'+(LINES.some(function(L){return L.type==='max'})?' · máx marcado':'')+(LINES.some(function(L){return L.type==='min'})?' · mín marcado':'')}
+  if(PR.timer)clearInterval(PR.timer);
+  EX={i:ci,levels:levelsAt(ci),atr:atr1h(ci)};EX.ev=firstEvent(ci,EX.levels,10)[0]||null;LINES=[];DONE=false;PR={step:0,tf:PR.tf,hint:0,hl:null,hs:0,shown:[],pick:null,pred:null,pts:[],k:0,timer:null,narr:[],msg:''};
+  $('#resCard').style.display='none';$('#msg').innerHTML='';
+  var m=mp(C[ci].t);$('#exInfo').innerHTML='Ejercicio: el gráfico acaba justo antes de las <b>'+pad(m.hh)+':00</b> de España ('+(m.hh===9?'Londres':'Nueva York')+').';drawA();coach()}
+function pathPts(){return [[C[EX.i].t,lastPx()]].concat(PR.pts)}
+function pathAt(t){var P=pathPts();if(t<P[0][0]||t>P[P.length-1][0])return null;for(var j=1;j<P.length;j++){if(t<=P[j][0]){var a=P[j-1],b=P[j],f=(t-a[0])/Math.max(1,b[0]-a[0]);return a[1]+(b[1]-a[1])*f}}return null}
+function pastN(sec){return sec===900?44:40}
+function drawA(){if(!EX)return;var i=EX.i,sec=PR.tf,cut=C[i].t,n=pastN(sec),k=DONE?10:PR.k,last=lastPx(),
+  cs=agg(C.slice(Math.max(0,i-n*sec/900-8),i+k),sec,Infinity),t0=cs[0].t,fut=Math.max(Math.round(0.55*(cut-t0)),4*3600),lines=[],incl=[],paths=[],lv=EX.levels;
+  var show=DONE?lv:PR.shown;show.forEach(function(L){incl.push(L.v);lines.push({p:L.v,color:L.side==='H'?'#c28a00':'#0b8f8f',dash:'6 4',w:1.4,label:L.name.replace(/ \(.*\)/,'')})});
+  LINES.forEach(function(L){if(L.type==='liq')lines.push({p:L.p,color:'#1f5fd6',w:2,right:true,label:'Liquidez '+fmt(L.p,0)})});
+  if(PR.step>=3||DONE){var P=pathPts();P.forEach(function(q){incl.push(q[1])});if(P.length>1||PR.step===3)paths.push({pts:P,color:'#17693a',w:2.6,dots:true,label:'Mi previsión',dy:-9})}
+  if(DONE&&EX.fcM){paths.push({pts:EX.fcM.A,color:'#7b3fc4',w:2,dash:'6 4',label:'Método A',dy:14,op:.9});}
+  var m=mp(cut),fb=[[cut,cut+(m.hh===9?7200:9000),m.hh===9?'Londres':'N. York']],vl=[{t:cut,label:'Corte',color:'#7b3fc4'}];if(PR.step>=3||DONE)vl.push({t:cut+9000,label:'Fin sesión',color:'#555'});
+  CHA=draw({id:'svgA',box:'#chartA',cs:cs,tf:sec,t0:t0,t1:cut+fut,lines:lines,vlines:vl,futureBands:fb,paths:paths,incl:incl});
+  CHA.svg.onclick=function(e){if(DONE||!CHA.inPlot(e))return;var p=CHA.inv(e);
+    if(PR.step===0){LINES.push({type:'liq',p:p});PR.msg='';drawA();coach()}
+    else if(PR.step===3){var t=CHA.invT(e);if(t<=cut)t=cut+450;t=Math.round(t/300)*300;if(t>cut+fut-300)t=cut+fut-300;PR.pts.push([t,p]);PR.pts.sort(function(a,b){return a[0]-b[0]});PR.msg='';drawA();coach()}}}
+function B(act,txt,cls){return '<button type="button" class="'+(cls||'sm')+'" data-act="'+act+'">'+txt+'</button>'}
+function coach(){if(!EX)return;var s=PR.step,h='',b=[],nL=LINES.filter(function(L){return L.type==='liq'}).length;
+  if(s===0){h='<b>Paso 1 de 4 · Marca la liquidez</b><br>La gente pone sus stops justo <b>encima de los máximos</b> y <b>debajo de los mínimos</b> que el precio aún no ha tocado, y el precio suele ir a buscarlos. <b>Toca el gráfico</b> para poner una raya en cada máximo o mínimo claro que veas (picos dobles, máximos del día anterior…).<br><span class="note">Rayas puestas: '+nL+'</span>';
+    b=[B('hint','💡 Pista'),B('undo','↩ Quitar última'),B('next0','Listo, corrígeme →','sm sel')]}
+  else if(s===1){h='<b>Paso 2 de 4 · Pregunta</b><br>¿Qué nivel crees que va a tocar el precio <b>primero</b> en las próximas 2 horas y media?';
+    b=[B('pickH','▲ Un máximo (arriba)'),B('pickL','▼ Un mínimo (abajo)'),B('pickN','➖ Ninguno (rango)'),B('hint','💡 Pista')]}
+  else if(s===2){h='<b>Paso 3 de 4 · Pregunta</b><br>Has dicho que tocará '+(PR.pick==='H'?'un <b>máximo</b>':'un <b>mínimo</b>')+'. Cuando lo toque, ¿qué hará?';
+    b=[B('ansS','↩ Lo barre y se da la vuelta'),B('ansB','➡ Lo rompe y sigue'),B('hint','💡 Pista')]}
+  else if(s===3){h='<b>Paso 4 de 4 · Dibuja tu previsión</b><br>Toca el gráfico en la zona vacía de la <b>derecha</b> (después de la línea violeta «Corte»), de izquierda a derecha, por donde crees que irá el precio. Con 3 o 4 puntos basta: llegada al nivel, pico, vuelta…<br><span class="note">Tu elección: '+esc(PL[PR.pred]||'rango')+' · puntos: '+PR.pts.length+'</span>';
+    b=[B('hint','💡 Pista'),B('undoP','↩ Quitar punto'),B('clearP','🗑 Borrar línea'),B('go','▶ Ver qué pasó','sm sel')]}
+  else{var k=PR.k;h='<b>Las velas van apareciendo</b> · '+k+' de 10 (cada una = 15 min)'+(DONE?' · <b>terminado</b>':'');
+    b=DONE?[]:[B('step','▶ Vela siguiente','sm sel'),B('play',PR.timer?'⏸ Pausa':'⏩ Reproducir'),B('finish','⏭ Terminar y corregir')]}
+  $('#coach').innerHTML='<div class="stage sw">'+h+(b.length?'<div class="row">'+b.join('')+'</div>':'')+(PR.msg?'<div class="warn">'+PR.msg+'</div>':'')+'</div>';
+  $('#msg').innerHTML=(s===4&&PR.narr.length)?'<div class="stage">'+PR.narr.slice(-6).join('<br>')+'</div>':''}
+function stepReveal(){if(DONE)return;PR.k++;var i=EX.i,k=PR.k,c=C[i+k-1],e=EX.ev,yp=pathAt(c.t+900),o='<b>'+hm(c.t)+'</b> · cierre '+fmt(c.c,0)+(yp?' · tu línea: '+fmt(yp,0)+' ('+(c.c>=yp?'+':'')+fmt((c.c/yp-1)*100,2)+' %)':'');
+  if(e&&e.k===i+k-1)o+=' · <span class="wait">'+(e.type==='sweep'?'🟣 pasa «'+esc(e.L.name.replace(/ \(.*\)/,''))+'» ('+fmt(e.L.v,0)+')':'⚡ rompe «'+esc(e.L.name.replace(/ \(.*\)/,''))+'»')+'</span>';
+  if(e&&e.type==='sweep'&&e.back===i+k-1&&e.back!==e.k)o+=' · <span class="ok">↩ cierra de vuelta dentro: barrido confirmado</span>';
+  if(e&&e.type==='sweep'&&e.k===i+k-1&&c.c*(e.L.side==='H'?-1:1)>e.L.v*(e.L.side==='H'?-1:1))o+=' · <span class="ok">y cierra de vuelta: barrido</span>';
+  PR.narr.push(o);if(k>=10){stopPlay();check();return}drawA();coach()}
+function stopPlay(){if(PR.timer){clearInterval(PR.timer);PR.timer=null}}
+function act(a){if(!EX||DONE)return;var last=lastPx(),imp,miss,L;PR.msg='';
+  if(a==='undo'){LINES.pop();drawA();coach();return}
+  if(a==='hint'){
+    if(PR.step===0){imp=impLevels();miss=imp.filter(function(x){return !isMarked(x)});
+      if(PR.hl&&PR.hs===1&&!isMarked(PR.hl)){PR.shown.push(PR.hl);PR.msg='<b>Aquí la tienes:</b> «'+esc(PR.hl.name)+'» ('+fmt(PR.hl.v,0)+'). '+whyLevel(PR.hl)+' Si quieres, tócala para marcarla tú.';PR.hs=0;PR.hl=null}
+      else if(!miss.length)PR.msg='Ya has marcado lo principal. Pulsa «Listo» y te digo qué más había.';
+      else{L=miss[0];PR.hl=L;PR.hs=1;PR.msg='💡 <b>Pista:</b> hay <b>'+kindOf(L)+'</b> sin marcar '+(L.side==='H'?'por encima':'por debajo')+' del precio, a unos '+fmt(Math.abs(L.v/last-1)*100,1)+' %. Búscalo en el gráfico. Si no lo ves, pulsa otra vez «Pista» y te lo enseño.'}}
+    else if(PR.step===1){var u=EX.levels.filter(function(x){return x.side==='H'}).sort(function(a,b){return a.v-b.v})[0],d=EX.levels.filter(function(x){return x.side==='L'}).sort(function(a,b){return b.v-a.v})[0];
+      PR.msg='💡 El precio suele ir primero al nivel con liquidez <b>más cercano</b>. '+(u?'El máximo pendiente más cercano está a <b>+'+fmt((u.v/last-1)*100,2)+' %</b>. ':'')+(d?'El mínimo pendiente más cercano está a <b>'+fmt((d.v/last-1)*100,2)+' %</b>.':'')+' (Mide tú también en el gráfico).'}
+    else if(PR.step===2)PR.msg='💡 <b>Barrido</b> = el precio pasa el nivel y una vela cierra de vuelta dentro. <b>Ruptura</b> = cierra fuera y sigue. En el vídeo, la mayoría de las veces el precio se da la vuelta porque la gente cree que va a seguir. '+BASE;
+    else if(PR.step===3){if(PR.pred==='sweepH')PR.msg='💡 Sube hasta el máximo, lo pasa un poco (salta stops), cierra de vuelta dentro y <b>baja</b>. Puntos: subida → pico justo encima del nivel → vuelta → bajada.';
+      else if(PR.pred==='sweepL')PR.msg='💡 Baja hasta el mínimo, lo pasa un poco, cierra de vuelta dentro y <b>sube</b>. Puntos: bajada → pico bajo justo debajo del nivel → vuelta → subida.';
+      else if(PR.pred==='breakH')PR.msg='💡 Sube, pasa el máximo y <b>sigue subiendo</b> sin volver: pocos puntos y siempre hacia arriba.';
+      else if(PR.pred==='breakL')PR.msg='💡 Baja, pasa el mínimo y <b>sigue bajando</b> sin volver.';
+      else PR.msg='💡 Rango: la línea se mueve de lado sin pasar ningún nivel.'}
+    drawA();coach();return}
+  if(a==='next0'){imp=impLevels();var found=imp.filter(userHas),miss2=imp.filter(function(x){return !userHas(x)}),t=tolA(),extra=LINES.filter(function(x){return x.type==='liq'&&!EX.levels.some(function(V){return Math.abs(V.v-x.p)<=t})}).length;
+    miss2.forEach(function(x){if(PR.shown.indexOf(x)<0)PR.shown.push(x)});
+    PR.msg='Marcaste <b>'+found.length+' de '+imp.length+'</b> niveles principales.'+(miss2.length?' Te faltaron (ya los dibujé): '+miss2.map(function(x){return '<b>'+esc(x.name.replace(/ \(.*\)/,''))+'</b> ('+fmt(x.v,0)+')'}).join(', ')+'. '+whyLevel(miss2[0]):' ¡Todos!')+(extra?' Tus rayas sin nivel real cerca: '+extra+' (no pasa nada, pero no eran liquidez clara).':'');
+    PR.step=1;drawA();coach();return}
+  if(a==='pickH'||a==='pickL'){PR.pick=a==='pickH'?'H':'L';PR.step=2;coach();return}
+  if(a==='pickN'){PR.pick='N';PR.pred='rango';PR.step=3;coach();return}
+  if(a==='ansS'||a==='ansB'){var sw=a==='ansS';PR.pred=PR.pick==='H'?(sw?'sweepH':'breakH'):(sw?'sweepL':'breakL');PR.step=3;drawA();coach();return}
+  if(a==='undoP'){PR.pts.pop();drawA();coach();return}
+  if(a==='clearP'){PR.pts=[];drawA();coach();return}
+  if(a==='go'){if(PR.pts.length<2){PR.msg='Pon al menos 2 puntos en la zona vacía de la derecha para dibujar tu previsión.';coach();return}PR.step=4;PR.k=0;PR.narr=[];drawA();coach();return}
+  if(a==='step'){stepReveal();return}
+  if(a==='play'){if(PR.timer){stopPlay()}else{PR.timer=setInterval(stepReveal,800)}coach();return}
+  if(a==='finish'){stopPlay();PR.k=10;check();return}}
+function setPathLines(){LINES=LINES.filter(function(L){return L.type==='liq'});var P=pathPts().filter(function(q){return q[0]<=C[EX.i].t+9000});if(P.length<2)return;var mx=-Infinity,mn=Infinity;P.forEach(function(q){if(q[1]>mx)mx=q[1];if(q[1]<mn)mn=q[1]});LINES.push({type:'max',p:mx});LINES.push({type:'min',p:mn})}
 var PL={sweepH:'barre un máximo y se da la vuelta (baja)',sweepL:'barre un mínimo y se da la vuelta (sube)',breakH:'rompe un máximo y sigue subiendo',breakL:'rompe un mínimo y sigue bajando',rango:'no barre nada (rango)'};
-function check(){if(!EX||DONE)return;var pred=$('#selPred').value;if(!pred){$('#msg').innerHTML='<div class="warn">Elige primero qué crees que hará el precio.</div>';return}
-  DONE=true;var i=EX.i,lv=EX.levels,atr=EX.atr,tol=Math.max(C[i-1].c*0.0008,atr*0.25),ev=firstEvent(i,lv,10),e=ev[0]||null;
+function check(){if(!EX||DONE)return;var pred=PR.pred||'rango';PR.k=10;stopPlay();setPathLines();EX.fcM=forecastAt(C[EX.i].t,lastPx(),EX.levels,EX.atr);DONE=true;PR.step=4;var i=EX.i,lv=EX.levels,atr=EX.atr,tol=Math.max(C[i-1].c*0.0008,atr*0.25),ev=firstEvent(i,lv,10),e=ev[0]||null;
   var real=e?(e.type==='sweep'?(e.L.side==='H'?'sweepH':'sweepL'):(e.L.side==='H'?'breakH':'breakL')):'rango';
   var hi=-Infinity,lo=Infinity,k;for(k=i;k<i+10&&k<C.length;k++){if(C[k].h>hi)hi=C[k].h;if(C[k].l<lo)lo=C[k].l}
   var liq=LINES.filter(function(L){return L.type==='liq'}),mx=LINES.filter(function(L){return L.type==='max'})[0],mn=LINES.filter(function(L){return L.type==='min'})[0];
@@ -249,7 +330,10 @@ function check(){if(!EX||DONE)return;var pred=$('#selPred').value;if(!pred){$('#
     if(!es.ok)h+=esc(es.why);else{var dn=es.dir>0?'COMPRA':'VENTA';h+='Cambio de estructura a las '+hm(C[es.ce].t)+'. Desequilibrio de las '+hm(C[es.a].t)+'–'+hm(C[es.a+2].t+900)+'. '+dn+' en <b>'+fmt(es.entry,0)+'</b>, stop en el extremo del barrido <b>'+fmt(es.stop,0)+'</b>, objetivo 1 a 2 en <b>'+fmt(es.tgt,0)+'</b>. Resultado: ';
       h+=es.out==='objetivo'?'<span class="up">llegó al objetivo (+2 veces lo arriesgado)</span>':es.out==='stop'?'<span class="down">saltó el stop (−1)</span>':es.out==='noentra'?'el precio no volvió a tocar el desequilibrio: <b>no se habría entrado</b>':'sigue abierta al acabar los datos'}h+='</p>'}
   else if(e)h+='<p class="note">Como fue una ruptura y no un barrido, el método no daba entrada.</p>';
-  $('#resBox').innerHTML=h;$('#resCard').style.display='block';$('#bCheck').style.display='none';
+  $('#resBox').innerHTML=h;var P4=pathPts(),fin=P4[P4.length-1][1],real0=C[i-1].c,realEnd=C[Math.min(C.length-1,i+9)].c,dirU=fin>real0?1:-1,dirR=realEnd>real0?1:-1,dirOk=dirU===dirR;
+  h+='<h3>Tu previsión dibujada</h3><p>Dirección al final de la sesión: tú <b>'+(dirU>0?'↑ subida':'↓ bajada')+'</b> ('+fmt((fin/real0-1)*100,2)+' %), real <b>'+(dirR>0?'↑ subida':'↓ bajada')+'</b> ('+fmt((realEnd/real0-1)*100,2)+' %) → '+(dirOk?'<span class="up">✔ dirección acertada</span>':'<span class="down">✘ dirección fallada</span>')+'.<br>Pasos 2 y 3 (tu elección): '+esc(PL[pred])+' → '+(pred===real?'<span class="up">✔</span>':'<span class="down">✘</span>')+'.</p>';
+  if(EX.fcM){var ft=fcText(EX.fcM);h+='<h3>Lo que habría previsto el método en ese momento</h3><p>'+ft.head+'</p><p>'+ft.A+'</p><p>'+ft.B+'</p><p>Lo que ocurrió de verdad: <b>'+(real==='rango'?'rango (no tocó ningún nivel)':(real.indexOf('sweep')===0?'barrido y vuelta → coincide con A':'ruptura → coincide con B'))+'</b>. Con una sola sesión no se puede sacar ninguna conclusión.</p>'}
+  $('#resBox').innerHTML=h;$('#resCard').style.display='block';
   /* gráfico B */
   var a0=Math.max(0,i-12),a1=Math.min(C.length,i+30),cs=C.slice(a0,a1),lines=[],boxes=[],marks=[];
   lv.forEach(function(L){var imp=(e&&e.L===L)||L.st>=3;lines.push({p:L.v,color:L.side==='H'?'#c28a00':'#0b8f8f',dash:'6 4',w:imp?1.6:1,label:imp?L.name.replace(/ \(.*\)/,''):''})});
@@ -257,10 +341,11 @@ function check(){if(!EX||DONE)return;var pred=$('#selPred').value;if(!pred){$('#
   if(e){marks.push({t:C[e.k].t,p:e.L.side==='H'?C[e.k].h:C[e.k].l,up:e.L.side==='L',color:e.type==='sweep'?'#7b3fc4':'#555',txt:e.type==='sweep'?'Barrido':'Ruptura'})}
   if(es&&es.ok){marks.push({t:C[es.ce].t,p:es.dir>0?C[es.ce].h:C[es.ce].l,up:es.dir<0,color:'#1f5fd6',txt:'CE'});boxes.push({t0:C[es.a].t,t1:C[es.a+2].t+900,p0:es.dir>0?C[es.a].h:C[es.a+2].h,p1:es.dir>0?C[es.a+2].l:C[es.a].l,fill:'#1f5fd655'});
     var xe=es.endK!==null?C[es.endK].t+900:C[a1-1].t+900,xs=C[es.a+2].t;lines.push({p:es.entry,color:'#1f5fd6',w:1.6,t0:xs,t1:xe,label:'Entrada'});lines.push({p:es.stop,color:'#b3261e',w:1.6,t0:xs,t1:xe,label:'Stop'});lines.push({p:es.tgt,color:'#17693a',w:1.6,t0:xs,t1:xe,label:'Objetivo'})}
-  draw({id:'svgB',box:'#chartB',cs:cs,tf:900,t0:cs[0].t,t1:cs[cs.length-1].t+900,lines:lines,boxes:boxes,marks:marks,vlines:[{t:C[i].t,label:'Corte',color:'#7b3fc4'},{t:C[Math.min(C.length-1,i+9)].t+900,label:'Fin sesión',color:'#555'}]});
+  var bpaths=[{pts:P4.filter(function(q){return true}),color:'#17693a',w:2.4,dots:true,label:'Tu previsión',dy:-9}],bincl=P4.map(function(q){return q[1]});if(EX.fcM){bpaths.push({pts:EX.fcM.A,color:'#7b3fc4',w:2,dash:'6 4',label:'Método A',dy:14});bpaths.push({pts:EX.fcM.B,color:'#777',w:1.6,dash:'3 4',label:'Método B',dy:14,op:.8});bincl=bincl.concat([EX.fcM.A[3][1],EX.fcM.B[3][1]])}
+  draw({id:'svgB',box:'#chartB',cs:cs,tf:900,t0:cs[0].t,t1:Math.max(cs[cs.length-1].t+900,C[i].t+9000+1800),paths:bpaths,incl:bincl,lines:lines,boxes:boxes,marks:marks,vlines:[{t:C[i].t,label:'Corte',color:'#7b3fc4'},{t:C[Math.min(C.length-1,i+9)].t+900,label:'Fin sesión',color:'#555'}]});
   $('#legB').innerHTML='<span class="dot" style="background:#c28a00"></span>máximos con liquidez · <span class="dot" style="background:#0b8f8f"></span>mínimos con liquidez · <span class="dot" style="background:#1f5fd6"></span>tus rayas / entrada · <span class="dot" style="background:#7b3fc4"></span>barrido · CE = cambio de estructura · cuadro azul = desequilibrio';
   drawA();
-  ST.res.push({ts:Math.floor(Date.now()/1000),when:mp(C[i].t).date+' '+pad(mp(C[i].t).hh)+':00',n:liq.length,ok:ok,swept:foundSwept,pred:pred===real,realT:real});try{localStorage.setItem(SKEY,JSON.stringify(ST))}catch(x){}
+  ST.res.push({ts:Math.floor(Date.now()/1000),when:mp(C[i].t).date+' '+pad(mp(C[i].t).hh)+':00',n:liq.length,ok:ok,swept:foundSwept,pred:pred===real,realT:real,dirOk:dirOk});try{localStorage.setItem(SKEY,JSON.stringify(ST))}catch(x){}
   $('#resCard').scrollIntoView({behavior:'smooth'})}
 /* ---------- operar en vivo ---------- */
 var F=null,LIVEOK=false,DET=null,TAPF='entry',AL={on:false,ctx:null,sig:null},CA=null;
@@ -283,20 +368,48 @@ function stateHtml(lv,last){var h='',D=DET;
       cls=es.out==='objetivo'||es.out==='abierta'?(es.dir>0?'buy':'sell'):'';
     h+='<div class="stage '+cls+'"><b>'+st+'</b><br>Cambio de estructura a las '+hm(C[es.ce].t)+' · desequilibrio de las '+hm(C[es.a].t)+'–'+hm(C[es.a+2].t+900)+'.<br><b>'+(es.dir>0?'COMPRA':'VENTA')+'</b> en <b>'+fmt(es.entry,0)+'</b> · stop <b>'+fmt(es.stop,0)+'</b> · objetivo (1 a 2) <b>'+fmt(es.tgt,0)+'</b>'+(es.out==='abierta'?'<br>Ahora: '+fmt(((last-es.entry)*es.dir/Math.abs(es.entry-es.stop)),2)+' veces lo arriesgado.':'')+'</div>'}
   return h+near()}
-function operar(){if(!C.length)return;var i=C.length,sec=+$('#selTfE').value,n=sec===900?96:sec===3600?72:60,last=F?F.c:C[i-1].c,arr=C.slice(Math.max(0,i-n*sec/900-8));if(F)arr=arr.concat([F]);
-  var cs=agg(arr,sec,Infinity).slice(-n),lv=levelsAt(i),lines=[],marks=[],boxes=[];DET=detect();
+var FC=null,FCLOG=[];try{FC=JSON.parse(localStorage.getItem('liq-fc'));FCLOG=JSON.parse(localStorage.getItem('liq-fclog'))||[]}catch(e){}
+function fcSave(){try{localStorage.setItem('liq-fc',JSON.stringify(FC));localStorage.setItem('liq-fclog',JSON.stringify(FCLOG.slice(-200)))}catch(e){}}
+function fcEval(fc){var bars=[],k;for(k=C.length-1;k>=0&&C[k].t>=fc.t0;k--)bars.unshift(C[k]);var j,b,n;
+  if(fc.kind==='setup'){for(j=0;j<bars.length;j++){b=bars[j];if(fc.dir>0?b.l<fc.ext:b.h>fc.ext)return {out:'B',t:b.t+900,touched:true};if(fc.dir>0?b.h>=fc.tgtA:b.l<=fc.tgtA)return {out:'A',t:b.t+900,touched:true}}return {out:null,touched:false}}
+  var s=fc.side==='H'?1:-1;for(j=0;j<bars.length;j++){b=bars[j];if(s>0?b.h>fc.Lv:b.l<fc.Lv){if(s>0?b.c<=fc.Lv:b.c>=fc.Lv)return {out:'A',t:b.t+900,touched:true};n=bars[j+1];if(!n)return {out:null,touched:true};return (s>0?n.c<=fc.Lv:n.c>=fc.Lv)?{out:'A',t:n.t+900,touched:true}:{out:'B',t:n.t+900,touched:true}}}
+  return {out:null,touched:false}}
+function fcMake(lv,last,atr,t0){var D=DET,i=C.length;
+  if(D&&D.e){var e=D.e,es=D.es,dir=e.L.side==='L'?1:-1,ext=dir>0?C[e.k].l:C[e.k].h,tg=null,usable=true;
+    if(es&&es.ok){if(es.out==='objetivo'||es.out==='stop'||es.inval)usable=false;else tg=es.tgt}
+    else{var cand=lv.filter(function(L){return dir>0?(L.side==='H'&&L.v>last):(L.side==='L'&&L.v<last)}).sort(function(a,b){return dir>0?a.v-b.v:b.v-a.v})[0];tg=cand?cand.v:last+dir*2.5*atr}
+    if(usable&&tg&&(dir>0?last>ext:last<ext)){var H=3600,A=(es&&es.ok&&es.fill<0)?[[t0,last],[t0+0.5*H,es.entry],[t0+3*H,tg]]:[[t0,last],[t0+0.5*H,last-dir*0.3*atr],[t0+3*H,tg]],
+        Bp=[[t0,last],[t0+1*H,ext-dir*0.6*atr],[t0+3*H,ext-dir*2*atr]];
+      return {kind:'setup',dir:dir,ext:ext,tgtA:tg,t0:t0,p0:last,atr:atr,A:A,B:Bp,res:null}}}
+  var f=forecastAt(t0,last,lv,atr);if(f)f.res=null;return f}
+function fcStep(lv,last,atr,t0){var changed=false;
+  if(FC&&!FC.res){var r=fcEval(FC);if(r.out){FC.res=r.out;FC.resT=r.t;FCLOG.push({ts:FC.t0,out:r.out,kind:FC.kind});changed=true}else if(t0-FC.t0>8*3600){FC.res='R';FC.resT=t0;FCLOG.push({ts:FC.t0,out:'R',kind:FC.kind});changed=true}else if(r.touched&&!FC.touched){FC.touched=true;changed=true}}
+  if(!FC||(FC.res&&t0-FC.resT>3600)){FC=fcMake(lv,last,atr,t0);changed=true}
+  if(changed)fcSave();return FC}
+function fcHtml(last){if(!FC)return '<div class="stage"><b>🔮 Previsión</b><br>Ahora mismo no hay niveles claros cerca del precio.</div>';var f=FC,t=fcText(f),st;
+  if(f.res==='A')st='<span class="ok">✅ Se cumplió A: hubo barrido y reversión.</span>';else if(f.res==='B')st='<span class="down">❌ Se cumplió B: el nivel se rompió (continuación). La idea de reversión falló.</span>';else if(f.res==='R')st='<span class="wait">⚪ Pasaron 8 horas sin resolverse: se descarta.</span>';
+  else if(f.kind==='setup')st='<span class="wait">⏳ En curso. Las velas dirán si llega al objetivo (A) o pierde el extremo del barrido (B).</span>';
+  else st=f.touched?'<span class="wait">⏳ El precio ya tocó el nivel: falta ver si cierra de vuelta dentro (A) o fuera (B).</span>':'<span class="wait">⏳ Aún no ha tocado el nivel. Las velas decidirán.</span>';
+  var n={A:0,B:0,R:0};FCLOG.forEach(function(x){if(n[x.out]!==undefined)n[x.out]++});var tot=n.A+n.B+n.R;
+  return '<div class="stage sw"><b>🔮 Previsión (es una hipótesis, no una certeza)</b> · hecha a las '+hm(f.t0)+' con el precio en '+fmt(f.p0,0)+'<p style="margin:6px 0">'+t.head+'</p><p style="margin:6px 0;color:#7b3fc4">'+t.A+'</p><p style="margin:6px 0;color:var(--mute)">'+t.B+'</p><p class="note" style="margin:6px 0">'+t.why+'</p><p style="margin:6px 0">Estado: '+st+'</p><p class="note" style="margin:6px 0">'+BASE+'</p>'+(tot?'<p class="note" style="margin:6px 0">Mis previsiones ya resueltas: A '+n.A+' · B '+n.B+' · sin resolver '+n.R+' (total '+tot+'). Pocas para sacar conclusiones.</p>':'')+'</div>'}
+function fbands(a,b){var out=[],t,q;for(t=Math.ceil(a/900)*900;t<b;t+=900){q=mp(t);if(q.mm===0&&q.hh===9)out.push([t,t+7200,'Londres']);if(q.mm===0&&q.hh===14)out.push([t,t+9000,'N. York'])}return out}
+function operar(){if(!C.length)return;var i=C.length,sec=+$('#selTfE').value,n=sec===900?64:sec===3600?48:40,last=F?F.c:C[i-1].c,arr=C.slice(Math.max(0,i-n*sec/900-8));if(F)arr=arr.concat([F]);
+  var cs=agg(arr,sec,Infinity).slice(-n),lv=levelsAt(i),lines=[],marks=[],boxes=[],paths=[],incl=[],atr=atr1h(i),tEnd=(F?F.t+900:C[i-1].t+900),t0f=F?F.t:C[i-1].t+900;DET=detect();
   lv.forEach(function(L){var imp=L.st>=3;lines.push({p:L.v,color:L.side==='H'?'#c28a00':'#0b8f8f',dash:'6 4',w:imp?1.6:1,label:imp?L.name.replace(/ \(.*\)/,'')+' '+fmt((L.v/last-1)*100,1)+'%':''})});
   lines.push({p:last,color:'#1f5fd6',w:1,right:true,label:fmt(last,0)});
   var D=DET;if(D&&D.e){var e=D.e,es=D.es;marks.push({t:C[e.k].t,p:e.L.side==='H'?C[e.k].h:C[e.k].l,up:e.L.side==='L',color:'#7b3fc4',txt:'Barrido'});lines.push({p:e.L.v,color:'#7b3fc4',w:1.3,dash:'2 3',t0:C[e.k].t-3*sec,t1:C[e.k].t+6*sec,label:''});
     if(es&&es.ok){marks.push({t:C[es.ce].t,p:es.dir>0?C[es.ce].h:C[es.ce].l,up:es.dir<0,color:'#1f5fd6',txt:'CE'});boxes.push({t0:C[es.a].t,t1:C[es.a+2].t+900,p0:es.dir>0?C[es.a].h:C[es.a+2].h,p1:es.dir>0?C[es.a+2].l:C[es.a].l,fill:'#1f5fd655'});
       var xs=C[es.a+2].t,xe=es.endK!==null?C[es.endK].t+900:C[i-1].t+900+sec*3;lines.push({p:es.entry,color:'#1f5fd6',w:1.6,t0:xs,t1:xe,label:'Entrada'});lines.push({p:es.stop,color:'#b3261e',w:1.6,t0:xs,t1:xe,label:'Stop'});lines.push({p:es.tgt,color:'#17693a',w:1.6,t0:xs,t1:xe,label:'Objetivo'})}}
-  var cdir=+$('#cDir').value,ce=pnum('#cE'),csx=pnum('#cS'),ctx=CA&&CA.tgt;if(ce)lines.push({p:ce,color:'#1f5fd6',w:2,right:true,label:'Mi entrada'});if(csx)lines.push({p:csx,color:'#b3261e',w:2,right:true,label:'Mi stop'});if(ctx)lines.push({p:ctx,color:'#17693a',w:2,right:true,label:'Mi objetivo'});
-  var tEnd=(F?F.t+900:C[i-1].t+900);
-  var chE=draw({id:'svgE',box:'#chartE',cs:cs,tf:sec,t0:cs[0].t,t1:tEnd+sec*4,lines:lines,marks:marks,boxes:boxes});
-  chE.svg.onclick=function(ev){if(!chE.inPlot(ev))return;var p=chE.inv(ev),el=TAPF==='entry'?'#cE':(TAPF==='stop'?'#cS':'#cT');$(el).value=String(Math.round(p*10)/10).replace('.',',');if(TAPF==='entry'&&!pnum('#cS')){}calcRun()};
+  var ce=pnum('#cE'),csx=pnum('#cS'),ctx=CA&&CA.tgt;if(ce)lines.push({p:ce,color:'#1f5fd6',w:2,right:true,label:'Mi entrada'});if(csx)lines.push({p:csx,color:'#b3261e',w:2,right:true,label:'Mi stop'});if(ctx)lines.push({p:ctx,color:'#17693a',w:2,right:true,label:'Mi objetivo'});
+  var f=fcStep(lv,last,atr,t0f),vl=[];
+  if(f){var rA=f.res==='A',rB=f.res==='B';paths.push({pts:f.A,color:'#7b3fc4',w:rB?1.6:2.6,dash:'7 5',label:'A · reversión'+(rA?' ✔':''),dy:-8,op:rB?.35:1});paths.push({pts:f.B,color:'#777',w:rA?1.4:2.2,dash:'3 4',label:'B · continuación'+(rB?' ✔':''),dy:14,op:rA?.3:.9});f.A.concat(f.B).forEach(function(q){incl.push(q[1])});if(f.t0>=cs[0].t)vl.push({t:f.t0,label:'previsión',color:'#7b3fc4'})}
+  var fut=(sec===900?36:sec===3600?16:10)*sec,t1=tEnd+fut;
+  var chE=draw({id:'svgE',box:'#chartE',cs:cs,tf:sec,t0:cs[0].t,t1:t1,lines:lines,marks:marks,boxes:boxes,paths:paths,incl:incl,vlines:vl,futureBands:fbands(tEnd,t1)});
+  chE.svg.onclick=function(ev){if(!chE.inPlot(ev))return;var p=chE.inv(ev),el=TAPF==='entry'?'#cE':(TAPF==='stop'?'#cS':'#cT');$(el).value=String(Math.round(p*10)/10).replace('.',',');calcRun()};
+  $('#fcBox').innerHTML=fcHtml(last);
   $('#stateBox').innerHTML=stateHtml(lv,last);
   var age=F?0:Math.round((Date.now()/1000-(C[i-1].t+900))/60);$('#liveInfo').innerHTML='Precio: <b>'+fmt(last,0)+'</b> · '+(LIVEOK?'<span class="ok">en vivo</span>':'<span class="wait">datos del archivo (puede ir con retraso de '+age+' min)</span>')+' · última vela cerrada: '+mp(C[i-1].t).dm+' '+hm(C[i-1].t);
-  $('#legE').innerHTML='<span class="dot" style="background:#c28a00"></span>máximos con liquidez pendientes · <span class="dot" style="background:#0b8f8f"></span>mínimos pendientes · <span class="dot" style="background:#7b3fc4"></span>barrido · CE = cambio de estructura · cuadro azul = desequilibrio · franja amarilla = sesión.';
+  $('#legE').innerHTML='<span class="dot" style="background:#c28a00"></span>máximos con liquidez pendientes · <span class="dot" style="background:#0b8f8f"></span>mínimos pendientes · línea violeta discontinua = previsión A (reversión) · gris = previsión B (continuación) · <span class="dot" style="background:#7b3fc4"></span>barrido · CE = cambio de estructura · cuadro azul = desequilibrio · franja amarilla = sesión.';
   var sig=D&&D.e?(D.e.k+'|'+(D.es&&D.es.ok?D.es.a+'|'+D.es.out:(D.es?D.es.ce:'')))+'':'none';
   if(AL.sig!==null&&sig!==AL.sig&&AL.on&&sig!=='none'&&((D.es&&D.es.ok)||inSession(C[D.e.k].t))){notify(D.es&&D.es.ok?'Entrada detectada ('+(D.es.dir>0?'compra':'venta')+')':'Barrido detectado',D.es&&D.es.ok?'Entrada '+fmt(D.es.entry,0)+' · stop '+fmt(D.es.stop,0)+' · objetivo '+fmt(D.es.tgt,0):'Barrido de '+(D.e.L.side==='L'?'mínimo':'máximo')+' en '+esc(D.e.L.name)+'. Espera confirmación.')}
   AL.sig=sig}
@@ -317,17 +430,16 @@ function liveFetch(){fetch('https://api.exchange.coinbase.com/products/BTC-USD/c
     LIVEOK=true;if($('#vE').style.display!=='none')operar()}).catch(function(){LIVEOK=false})}
 /* ---------- resultados ---------- */
 function stats(){var R=ST.res,n=R.length;if(!n){$('#statBox').innerHTML='<p class="note">Aún no has hecho ningún ejercicio.</p>';$('#statRows').innerHTML='';return}
-  var ln=0,lo=0,sw=0,swn=0,pk=0;R.forEach(function(r){ln+=r.n;lo+=r.ok;if(r.swept!==null){swn++;if(r.swept)sw++}if(r.pred)pk++});
-  $('#statBox').innerHTML='<div class="grid"><div class="kpi"><span>Ejercicios</span><b>'+n+'</b></div><div class="kpi"><span>Rayas bien puestas</span><b>'+(ln?Math.round(lo/ln*100):0)+' %</b></div><div class="kpi"><span>Nivel barrido encontrado</span><b>'+(swn?Math.round(sw/swn*100):0)+' %</b></div><div class="kpi"><span>Predicción acertada</span><b>'+Math.round(pk/n*100)+' %</b></div></div><p class="note">Con 5 opciones de predicción, acertar al azar da un 20 %. Con menos de 30 ejercicios los porcentajes engañan.</p>';
+  var ln=0,lo=0,sw=0,swn=0,pk=0,dk=0,dn2=0;R.forEach(function(r){if(r.dirOk!==undefined){dn2++;if(r.dirOk)dk++}ln+=r.n;lo+=r.ok;if(r.swept!==null){swn++;if(r.swept)sw++}if(r.pred)pk++});
+  $('#statBox').innerHTML='<div class="grid"><div class="kpi"><span>Ejercicios</span><b>'+n+'</b></div><div class="kpi"><span>Rayas bien puestas</span><b>'+(ln?Math.round(lo/ln*100):0)+' %</b></div><div class="kpi"><span>Nivel barrido encontrado</span><b>'+(swn?Math.round(sw/swn*100):0)+' %</b></div><div class="kpi"><span>Predicción acertada</span><b>'+Math.round(pk/n*100)+' %</b></div><div class="kpi"><span>Dirección de mi línea acertada</span><b>'+(dn2?Math.round(dk/dn2*100)+' %':'–')+'</b></div></div><p class="note">Con 5 opciones de predicción, acertar al azar da un 20 %. Con menos de 30 ejercicios los porcentajes engañan.</p>';
   $('#statRows').innerHTML=R.slice().reverse().slice(0,20).map(function(r){return '<tr><td>'+esc(r.when)+'</td><td>'+(r.when.slice(-5)==='09:00'?'Londres':'N. York')+'</td><td>'+r.ok+'/'+r.n+'</td><td>'+(r.swept===null?'–':(r.swept?'✔':'✘'))+'</td><td>'+(r.pred?'✔':'✘')+'</td></tr>'}).join('')}
 /* ---------- carga y eventos ---------- */
 function tab(w){['P','E','R'].forEach(function(k){$('#v'+k).style.display=k===w?'block':'none';$('#tab'+k).className=k===w?'sel':''});if(w==='E')operar();if(w==='R')stats()}
 try{ST=JSON.parse(localStorage.getItem(SKEY))||{res:[]}}catch(e){ST={res:[]}}
 $('#tabP').onclick=function(){tab('P')};$('#tabE').onclick=function(){tab('E')};$('#tabR').onclick=function(){tab('R')};
-$('#bNew').onclick=newEx;$('#bNext').onclick=function(){newEx();$('#bNew').scrollIntoView({behavior:'smooth'})};$('#bCheck').onclick=check;
-$('#selTf').onchange=function(){if(EX)drawA()};$('#chHint').onchange=function(){if(EX)drawA()};$('#selTfE').onchange=operar;$('#bRefE').onclick=function(){liveFetch();operar()};
-$('#bUndo').onclick=function(){if(!DONE){LINES.pop();drawA();info()}};$('#bClear').onclick=function(){if(!DONE){LINES=[];drawA();info()}};
-Array.prototype.forEach.call(document.querySelectorAll('[data-tool]'),function(b){b.onclick=function(){TOOL=b.getAttribute('data-tool');Array.prototype.forEach.call(document.querySelectorAll('[data-tool]'),function(x){x.className='sm'+(x===b?' sel':'')})}});
+$('#bNew').onclick=newEx;$('#bNext').onclick=function(){newEx();$('#bNew').scrollIntoView({behavior:'smooth'})};$('#coach').onclick=function(e){var a=e.target.closest&&e.target.closest('[data-act]');if(a)act(a.getAttribute('data-act'))};
+Array.prototype.forEach.call(document.querySelectorAll('[data-ptf]'),function(b){b.onclick=function(){PR.tf=+b.getAttribute('data-ptf');Array.prototype.forEach.call(document.querySelectorAll('[data-ptf]'),function(x){x.className='sm'+(x===b?' sel':'')});if(EX)drawA()}});
+$('#selTfE').onchange=operar;$('#bRefE').onclick=function(){liveFetch();operar()};
 Array.prototype.forEach.call(document.querySelectorAll('[data-tap]'),function(b){b.onclick=function(){TAPF=b.getAttribute('data-tap');Array.prototype.forEach.call(document.querySelectorAll('[data-tap]'),function(x){x.className='sm'+(x===b?' sel':'')})}});
 ['cDir','cE','cS','cT','cR','cK','cP','cC'].forEach(function(id){$('#'+id).addEventListener('input',calcRun);$('#'+id).addEventListener('change',function(){calcRun();if($('#vE').style.display!=='none')operar()})});
 $('#bPx').onclick=function(){var p=F?F.c:C[C.length-1].c;$('#cE').value=String(Math.round(p*10)/10).replace('.',',');calcRun();operar()};
@@ -337,6 +449,7 @@ function alUi(){$('#bAlert').textContent=AL.on?'🔔 Avisos: encendidos':'🔕 A
 $('#bAlert').onclick=function(){AL.on=!AL.on;try{localStorage.setItem('liq-alert',AL.on?'1':'0')}catch(e){}alUi();if(AL.on){beep();try{window.Notification&&Notification.permission==='default'&&Notification.requestPermission()}catch(e){}}};
 document.addEventListener('click',function(e){if(e.target&&e.target.id==='alertOk')$('#alertBox').style.display='none'});
 setInterval(function(){if(!document.hidden){liveFetch()}},20000);
+$('#bFc').onclick=function(){if(FC&&!FC.res){FCLOG.push({ts:FC.t0,out:'X',kind:FC.kind})}FC=null;fcSave();operar()};
 $('#bReset').onclick=function(){if(confirm('¿Borrar todos tus resultados?')){ST={res:[]};try{localStorage.setItem(SKEY,JSON.stringify(ST))}catch(e){}stats()}};
 function load(keep){fetch('historial-btc.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){var now=Date.now()/1000;
     C=(j.candles||[]).filter(function(c){return c&&c[0]&&c[0]+900<=now}).map(function(c){return {t:c[0],o:c[1],h:c[2],l:c[3],c:c[4],v:c[5]||0}}).sort(function(a,b){return a.t-b.t});
