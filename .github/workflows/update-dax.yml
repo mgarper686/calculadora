@@ -1,8 +1,8 @@
 name: Guardar DAX (velas de 1 hora y 15 minutos)
 on:
   schedule:
-    - cron: "*/15 7-16 * * 1-5"   # durante la bolsa de Fráncfort (UTC)
-    - cron: "0 17 * * 1-5"        # despues del cierre
+    - cron: "3,18,33,48 6-16 * * 1-5"   # cada 15 min, en minutos "raros" para que GitHub no los salte (UTC)
+    - cron: "7,37 17 * * 1-5"           # despues del cierre
   workflow_dispatch: {}
 permissions:
   contents: write
