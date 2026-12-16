@@ -203,7 +203,7 @@ details>summary{cursor:pointer;color:var(--accent);margin:6px 0}
   <p class="note">Gráfico completo; elige abajo la temporalidad de las velas: 15 minutos, 30 minutos, 1 hora o 1 día (hora de España). El «día» va de 00:00 a 00:00 de España. La <b>vela de referencia</b> es la de <b>15:30 a 16:00</b> (primera media hora de Wall Street); sus líneas de <b>máximo y mínimo</b> se dibujan y se actualizan en directo: mientras la vela se está formando, las líneas se mueven. Si tu vela es la de <b>03:30 a 04:00</b> de la madrugada, cambia la hora de abajo. Las marcas ▲ ▼ señalan la primera vela que cierra por encima del máximo o por debajo del mínimo.</p>
   <div class="bar"><label>La vela de referencia empieza a las<input type="time" id="m30T" value="15:30" step="1800" style="min-width:0"></label><label>Velas<select id="m30F"><option value="900">15 minutos</option><option value="1800">30 minutos</option><option value="3600">1 hora</option><option value="86400">1 día</option></select></label><label>Días en pantalla<select id="m30D"><option value="1">1 día</option><option value="2" selected>2 días</option><option value="3">3 días</option></select></label><button id="m30Re" type="button">🔄 Recargar</button></div>
   <div id="m30Info" class="note" role="status" style="margin-top:8px">Cargando…</div>
-  <div class="bar" style="margin-top:6px;gap:6px"><button id="m30Add" type="button" class="big">✏️ Poner línea horizontal</button><input id="m30P" type="text" inputmode="decimal" placeholder="o escribe un precio" style="width:150px" aria-label="Precio de la línea"><button id="m30Ok" type="button">Añadir</button><button id="m30Clr" type="button">🗑 Borrar todas</button></div>
+  <div class="bar" style="margin-top:6px;gap:6px"><button id="m30Add" type="button" class="big">✏️ Poner línea horizontal</button><button id="m30Mv" type="button">↕ Mover líneas</button><input id="m30P" type="text" inputmode="decimal" placeholder="o escribe un precio" style="width:150px" aria-label="Precio de la línea"><button id="m30Ok" type="button">Añadir</button><button id="m30Clr" type="button">🗑 Borrar todas</button></div>
   <div id="m30Hint" class="note" style="margin:4px 0"></div>
   <div id="m30L" class="bar" style="gap:6px;margin:4px 0"></div>
   <div id="m30Box"><div class="bar" style="margin:4px 0;gap:6px"><span style="font-size:14px;color:var(--mute)">Gráfico:</span><button id="m30Zo" type="button" aria-label="Reducir gráfico">🔍 −</button><button id="m30Zi" type="button" aria-label="Ampliar gráfico">🔍 +</button><button id="m30Fu" type="button">⛶ Pantalla completa</button></div>
@@ -1293,7 +1293,7 @@ document.getElementById('vLiqClear').addEventListener('click',function(){
 document.getElementById('vLiqAll').addEventListener('change',function(){var d=(VCUR&&VCUR.day)||'',a=parseLiq(document.getElementById('vLiq').value);LQ.useAll=this.checked;if(this.checked&&!(LQ.all||[]).length)LQ.all=a;liqSave();liqShow(d);if(VCUR)drawView(VCUR,document.getElementById('vInfo').innerHTML)});
 
 /* ---------- Bitcoin en directo, velas de 30 minutos ---------- */
-var M30={data:null,src:'',days:2,ref:'15:30',zi:3,busy:false,lines:[],arm:false,prev:null,drag:false,map:null,tf:1800,raw:null,live:null,hist:null,histTry:false,cache:{}};
+var M30={data:null,src:'',days:2,ref:'15:30',zi:3,busy:false,lines:[],arm:false,prev:null,drag:false,map:null,mv:false,sel:null,off:0,frz:null,last:0,tf:1800,raw:null,live:null,hist:null,histTry:false,cache:{}};
 try{var _tf=+localStorage.getItem('registro-m30-tf');if([900,1800,3600,86400].indexOf(_tf)>=0)M30.tf=_tf}catch(e){}
 try{var ml0=JSON.parse(localStorage.getItem('registro-m30-lineas')||'[]');if(Array.isArray(ml0))M30.lines=ml0.filter(function(x){return x>0})}catch(e){}
 function m30Save(){try{localStorage.setItem('registro-m30-lineas',JSON.stringify(M30.lines))}catch(e){}}
@@ -1328,6 +1328,7 @@ function m30Draw(){
   var refs=[];days.forEach(function(d,i){var rt=Math.floor(zoned(d,refHM,'Europe/Madrid')/1800)*1800,c=tf<86400?c30.filter(function(x){return x.t===rt})[0]:null;if(c)refs.push({day:d,t:rt,c:c,end:(i<days.length-1)?zoned(days[i+1],'00:00','Europe/Madrid'):null})});
   var mx=-1e18,mn=1e18,vm=0;cs.forEach(function(c){mx=Math.max(mx,c.h);mn=Math.min(mn,c.l);vm=Math.max(vm,c.v)});M30.lines.forEach(function(p){mx=Math.max(mx,p);mn=Math.min(mn,p)});var pad=(mx-mn)*0.07||10;mx+=pad;mn-=pad;
   function Y(p){return T+(PB-T)*(1-(p-mn)/(mx-mn))}
+  if(M30.frz){mx=M30.frz.mx;mn=M30.frz.mn}
   M30.map={T:T,PB:PB,mx:mx,mn:mn};
   var h='',under='',over='',lab='',tags=[];
   for(var g=0;g<=5;g++){var pv=mn+(mx-mn)*g/5;h+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+Y(pv)+'" y2="'+Y(pv)+'" stroke="currentColor" opacity="0.1"/><text x="'+(L-8)+'" y="'+(Y(pv)+4)+'" text-anchor="end" font-size="12" fill="currentColor" opacity="0.75">'+fmt(pv,0)+'</text>'}
@@ -1352,7 +1353,7 @@ function m30Draw(){
     h+='<line x1="'+x+'" x2="'+x+'" y1="'+Y(c.h)+'" y2="'+Y(c.l)+'" stroke="'+col+'" stroke-width="1.6" opacity="'+(liveC?0.7:1)+'"/><rect x="'+(x-cw/2)+'" y="'+Y(Math.max(c.o,c.c))+'" width="'+cw+'" height="'+Math.max(1.2,Math.abs(Y(c.o)-Y(c.c)))+'" fill="'+col+'" opacity="'+(liveC?0.7:1)+'"/>';
     if(vm&&c.v>0){var vh=c.v/vm*(VB-VT-14);h+='<rect x="'+(x-cw/2)+'" y="'+(VB-vh)+'" width="'+cw+'" height="'+vh+'" fill="'+col+'" opacity="0.6"/>'}});
   var lastC=cs[cs.length-1];
-  M30.lines.forEach(function(p){over+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+Y(p)+'" y2="'+Y(p)+'" stroke="#7b3fc4" stroke-width="2.2"/>';tags.push({y:Y(p),t:fmt(p,0),c:'#7b3fc4'})});
+  M30.lines.forEach(function(p,i){var on=(i===M30.sel);over+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+Y(p)+'" y2="'+Y(p)+'" stroke="'+(on?'#e08a00':'#7b3fc4')+'" stroke-width="'+(on?3.2:2.2)+'"/>'+(M30.mv?'<circle cx="'+(L+14)+'" cy="'+Y(p)+'" r="7" fill="'+(on?'#e08a00':'#7b3fc4')+'"/><text x="'+(L+14)+'" y="'+(Y(p)+4)+'" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">↕</text>':'');tags.push({y:Y(p),t:fmt(p,0),c:on?'#e08a00':'#7b3fc4'})});
   if(M30.prev!==null){over+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+Y(M30.prev)+'" y2="'+Y(M30.prev)+'" stroke="#e08a00" stroke-width="2.4" stroke-dasharray="6 4"/>';tags.push({y:Y(M30.prev),t:fmt(M30.prev,0),c:'#e08a00'})}
   over+='<line x1="'+L+'" x2="'+(L+pw)+'" y1="'+Y(lastC.c)+'" y2="'+Y(lastC.c)+'" stroke="#888" stroke-width="1" stroke-dasharray="2 3"/>';
   tags.push({y:Y(lastC.c),t:'Ahora '+fmt(lastC.c,0),c:'#555'});
@@ -1375,17 +1376,21 @@ function m30Draw(){
   function idxAt(e){var el=document.elementFromPoint(e.clientX,e.clientY);return (el&&el.classList&&el.classList.contains('hit'))?+el.getAttribute('data-i'):-1}
   function hide(){tip.style.display='none';cvClear(svg)}
   function px(e){var r=svg.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*560,m=M30.map,p=m.mx-(y-m.T)/(m.PB-m.T)*(m.mx-m.mn);return Math.max(m.mn,Math.min(m.mx,p))}
-  svg.onpointerdown=function(e){if(M30.arm){M30.prev=px(e);M30.drag=true;try{svg.setPointerCapture(e.pointerId)}catch(_){}m30Draw();return}var i=idxAt(e);if(i>=0)show(i);else hide()};
-  svg.onpointermove=function(e){if(M30.arm){if(M30.drag){M30.prev=px(e);m30Draw()}return}if(e.pointerType==='mouse'||e.buttons||e.pointerType==='touch'){var i=idxAt(e);if(i>=0)show(i);else hide()}};
-  svg.onpointerup=function(e){if(M30.arm&&M30.drag){m30Commit();return}if(e.pointerType!=='mouse')hide()};svg.onpointercancel=function(){if(M30.arm){M30.drag=false;M30.prev=null;m30Draw();return}hide()};svg.onpointerleave=function(){if(!M30.arm)hide()};
+  function ysv(e){var r=svg.getBoundingClientRect();return (e.clientY-r.top)/r.height*560}
+  svg.onpointerdown=function(e){if(M30.mv){var m=M30.map,yy=ysv(e),bi=-1,bd=1e9;M30.lines.forEach(function(q,i){var ly=m.T+(m.PB-m.T)*(1-(q-m.mn)/(m.mx-m.mn)),dd=Math.abs(ly-yy);if(dd<bd){bd=dd;bi=i}});
+      if(bi>=0&&bd<=30){M30.sel=bi;M30.off=M30.lines[bi]-px(e);M30.frz={mx:m.mx,mn:m.mn};try{svg.setPointerCapture(e.pointerId)}catch(_){}m30Draw()}return}if(M30.arm){M30.prev=px(e);M30.drag=true;try{svg.setPointerCapture(e.pointerId)}catch(_){}m30Draw();return}var i=idxAt(e);if(i>=0)show(i);else hide()};
+  svg.onpointermove=function(e){if(M30.mv){if(M30.sel!==null){var np=px(e)+M30.off;np=Math.max(M30.map.mn,Math.min(M30.map.mx,np));M30.lines[M30.sel]=Math.round(np*100)/100;m30Draw()}return}if(M30.arm){if(M30.drag){M30.prev=px(e);m30Draw()}return}if(e.pointerType==='mouse'||e.buttons||e.pointerType==='touch'){var i=idxAt(e);if(i>=0)show(i);else hide()}};
+  function mvEnd(){if(M30.sel!==null){M30.sel=null;M30.frz=null;m30Save();m30Draw()}}
+  svg.onpointerup=function(e){if(M30.mv){mvEnd();return}if(M30.arm&&M30.drag){m30Commit();return}if(e.pointerType!=='mouse')hide()};svg.onpointercancel=function(){if(M30.mv){mvEnd();return}if(M30.arm){M30.drag=false;M30.prev=null;m30Draw();return}hide()};svg.onpointerleave=function(){if(!M30.arm&&!M30.mv)hide()};
   m30Chips(lastC.c)}
 var M30D={900:[1,2,3],1800:[1,2,3],3600:[1,2,3,5,7],86400:[7,15,30,60,90]},M30DD={900:2,1800:2,3600:3,86400:30};
 function m30InitTf(){var tf=M30.tf,o=M30D[tf],di=document.getElementById('m30D'),sv=0;try{sv=+localStorage.getItem('registro-m30-days-'+tf)||(tf===1800?+localStorage.getItem('registro-m30-days'):0)}catch(e){}
   if(o.indexOf(sv)<0)sv=M30DD[tf];M30.days=sv;di.innerHTML=o.map(function(n){return '<option value="'+n+'">'+n+(n===1?' día':' días')+'</option>'}).join('');di.value=String(sv);
   var ti=document.getElementById('m30T');if(ti&&ti.parentNode)ti.parentNode.style.display=tf>=86400?'none':''}
 function m30Commit(){if(M30.prev!==null){M30.lines.push(Math.round(M30.prev*100)/100);m30Save()}M30.prev=null;M30.drag=false;m30Arm(false);m30Draw()}
-function m30Arm(on){M30.arm=on;var b=document.getElementById('m30Add'),sv=document.getElementById('m30Svg');b.textContent=on?'✋ Cancelar':'✏️ Poner línea horizontal';sv.style.touchAction=on?'none':'pan-y';document.getElementById('m30Hint').textContent=on?'Toca el gráfico (o arrastra arriba y abajo) hasta el precio que quieras y suelta el dedo: ahí queda la línea.':'';if(!on){M30.prev=null;M30.drag=false}}
-function m30Chips(last){var el=document.getElementById('m30L');if(!el)return;el.innerHTML=M30.lines.map(function(p,i){return '<button type="button" class="m30x" data-i="'+i+'" style="border-color:#7b3fc4">━ '+fmt(p,0)+(last?' ('+sgn((p/last-1)*100,2)+' %)':'')+' ✖</button>'}).join('')}
+function m30Move(on){M30.mv=on;if(on)M30.arm=false;M30.sel=null;M30.frz=null;var b=document.getElementById('m30Mv'),sv=document.getElementById('m30Svg');b.textContent=on?'✔ Terminar de mover':'↕ Mover líneas';document.getElementById('m30Add').textContent='✏️ Poner línea horizontal';sv.style.touchAction=on?'none':'pan-y';document.getElementById('m30Hint').textContent=on?'Toca cerca de una línea (el círculo ↕) y arrástrala arriba o abajo; al soltar se guarda. Para ajustar poco a poco usa ▲ ▼ de la lista.':''}
+function m30Arm(on){if(on&&M30.mv)m30Move(false);M30.arm=on;var b=document.getElementById('m30Add'),sv=document.getElementById('m30Svg');b.textContent=on?'✋ Cancelar':'✏️ Poner línea horizontal';sv.style.touchAction=on?'none':'pan-y';document.getElementById('m30Hint').textContent=on?'Toca el gráfico (o arrastra arriba y abajo) hasta el precio que quieras y suelta el dedo: ahí queda la línea.':'';if(!on){M30.prev=null;M30.drag=false}}
+function m30Chips(last){var el=document.getElementById('m30L');if(!el)return;el.innerHTML=M30.lines.map(function(p,i){M30.last=last||M30.last;return '<span style="display:inline-flex;gap:2px"><button type="button" class="m30n" data-i="'+i+'" data-d="1" aria-label="Subir la línea" style="border-color:#7b3fc4">▲</button><button type="button" class="m30n" data-i="'+i+'" data-d="-1" aria-label="Bajar la línea" style="border-color:#7b3fc4">▼</button><button type="button" class="m30x" data-i="'+i+'" style="border-color:#7b3fc4">━ '+fmt(p,0)+(last?' ('+sgn((p/last-1)*100,2)+' %)':'')+' ✖</button></span>'}).join('')}
 (function(){
   cvZoom({wrap:document.getElementById('m30Wrap'),svg:document.getElementById('m30Svg'),box:document.getElementById('m30Box'),bIn:document.getElementById('m30Zi'),bOut:document.getElementById('m30Zo'),bFull:document.getElementById('m30Fu'),onPinch:function(){cvClear(document.getElementById('m30Svg'));document.getElementById('m30Tip').style.display='none'}});
   var ti=document.getElementById('m30T'),di=document.getElementById('m30D');ti.value=M30.ref;var tfs=document.getElementById('m30F');m30InitTf();tfs.value=String(M30.tf);tfs.addEventListener('change',function(){M30.tf=+tfs.value;try{localStorage.setItem('registro-m30-tf',String(M30.tf))}catch(e){}m30InitTf();m30Draw()});
@@ -1394,7 +1399,8 @@ function m30Chips(last){var el=document.getElementById('m30L');if(!el)return;el.
   document.getElementById('m30Add').addEventListener('click',function(){m30Arm(!M30.arm);m30Draw()});
   document.getElementById('m30Ok').addEventListener('click',function(){var inp=document.getElementById('m30P'),a=parseLiq(inp.value);if(a.length){a.forEach(function(p){if(p>0)M30.lines.push(p)});m30Save();inp.value=''}m30Draw()});
   document.getElementById('m30Clr').addEventListener('click',function(){if(M30.lines.length&&confirm('¿Borrar todas tus líneas horizontales?')){M30.lines=[];m30Save();m30Draw()}});
-  document.getElementById('m30L').addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.m30x');if(!b)return;M30.lines.splice(+b.getAttribute('data-i'),1);m30Save();m30Draw()});
+  document.getElementById('m30Mv').addEventListener('click',function(){m30Move(!M30.mv);m30Draw()});
+  document.getElementById('m30L').addEventListener('click',function(e){var n=e.target.closest&&e.target.closest('.m30n');if(n){var i=+n.getAttribute('data-i'),st=Math.max(1,Math.round((M30.last||M30.lines[i])*0.0005));M30.lines[i]=Math.round((M30.lines[i]+(+n.getAttribute('data-d'))*st)*100)/100;m30Save();m30Draw();return}var b=e.target.closest&&e.target.closest('.m30x');if(!b)return;M30.lines.splice(+b.getAttribute('data-i'),1);m30Save();m30Draw()});
   document.getElementById('m30Re').addEventListener('click',function(){M30.busy=false;m30Load()});
   document.addEventListener('visibilitychange',function(){if(!document.hidden)m30Load()});
   m30Load();setInterval(m30Load,15000);
