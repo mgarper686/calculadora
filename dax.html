@@ -522,7 +522,7 @@ function liveCheck(){if(!LIVE)return;var p=mpm(LIVE.t);SS.open.slice().forEach(f
     else{if(x>=tr.stop)sClose(tr,tr.stop,'Stop',LIVE.t);else if(tr.tgt!==null&&x<=tr.tgt)sClose(tr,tr.tgt,'Objetivo',LIVE.t)}
     if(SS.open.indexOf(tr)>=0&&p.min>=1050&&p.date===mpm(tr.ts).date)sClose(tr,x,'17:30',LIVE.t)});sSave()}
 function fetchLive(){if(document.hidden)return;var now=Date.now()/1000,p=madParts(now),dow=new Date(now*1000).getUTCDay(),min=p.hh*60+p.mm;if(dow===0||dow===6||min<535||min>1065)return;
-  fetch('https://query1.finance.yahoo.com/v8/finance/chart/%5EGDAXI?interval=1m&range=1d',{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){var m=j.chart.result[0].meta;
+  fetch(yUrl('interval=1m&range=1d'),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){var m=j.chart.result[0].meta;
     if(m&&m.regularMarketPrice>0&&m.regularMarketTime){LIVE={px:m.regularMarketPrice,t:m.regularMarketTime,f:Date.now()/1000};liveCheck();sRender()}}).catch(function(){})}
 function sRisk(t){return Math.abs(t.entry-t.stop)/t.entry*t.inv+t.cost/100*t.inv}
 function sRoom(){var bal=SS.cap+SS.closed.reduce(function(a,t){return a+t.eur},0);return {bal:bal,room:bal-(SS.cap-SS.maxL)}}
@@ -579,15 +579,18 @@ $('#sCsv').onclick=function(){var r=[['n','fecha','regla','tipo','entrada','stop
 $('#sReset').onclick=function(){if(confirm('¿Borrar todas las operaciones y empezar de cero?')){SS={cap:SS.cap,maxL:SS.maxL,risk:SS.risk,open:[],closed:[],seq:1};sSave();sRender()}};
 sRender();
 fetchLive();setInterval(fetchLive,15000);
+var YP='';try{YP=localStorage.getItem('dax-proxy')||''}catch(e){}
+function yUrl(q){var u='https://query1.finance.yahoo.com/v8/finance/chart/%5EGDAXI?'+q;return YP?YP+(YP.indexOf('?')<0?'?':'&')+'u='+encodeURIComponent(u):u}
+function setProxy(){var v=($('#pxIn').value||'').trim();try{localStorage.setItem('dax-proxy',v)}catch(e){}YP=v;refreshBars();fetchLive()}
 function parseY(j){var r=j.chart.result[0],ts=r.timestamp||[],q=r.indicators.quote[0],o=[],i,a,h,l,c;for(i=0;i<ts.length;i++){a=q.open[i];h=q.high[i];l=q.low[i];c=q.close[i];if(a==null||h==null||l==null||c==null)continue;o.push([ts[i],Math.round(a*100)/100,Math.round(h*100)/100,Math.round(l*100)/100,Math.round(c*100)/100])}return o}
-function yGet(iv){return fetch('https://query1.finance.yahoo.com/v8/finance/chart/%5EGDAXI?interval='+iv+'&range=5d&includePrePost=false',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(parseY)}
+function yGet(iv){return fetch(yUrl('interval='+iv+'&range=5d&includePrePost=false'),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(parseY)}
 function mergeB(old,nw){var m={};old.forEach(function(b){m[b[0]]=b});nw.forEach(function(b){m[b[0]]=b});return Object.keys(m).map(Number).sort(function(a,b){return a-b}).map(function(k){return m[k]})}
 var YOK=null;
 function lastBarT(){var t=0;((DATA&&DATA.m15)||[]).forEach(function(b){if(b[0]>t)t=b[0]});((DATA&&DATA.h1)||[]).forEach(function(b){if(b[0]>t)t=b[0]});return t}
 function staleInfo(){var el=$('#staleBox');if(!el||!DATA)return;var now=Date.now()/1000,p=madParts(now),dow=new Date(now*1000).getUTCDay(),min=p.hh*60+p.mm,mk=dow>0&&dow<6&&min>=540&&min<=1050,lt=lastBarT(),ag=Math.round((now-lt)/60),h='';
-  if(mk&&ag>45)h='<div class="warn"><b>Las velas guardadas llegan hasta las '+mpm(lt).hh+'</b> (hace '+ag+' min).'+(YOK===false?' Esta página no puede pedir Yahoo directamente desde tu navegador, así que depende de GitHub: abre <a href="https://github.com/mgarper686/calculadora/actions/workflows/update-dax.yml" target="_blank" rel="noopener">Actions → Guardar DAX</a> y pulsa «Run workflow».':' Pulsa «Actualizar ahora».')+'</div>';
+  if(mk&&ag>45)h='<div class="warn"><b>Las velas guardadas llegan hasta las '+mpm(lt).hh+'</b> (hace '+ag+' min).'+(YOK===false?' Tu navegador no puede pedir Yahoo directamente. <b>Solución:</b> pega aquí la dirección de tu «puente» (ver PUENTE-DAX.txt): <input id="pxIn" value="'+YP+'" style="width:100%;padding:6px"> <button type="button" id="pxBt">Guardar y probar</button><br>Alternativa lenta: abre <a href="https://github.com/mgarper686/calculadora/actions/workflows/update-dax.yml" target="_blank" rel="noopener">Actions → Guardar DAX</a> y pulsa «Run workflow».':' Pulsa «Actualizar ahora».')+'</div>';
   else if(YOK===true)h='<p class="note">✅ Velas completadas con Yahoo directamente desde esta página (última a las '+mpm(lt).hh+').</p>';
-  el.innerHTML=h}
+  el.innerHTML=h;var pb=$('#pxBt');if(pb)pb.onclick=setProxy}
 function refreshBars(){if(!DATA)return Promise.resolve();return Promise.all([yGet('1h'),yGet('15m')]).then(function(r){DATA.h1=mergeB(DATA.h1||[],r[0]);DATA.m15=mergeB(DATA.m15||[],r[1]);YOK=true;build(DATA.h1);runAll();sData();today();drawChart();staleInfo()}).catch(function(){YOK=false;staleInfo()})}
 function load(){fetch('historial-dax.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){DATA=j;if(!j.h1||j.h1.length<100)throw new Error('pocas velas');build(j.h1);
     var u=new Date(j.updated),age=(Date.now()-u.getTime())/864e5;
