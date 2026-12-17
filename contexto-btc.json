@@ -1,0 +1,17 @@
+{
+ "actualizado": "2026-12-17T19:55+01:00",
+ "nota": "Resumen hecho por Claude a partir de noticias publicadas. No se actualiza solo: pídeme que lo renueve.",
+ "items": [
+  {"f":"16/12","t":"Bitcoin cayó cerca de un 5 % hasta rozar 42.500 $ mientras los ETF de bitcoin de EE. UU. acumulaban unos 778 M$ de salidas en cuatro días y se liquidaban unos 485 M$ en posiciones apalancadas.","fuente":"BBN Times","url":"https://www.bbntimes.com/financial/bitcoin-price-today-btc-slides-toward-42-500-as-etf-outflows-near-780-million-and-liquidations-top-480-million"},
+  {"f":"17/12","t":"Rebote por encima de 45.000 $ con más de 500 M$ en liquidaciones en 24 h. Las salidas de los ETF suman unos 1.060 M$ en cinco sesiones.","fuente":"The Block / crypto.news","url":"https://crypto.news/bitcoin-price-zcash-chainlink-rally-etf-outflows"},
+  {"f":"15/12","t":"El índice del dólar superó 106 y llegaron datos flojos de China: condiciones financieras más duras, malas para activos de riesgo como bitcoin.","fuente":"CoinDesk","url":"https://www.coindesk.com/markets/2026/12/15/bitcoin-slips-below-usd45-000-as-the-dollar-wrecking-ball-rally-continues-china-adds-to-bad-news"},
+  {"f":"09/12","t":"La Fed subió los tipos 25 puntos básicos en su última reunión de 2026, pese a las peticiones de Trump de bajarlos.","fuente":"The Block","url":"https://www.theblock.co/news/markets/2026-12-09-bitcoin-ether-walk-back-gains-fed-raises-rates-despite-trump-demands-for-cuts-452807"},
+  {"f":"17/12","t":"El índice de miedo y codicia sigue en 8 (miedo extremo) y el precio cotiza por debajo del precio realizado (coste medio de los inversores).","fuente":"cryptonews.net","url":"https://cryptonews.net/news/bitcoin/33913017/"},
+  {"f":"esta semana","t":"Bitcoin acumula una caída del 45 % en el trimestre, pero el interés abierto de los futuros está cerca de máximos: mucho apalancamiento que puede provocar movimientos bruscos por liquidaciones.","fuente":"CoinDesk","url":"https://www.coindesk.com/"}
+ ],
+ "lectura": [
+  "Hay muchas liquidaciones y salidas de ETF: la volatilidad es alta. En días así se mueve más de lo normal y las rupturas son más probables que en un día tranquilo (hipótesis, no un dato de tu historial).",
+  "El miedo extremo y el apalancamiento alto favorecen barridos violentos de stops en ambos sentidos.",
+  "Estas noticias no cambian las estadísticas históricas; solo te avisan de que hoy puede ser un día fuera de lo normal."
+ ]
+}
