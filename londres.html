@@ -180,6 +180,14 @@ function levels(o,C){var out=[],px=o.px,s=o.s,tdd=tdn(),pdD={},i,c;
   for(j=k;j<tail.length-k;j++){a=true;b=true;for(q2=1;q2<=k;q2++){if(tail[j].h<tail[j-q2].h||tail[j].h<tail[j+q2].h)a=false;if(tail[j].l>tail[j-q2].l||tail[j].l>tail[j+q2].l)b=false}if(a)hs.push({v:tail[j].h,j:j,t:tail[j].t});if(b)ls.push({v:tail[j].l,j:j,t:tail[j].t})}
   function eq(arr,hi){arr.sort(function(x,y){return hi?y.v-x.v:x.v-y.v});for(var x=0;x<arr.length;x++){var g=[arr[x]];for(var y=x+1;y<arr.length;y++)if(Math.abs(arr[y].v-arr[x].v)/arr[x].v<=0.0012&&Math.abs(arr[y].j-g[g.length-1].j)>=4)g.push(arr[y]);if(g.length>=2){var tm=0;g.forEach(function(e){if(e.t>tm)tm=e.t});add(arr[x].v,hi?'Máximos iguales':'Mínimos iguales',hi?'Varios máximos casi a la misma altura: justo encima hay muchos stops juntos.':'Varios mínimos casi a la misma altura: justo debajo hay muchos stops juntos.',3,hi?'H':'L',tm)}}}
   eq(hs,true);eq(ls,false);
+  /* máximos/mínimos recientes aún sin superar y puntas de mechas largas */
+  var rc=C.slice(-120),sw={H:[],L:[]};
+  for(j=2;j<rc.length-2;j++){var ph=true,pl2=true;for(q2=1;q2<=2;q2++){if(rc[j].h<=rc[j-q2].h||rc[j].h<=rc[j+q2].h)ph=false;if(rc[j].l>=rc[j-q2].l||rc[j].l>=rc[j+q2].l)pl2=false}
+    var ok1=ph&&(!F||F.h<rc[j].h),ok2=pl2&&(!F||F.l>rc[j].l);
+    for(q2=j+1;q2<rc.length;q2++){if(rc[q2].h>=rc[j].h)ok1=false;if(rc[q2].l<=rc[j].l)ok2=false}
+    if(ok1)sw.H.push({v:rc[j].h,t:rc[j].t});if(ok2)sw.L.push({v:rc[j].l,t:rc[j].t})}
+  ['H','L'].forEach(function(sd){sw[sd].sort(function(a,b){return Math.abs(a.v-px)-Math.abs(b.v-px)}).slice(0,3).forEach(function(p){add(p.v,(sd==='H'?'Máximo reciente de ':'Mínimo reciente de ')+hm(p.t),sd==='H'?'Es un techo reciente que el precio todavía no ha vuelto a superar: encima hay stops de quienes vendieron en corto.':'Es un suelo reciente que el precio todavía no ha vuelto a perder: debajo hay stops de quienes compraron.',2,sd,p.t)})});
+  detectWicks(allC(C)).forEach(function(w){add(w.tip,'Punta de la mecha de '+hm(w.c.t),w.side==='H'?'Es el extremo de una mecha larga hacia arriba: dentro de la mecha los stops ya se recogieron y justo encima de la punta se acumula liquidez nueva.':'Es el extremo de una mecha larga hacia abajo: dentro de la mecha los stops ya se recogieron y justo debajo de la punta se acumula liquidez nueva.',2,w.side,w.c.t)});
   var up=out.filter(function(l){return l.v>px}).sort(function(a,b){return a.v-b.v}),dn=out.filter(function(l){return l.v<px}).sort(function(a,b){return b.v-a.v});
   return {all:out,up:up,dn:dn,list:out.slice().sort(function(a,b){return b.v-a.v})}}
 function allC(C){return F?C.concat([F]):C}
