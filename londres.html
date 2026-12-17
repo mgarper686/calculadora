@@ -49,6 +49,7 @@ details{margin:8px 0}summary{cursor:pointer}
 .tip{font-size:13px;background:var(--soft);border-radius:8px;padding:6px 8px;margin:0 0 6px;min-height:2.6em;line-height:1.4}@media(max-width:899px){.tip{font-size:12px}}
 .liveBox{border:2px solid #7b3fc4;border-radius:12px;padding:8px 10px;margin:8px 0;background:var(--soft)}.liveBox .bar span.l{flex:0 0 140px}
 .rt{border:2px solid #17a05a;border-radius:12px;padding:8px 10px;background:var(--soft);font-size:14px;line-height:1.45}.rt.done{border-color:#7b3fc4}.wk{border:2px solid #e08a00;border-radius:12px;padding:8px 10px;margin:6px 0;font-size:14px;line-height:1.5;background:var(--soft)}
+.bkt{max-height:55vh;overflow:auto;border:1px solid rgba(128,128,128,.25);border-radius:8px;padding:4px 6px;font-size:12px}.bkr{display:flex;align-items:center;gap:6px;height:17px}.bkp{width:56px;text-align:right;opacity:.75}.bkb{flex:1;height:10px;background:rgba(128,128,128,.12);border-radius:3px;overflow:hidden}.bkb i{display:block;height:100%}.bkb i.ra{background:#d9534f}.bkb i.rb{background:#1a9e5a}.bks{width:62px;text-align:right}.bkl{color:#0a8f8f;width:12px;cursor:help}.bkm{text-align:center;font-size:11px;opacity:.7;margin:2px 0;border-top:1px dashed rgba(128,128,128,.4);border-bottom:1px dashed rgba(128,128,128,.4)}
 </style>
 </head>
 <body>
@@ -288,6 +289,7 @@ function drawChart(o,C,L){var wide=TF!==900,s=o.s,W=520,Hh=380,pl=50,pr=76,pt=10
   var used=[];if(F||last){var py0=Y(F?F.c:last.c);used.push(py0)}
   if(!wide&&o.H){svg+=ln(o.H,'#e08a00','Máx '+fmt(o.H,0));svg+=ln(o.L,'#e08a00','Mín '+fmt(o.L,0));svg+=ln(o.mid,'#8a8f99','mitad',true,1.5);used.push(Y(o.H),Y(o.L),Y(o.mid))}
   if(L&&!wide){L.up.slice(0,2).concat(L.dn.slice(0,2)).forEach(function(l){if(PIN[l.key]||l.v<lo||l.v>hi)return;var yy=Y(l.v);if(used.some(function(u){return Math.abs(u-yy)<13}))return;used.push(yy);svg+=ln(l.v,'#5d6676',l.name.indexOf('ayer')>0?'ayer':'iguales',true,1)})}
+  svg+=bkWallLines(ln);
   var cw=Math.max(1.2,(W-pl-pr)/(t1-t0)*(wide?TF:900)*0.62);
   var lblY=used.slice();
   pins.slice().sort(function(a,b){return b.v-a.v}).forEach(function(l){var y=Y(l.v),ox=Math.max(pl,X(l.t+(wide?TF:900)/2)),hx=l.hit?X(l.hit+(wide?TF:900)/2):0,up=l.side==='H',col='#0a8f8f',zh=Math.max(5,Math.abs(Y(l.v*1.0008)-y));
@@ -596,10 +598,11 @@ function smart(o,L,evs,base){var cl=o.cl,H=fmt(o.H,0),Lo=fmt(o.L,0),M=fmt(o.mid,
   return h}
 
 /* ---------- panel lateral ---------- */
-var PTABS=[['liq','🔎 Liquidez'],['pos','🎯 Posibilidades'],['vivo','📡 En vivo'],['gr','🏦 Grandes'],['ctx','🌐 Contexto'],['ask','💬 Preguntar']];
+var PTABS=[['liq','🔎 Liquidez'],['pos','🎯 Posibilidades'],['vivo','📡 En vivo'],['gr','🏦 Grandes'],['libro','📚 Libro'],['ctx','🌐 Contexto'],['ask','💬 Preguntar']];
 function panel(o){var t='';PTABS.forEach(function(p){t+='<button type="button" class="sm'+(TAB===p[0]?' sel':'')+'" data-tab="'+p[0]+'">'+p[1]+(p[0]==='vivo'&&o.evs&&o.evs.length?' ('+o.evs.filter(function(e){return e.t>nowS()-6*3600}).length+')':'')+'</button>'});
   $('#pTabs').innerHTML=t;$('#pTabs').querySelectorAll('[data-tab]').forEach(function(b){b.onclick=function(){TAB=b.getAttribute('data-tab');render(true)}});
   var B=$('#pBody'),h='';
+  if(TAB==='libro'){B.innerHTML=libroHtml(o);bkBind(B);return}
   if(!o.H&&TF===900){B.innerHTML='<p>'+esc(winLine(o))+'</p>';return}
   var L=o.L2,S=o.S,evs=o.evs,D=o.night===1?S.up:S.dn,useC=D.n>=15,base=useC?D:S.all,ch=getCh(o),locked=o.mode!=='pre'&&touched(o)!==null,post=o.mode==='post';
   if(TAB==='liq'){
@@ -638,6 +641,72 @@ function panel(o){var t='';PTABS.forEach(function(p){t+='<button type="button" c
   B.querySelectorAll('[data-pick]').forEach(function(b){b.onclick=function(){setCh(b.getAttribute('data-pick'),o);PREV=null;render(true)}})}
 function s_(o){return o.s.pn.toLowerCase()}
 function openAn(){TAB='liq';render(true);var p=$('#panelBox');if(p&&p.scrollIntoView)p.scrollIntoView({behavior:'smooth',block:'start'})}
+/* ---------- libro de órdenes (Coinbase BTC-USD) ---------- */
+var BK={t:0,b:[],a:[],err:'',lv:0,busy:0,bs:25,walls:false,ok:false};
+try{BK.bs=parseInt(localStorage.getItem('lon-bkbs')||'25',10)||25;BK.walls=localStorage.getItem('lon-bkw')==='1'}catch(e){}
+function bkSave(){try{localStorage.setItem('lon-bkbs',String(BK.bs));localStorage.setItem('lon-bkw',BK.walls?'1':'0')}catch(e){}}
+function bkRedraw(){if(TAB==='libro'||(BK.walls&&TAB!=='ask'))render(true)}
+function bkGet(lv,ms){var ac=window.AbortController?new AbortController():null,tm=ac?setTimeout(function(){ac.abort()},ms):0;
+  return fetch('https://api.exchange.coinbase.com/products/BTC-USD/book?level='+lv,{cache:'no-store',signal:ac?ac.signal:undefined}).then(function(r){clearTimeout(tm);if(!r.ok)throw new Error(r.status);return r.json()})}
+function bkParse(j,lv){function p(a){return (a||[]).map(function(x){return [parseFloat(x[0]),parseFloat(x[1])]}).filter(function(x){return isFinite(x[0])&&isFinite(x[1])&&x[1]>0})}
+  var b=p(j.bids),a=p(j.asks);if(!b.length||!a.length)throw new Error('vacío');BK.b=b;BK.a=a;BK.lv=lv;BK.err='';BK.ok=true;BK.t=nowS();BK.busy=0}
+function bookFetch(){if(BK.busy)return;BK.busy=1;
+  bkGet(3,12000).then(function(j){bkParse(j,3);bkRedraw()}).catch(function(){
+    bkGet(2,8000).then(function(j){bkParse(j,2);bkRedraw()}).catch(function(e){BK.busy=0;BK.ok=false;BK.t=nowS();BK.err=String(e&&e.message||e);bkRedraw()})})}
+/* agrupa en tramos de $bs; devuelve {rows,mid,bb,ba,sp,tot,walls} */
+function bkAnalyse(px){if(!BK.ok||!BK.b.length||!BK.a.length)return null;
+  var bb=-Infinity,ba=Infinity;BK.b.forEach(function(x){if(x[0]>bb)bb=x[0]});BK.a.forEach(function(x){if(x[0]<ba)ba=x[0]});
+  var mid=(bb+ba)/2,bs=BK.bs,N=30,bk={},i,k;
+  function put(p,sz,side){k=Math.floor(p/bs);var key=side+k;if(!bk[key])bk[key]={side:side,k:k,lo:k*bs,hi:(k+1)*bs,sz:0};bk[key].sz+=sz}
+  var rngLo=mid-N*bs,rngHi=mid+N*bs;
+  BK.b.forEach(function(x){if(x[0]>=rngLo)put(x[0],x[1],'b')});BK.a.forEach(function(x){if(x[0]<=rngHi)put(x[0],x[1],'a')});
+  var rows=[],kb=Math.floor(mid/bs);
+  for(i=N;i>=-N;i--){var kk=kb+i,sd=i>0?'a':'b';var r=bk[sd+kk]||{side:sd,k:kk,lo:kk*bs,hi:(kk+1)*bs,sz:0};rows.push(r)}
+  /* el tramo del precio medio mezcla ambos lados: lo repartimos tal cual (cada lado en su fila) */
+  function sum(side,pct){var t=0,arr=side==='b'?BK.b:BK.a,lim=mid*pct/100;arr.forEach(function(x){if(Math.abs(x[0]-mid)<=lim)t+=x[1]});return t}
+  var tot={b5:sum('b',0.5),a5:sum('a',0.5),b1:sum('b',1),a1:sum('a',1)};
+  function wl(side){var s=rows.filter(function(r){return r.side===side&&r.sz>0}),v=s.map(function(r){return r.sz}).sort(function(x,y){return x-y}),med=v.length?v[Math.floor(v.length/2)]:0,thr=Math.max(2.5*med,0.5),g=[],cur=null;
+    s.sort(function(x,y){return x.k-y.k}).forEach(function(r){if(r.sz<thr)return;r.wall=true;if(cur&&r.k===cur.k1+1){cur.k1=r.k;cur.hi=r.hi;cur.sz+=r.sz}else{cur={side:side,k1:r.k,lo:r.lo,hi:r.hi,sz:r.sz,wall:true};g.push(cur)}});
+    return g.sort(function(x,y){return y.sz-x.sz}).slice(0,3)}
+  var wb=wl('b'),wa=wl('a');
+  return {rows:rows,mid:mid,bb:bb,ba:ba,sp:ba-bb,tot:tot,wb:wb,wa:wa,bs:bs}}
+function bkLevels(o){var L=o&&o.L2;return (L&&L.list)?L.list:[]}
+function bkNear(A,v){var bs=A.bs,t=0;BK.b.concat(BK.a).forEach(function(x){if(Math.abs(x[0]-v)<=bs/2)t+=x[1]});return t}
+function libroHtml(o){var h='',px=(o&&o.px)||0;
+  if(nowS()-BK.t>8&&!BK.busy)bookFetch();
+  h+='<p class="note"><b>📚 Libro de órdenes · Coinbase BTC-USD</b>. Son las órdenes <b>límite</b> que la gente tiene puestas esperando (comprar más abajo, vender más arriba). <b>No incluye los stops</b>, que no se ven. Los precios de Coinbase pueden diferir unos dólares de Binance o Quantfury.</p>';
+  h+='<div class="row">Tramos: ';[10,25,50,100].forEach(function(b){h+='<button type="button" class="sm'+(BK.bs===b?' sel':'')+'" data-bks="'+b+'">$'+b+'</button>'});
+  h+=' <button type="button" class="sm'+(BK.walls?' sel':'')+'" id="bkW">'+(BK.walls?'✓ ':'')+'Muros en el gráfico</button> <button type="button" class="sm" id="bkR">🔄</button></div>';
+  var A=bkAnalyse(px);
+  if(!A){h+=BK.busy||!BK.t?'<p>⏳ Cargando el libro…</p>':'<p><b class="down">No se pudo leer el libro de Coinbase</b> ('+esc(BK.err||'sin datos')+'). Puede ser tu conexión o que Coinbase limite la petición. Pulsa 🔄 para reintentar en unos segundos.</p>';return h}
+  var age=Math.max(0,Math.round(nowS()-BK.t));
+  h+='<p class="note">'+(BK.lv===3?'Libro completo':'<b class="down">Solo los 50 niveles más cercanos</b> (Coinbase no dio el libro completo)')+' · actualizado hace '+age+' s · precio medio <b>'+fmt(A.mid,2)+'</b> · spread <b>'+fmt(A.sp,2)+'</b></p>';
+  var t=A.tot,im=t.b5+t.a5>0?Math.round(t.b5/(t.b5+t.a5)*100):50;
+  h+='<div class="sc"><b>Cuánto hay a ±0,5 % y ±1 % del precio</b><div>🟢 compra: <b>'+fmt(t.b5,1)+'</b> BTC (±1 %: '+fmt(t.b1,1)+') · 🔴 venta: <b>'+fmt(t.a5,1)+'</b> BTC (±1 %: '+fmt(t.a1,1)+')</div><div class="bar"><i style="width:'+im+'%;background:#1a9e5a"></i></div><div class="note">Compra '+im+' % · venta '+(100-im)+' %. '+(Math.abs(im-50)<8?'Muy parejo: no inclina a ningún lado.':im>=58?'Hay más gente esperando para comprar que para vender. Es una pista débil, no una señal: esas órdenes se pueden quitar en un segundo.':im<=42?'Hay más gente esperando para vender que para comprar. Es una pista débil, no una señal: esas órdenes se pueden quitar en un segundo.':'Algo inclinado, pero poco.')+'</div></div>';
+  var mx=0;A.rows.forEach(function(r){if(r.sz>mx)mx=r.sz});var lv=bkLevels(o);
+  var wl=[];A.wa.slice().sort(function(x,y){return x.lo-y.lo}).concat(A.wb.slice().sort(function(x,y){return y.lo-x.lo})).forEach(function(r){var mid=(r.lo+r.hi)/2,d=(mid-A.mid)/A.mid*100,nm=lv.filter(function(l){return l.v>=r.lo-A.bs*0.5&&l.v<r.hi+A.bs*0.5}).map(function(l){return l.name});
+    wl.push('<div class="lv">'+(r.side==='a'?'🔴 Muro de <b>venta</b>':'🟢 Muro de <b>compra</b>')+' en <b>'+fmt(r.lo,0)+'–'+fmt(r.hi,0)+'</b> · '+fmt(r.sz,1)+' BTC · '+(d>=0?'+':'')+fmt(d,2)+' %'+(nm.length?'<br><span class="note">⭐ Coincide con liquidez: '+esc(nm.slice(0,2).join(' · '))+'. Hay órdenes y probablemente stops en el mismo sitio: zona a vigilar.</span>':'')+'</div>')});
+  h+='<p><b>🧱 Muros más grandes</b> <span class="note">(2,5 veces lo normal o más)</span></p>'+(wl.length?wl.join(''):'<p class="note">No hay ninguno destacado ahora mismo.</p>');
+  /* niveles de liquidez cercanos con las órdenes que hay a su lado */
+  var near=lv.filter(function(l){return Math.abs(l.v-A.mid)/A.mid<=0.015}).sort(function(a,b){return b.v-a.v});
+  if(near.length){h+='<p><b>🎯 Tus niveles de liquidez y las órdenes que hay pegadas a ellos</b></p>';
+    near.forEach(function(l){var q=bkNear(A,l.v),d=(l.v-A.mid)/A.mid*100;h+='<div class="lv">'+(l.v>A.mid?'⬆ ':'⬇ ')+'<b>'+fmt(l.v,0)+'</b> '+esc(l.name)+' <span class="note">('+(d>=0?'+':'')+fmt(d,2)+' %)</span> · órdenes a ±$'+fmt(A.bs/2,1)+': <b>'+fmt(q,1)+' BTC</b></div>'});
+    h+='<p class="note">Un nivel con muchas órdenes pegadas suele frenar al precio. Uno casi vacío se atraviesa con facilidad y es donde el precio puede dar un salto.</p>'}
+  /* tabla por tramos */
+  h+='<p><b>Todos los tramos</b> <span class="note">(arriba, ventas · abajo, compras)</span></p><div class="bkt">';
+  var drawnMid=false;
+  A.rows.forEach(function(r){if(!drawnMid&&r.side==='b'){h+='<div class="bkm">— precio '+fmt(A.mid,0)+' —</div>';drawnMid=true}
+    var w=mx>0?Math.max(0,Math.round(r.sz/mx*100)):0,nm=lv.filter(function(l){return l.v>=r.lo&&l.v<r.hi});
+    h+='<div class="bkr"><span class="bkp">'+fmt(r.lo,0)+'</span><span class="bkb"><i class="'+(r.side==='a'?'ra':'rb')+'" style="width:'+w+'%"></i></span><span class="bks">'+(r.sz>0?fmt(r.sz,1):'·')+(r.wall?' 🧱':'')+'</span>'+(nm.length?'<span class="bkl" title="'+esc(nm.map(function(l){return l.name}).join(' · '))+'">●</span>':'')+'</div>'});
+  h+='</div><p class="note">● = hay un nivel de liquidez de los marcados en ese tramo (pasa el ratón o pulsa para ver el nombre en el tooltip del navegador).</p>';
+  h+='<details><summary><b>Cómo leerlo, fácil</b></summary><p>Cada barra es cuánta gente espera comprar (verde, abajo) o vender (roja, arriba) en ese tramo de precio. Barra larga = muro. Un muro de compra es como un colchón bajo el precio; uno de venta, como un techo. Pero cuidado: los muros se pueden <b>retirar</b> justo cuando el precio se acerca, y los stops no aparecen aquí. Úsalo para <b>contrastar</b> las zonas de liquidez, no para decidir solo con él.</p></details>';
+  h+='<p class="note">Práctica: es solo para aprender y no es consejo financiero.</p>';
+  return h}
+function bkBind(B){B.querySelectorAll('[data-bks]').forEach(function(b){b.onclick=function(){BK.bs=parseInt(b.getAttribute('data-bks'),10);bkSave();render(true)}});
+  var w=B.querySelector('#bkW');if(w)w.onclick=function(){BK.walls=!BK.walls;bkSave();if(BK.walls&&nowS()-BK.t>8)bookFetch();render(true)};
+  var r=B.querySelector('#bkR');if(r)r.onclick=function(){BK.busy=0;bookFetch();render(true)}}
+function bkWallLines(ln){if(!BK.walls||!BK.ok)return '';var A=bkAnalyse(0);if(!A)return '';var s='';
+  A.wa.slice(0,2).forEach(function(r){s+=ln((r.lo+r.hi)/2,'#c0392b','🧱'+fmt(r.sz,0),true,1.5)});A.wb.slice(0,2).forEach(function(r){s+=ln((r.lo+r.hi)/2,'#1a9e5a','🧱'+fmt(r.sz,0),true,1.5)});return s}
 /* ---------- carga ---------- */
 function liveFetch(){fetch('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=900',{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(a){if(!Array.isArray(a)||!a.length)throw 0;var n=nowS(),add=[];F=null;
     a.sort(function(x,y){return x[0]-y[0]});a.forEach(function(c){var o={t:c[0],o:c[3],h:c[2],l:c[1],c:c[4],v:c[5]};if(c[0]+900<=n)add.push(o);else F=o});
@@ -650,6 +719,7 @@ $('#bAlert').onclick=function(){AL.on=!AL.on;try{localStorage.setItem('lon-al',A
 alUi();load();loadCtx();
 setInterval(function(){if(!document.hidden)liveFetch()},5000);setInterval(function(){if(ALL.length)lastLine()},1000);
 setInterval(function(){if(ALL.length)render(true)},30000);
+setInterval(function(){if(!document.hidden&&(TAB==='libro'||BK.walls))bookFetch()},8000);
 window.__lon={setTF:function(x){TF=x;render(true)},evList:evList,smart:smart,PINS:function(){return PIN},classify:classify,buildStats:buildStats,closed:closed,ctxOf:ctxOf,levels:levels,SES:SES,autoId:autoId,statsFor:statsFor,curSes:curSes};
 })();
 </script>
