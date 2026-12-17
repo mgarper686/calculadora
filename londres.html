@@ -37,11 +37,13 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px
 <body>
 <main>
 <div id="alertBox"></div>
-<h1>Londres y liquidez en Bitcoin</h1>
+<h1>Liquidez en Bitcoin: Londres, Nueva York y la noche</h1>
 <p class="note">Solo para aprender; no es asesoramiento financiero. <a href="liquidez.html">Liquidez</a> · <a href="registro.html">Registro Bitcoin</a> · <a href="index.html">Calculadora</a> · <span id="dataInfo">Cargando datos…</span></p>
 <div id="staleBox"></div>
 
 <section class="card">
+  <div class="row" id="sesTabs"></div>
+  <h2 id="sesTitle" style="margin:4px 0"></h2>
   <div class="row"><button id="bAn" class="big" type="button">🔎 Analizar liquidez</button><button id="bAlert" type="button">🔕 Avisos: apagados</button><button id="bRef" class="sm" type="button">🔄 Actualizar</button></div>
   <div id="ctx" class="grid"></div>
   <p class="note" id="winTxt"></p>
@@ -50,12 +52,12 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px
 <section class="card">
   <h2>📈 Gráfico (15 min, hora de España)</h2>
   <div id="chart"></div>
-  <p class="note">Zona azul: rango de la noche (01:00–09:00). Zona morada: ventana de Londres (09:00–11:00). Líneas: <b style="color:#e08a00">máx. y mín. de la noche</b>, y la mitad. La línea morada de puntos es <b>tu idea</b> (no una predicción).</p>
+  <p class="note" id="legend"></p>
 </section>
 
 <section class="card" id="mine"></section>
 <section class="card" id="score"></section>
-<section class="card note"><b>Cómo leerlo:</b> el «rango de la noche» es lo que ha hecho Bitcoin de 01:00 a 09:00. Encima y debajo hay órdenes acumuladas (liquidez). Londres abre a las 09:00 y suele ir a por una de ellas. La página mide, con tu historial, qué pasó otras veces. <b>Que algo sea probable no quiere decir que dé dinero</b>: eso lo ves en «Mi marcador» al cabo de muchos días.</section>
+<section class="card note"><b>Cómo leerlo:</b> cada sesión tiene un «rango previo» y una «ventana» (hora de España). <b>Londres:</b> rango de la noche 01:00–09:00, ventana 09:00–11:00. <b>Nueva York:</b> rango de Londres 09:00–14:00, ventana 14:00–16:30. <b>La noche:</b> rango de la tarde 17:00–01:00, ventana 01:00–03:00. Encima y debajo del rango hay órdenes acumuladas (liquidez) y la ventana suele ir a por una. Con «Auto» la página elige la sesión que toca; con los botones eliges la que quieras para practicar a cualquier hora. <b>Que algo sea probable no quiere decir que dé dinero</b>: eso lo ves en «Mi marcador» al cabo de muchos días.</section>
 </main>
 <div id="modal"><div class="box" id="mbox"></div></div>
 
@@ -65,23 +67,36 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px
 var $=function(s){return document.querySelector(s)};
 var fD=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 var MPC={};
-function mp(t){var r=MPC[t];if(r)return r;var o={};fD.formatToParts(new Date(t*1000)).forEach(function(p){o[p.type]=p.value});r={date:o.year+'-'+o.month+'-'+o.day,hh:+o.hour,mm:+o.minute};r.min=r.hh*60+r.mm;MPC[t]=r;return r}
+function mp(t){var r=MPC[t];if(r)return r;var o={};fD.formatToParts(new Date(t*1000)).forEach(function(p){o[p.type]=p.value});r={date:o.year+'-'+o.month+'-'+o.day,hh:+o.hour,mm:+o.minute};r.min=r.hh*60+r.mm;r.dn=Math.floor(Date.UTC(+o.year,+o.month-1,+o.day)/86400000);MPC[t]=r;return r}
 function pad(n){return (n<10?'0':'')+n}
 function hm(t){var p=mp(t);return pad(p.hh)+':'+pad(p.mm)}
 function fmt(x,d){if(x===null||x===undefined||isNaN(x))return '–';return x.toLocaleString('es-ES',{minimumFractionDigits:d||0,maximumFractionDigits:d||0})}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function nowS(){return Date.now()/1000}
-var PRE0=60,PRE1=540,WIN1=660,SEQ1=780;           /* minutos del día (hora de Madrid) */
-
-/* ---------- datos ---------- */
-var ALL=[],F=null,LIVEOK=null,HISTT=0,DAYS={},STATS=null;
-function mergeIn(arr){var m={};ALL.forEach(function(c){m[c.t]=c});arr.forEach(function(c){m[c.t]=c});ALL=Object.keys(m).map(Number).sort(function(a,b){return a-b}).map(function(k){return m[k]})}
-function closed(){var n=nowS(),i=ALL.length;while(i>0&&ALL[i-1].t+900>n)i--;return i===ALL.length?ALL:ALL.slice(0,i)}
-function byDays(C){var o={};C.forEach(function(c){var d=mp(c.t).date;(o[d]||(o[d]=[])).push(c)});return o}
 function today(){return mp(nowS()).date}
 function nowMin(){return mp(nowS()).min}
+function tdn(){return mp(nowS()).dn}
+function dstr(Dn){var d=new Date(Dn*86400000);return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate())}
 
-/* ---------- clasificar la ventana de Londres ---------- */
+/* ---------- sesiones (minutos desde las 00:00 de España del día de la ventana) ---------- */
+var SES=[
+ {id:'lon',n:'Londres',ic:'🇬🇧',pre0:60,pre1:540,win1:660,seq1:780,rn:'de la noche',pn:'La noche',tag:'noche',rg:'01:00–09:00',wn:'09:00–11:00'},
+ {id:'ny',n:'Nueva York',ic:'🗽',pre0:540,pre1:840,win1:990,seq1:1110,rn:'de Londres',pn:'Londres',tag:'Londres',rg:'09:00–14:00',wn:'14:00–16:30'},
+ {id:'asia',n:'La noche',ic:'🌙',pre0:-420,pre1:60,win1:180,seq1:300,rn:'de la tarde',pn:'La tarde',tag:'tarde',rg:'17:00–01:00',wn:'01:00–03:00'}];
+function ses(id){for(var i=0;i<SES.length;i++)if(SES[i].id===id)return SES[i];return SES[0]}
+function need(s){return {pre:Math.ceil(0.85*(s.pre1-s.pre0)/15),win:Math.ceil(0.85*(s.win1-s.pre1)/15),seq:Math.ceil(0.85*(s.seq1-s.pre1)/15)}}
+function hh(m){m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+':'+pad(m%60)}
+
+/* ---------- datos ---------- */
+var ALL=[],F=null,LIVEOK=null,STATS={};
+function mergeIn(arr){var m={};ALL.forEach(function(c){m[c.t]=c});arr.forEach(function(c){m[c.t]=c});ALL=Object.keys(m).map(Number).sort(function(a,b){return a-b}).map(function(k){return m[k]})}
+function closed(){var n=nowS(),i=ALL.length;while(i>0&&ALL[i-1].t+900>n)i--;return i===ALL.length?ALL:ALL.slice(0,i)}
+function relOf(t,Dn){var q=mp(t);return q.min+(q.dn-Dn)*1440}
+/* trozos de una sesión para un día Dn */
+function slices(C,s,Dn){var pre=[],win=[],seq=[],i,c,r;for(i=0;i<C.length;i++){c=C[i];r=relOf(c.t,Dn);if(r<s.pre0||r>=s.seq1)continue;if(r<s.pre1)pre.push(c);else{seq.push(c);if(r<s.win1)win.push(c)}}return {pre:pre,win:win,seq:seq}}
+function rng(a){var H=-Infinity,L=Infinity;a.forEach(function(c){if(c.h>H)H=c.h;if(c.l<L)L=c.l});return {H:H,L:L}}
+
+/* ---------- clasificar la ventana ---------- */
 function classify(H,L,win,seq,done){
   var i,b,u,d,side,k,t,c;
   for(i=0;i<win.length;i++){b=win[i];u=b.h>H;d=b.l<L;
@@ -91,42 +106,48 @@ function classify(H,L,win,seq,done){
       if(seq.length>=k+3)return {cls:'break'+(side===1?'Up':'Down'),k:k,side:side};
       return {cls:'pending',k:k,side:side}}}
   return {cls:done?'range':'open'}}
-function split(day){var pre=[],win=[],seq=[];day.forEach(function(c){var m=mp(c.t).min;if(m>=PRE0&&m<PRE1)pre.push(c);else if(m>=PRE1&&m<SEQ1){seq.push(c);if(m<WIN1)win.push(c)}});return {pre:pre,win:win,seq:seq}}
-function rng(a){var H=-Infinity,L=Infinity;a.forEach(function(c){if(c.h>H)H=c.h;if(c.l<L)L=c.l});return {H:H,L:L}}
 
-/* ---------- estadísticas del historial ---------- */
-function buildStats(C){var D=byDays(C),td=today(),rows=[];
-  Object.keys(D).sort().forEach(function(d){if(d>=td)return;var s=split(D[d]);if(s.pre.length<28||s.win.length<7||s.seq.length<14)return;
-    var r=rng(s.pre),mid=(r.H+r.L)/2,cl=classify(r.H,r.L,s.win,s.seq,true),night=s.pre[s.pre.length-1].c>s.pre[0].o?1:-1,row={d:d,cls:cl.cls,night:night};
-    if(cl.cls.indexOf('sweep')===0){var sd=cl.side,e=s.seq[cl.ret].c,ext=sd===1?-Infinity:Infinity,j;for(j=cl.k;j<=cl.ret;j++){ext=sd===1?Math.max(ext,s.seq[j].h):Math.min(ext,s.seq[j].l)}
-      if((sd===1&&e>mid)||(sd===-1&&e<mid)){row.mid=null;for(j=cl.ret+1;j<s.seq.length;j++){var b=s.seq[j],hs=sd===1?b.h>=ext:b.l<=ext,ht=sd===1?b.l<=mid:b.h>=mid;if(hs){row.mid='L';break}if(ht){row.mid='W';break}}}}
+/* ---------- estadísticas del historial (por sesión) ---------- */
+function buildStats(C,s,curDn){var B={},nd=need(s),i,c,k,r,q,rows=[];
+  for(i=0;i<C.length;i++){c=C[i];q=mp(c.t);for(k=0;k<=1;k++){r=q.min-k*1440;if(r<s.pre0||r>=s.seq1)continue;var Dn=q.dn+k,b=B[Dn]||(B[Dn]={pre:[],win:[],seq:[]});if(r<s.pre1)b.pre.push(c);else{b.seq.push(c);if(r<s.win1)b.win.push(c)}}}
+  Object.keys(B).map(Number).sort(function(a,b){return a-b}).forEach(function(Dn){if(Dn>=curDn)return;var b=B[Dn];if(b.pre.length<nd.pre||b.win.length<nd.win||b.seq.length<nd.seq)return;
+    var g=rng(b.pre),mid=(g.H+g.L)/2,cl=classify(g.H,g.L,b.win,b.seq,true),night=b.pre[b.pre.length-1].c>b.pre[0].o?1:-1,row={d:dstr(Dn),cls:cl.cls,night:night};
+    if(cl.cls.indexOf('sweep')===0){var sd=cl.side,e=b.seq[cl.ret].c,ext=sd===1?-Infinity:Infinity,j;for(j=cl.k;j<=cl.ret;j++){ext=sd===1?Math.max(ext,b.seq[j].h):Math.min(ext,b.seq[j].l)}
+      if((sd===1&&e>mid)||(sd===-1&&e<mid)){row.mid=null;for(j=cl.ret+1;j<b.seq.length;j++){var x=b.seq[j],hs=sd===1?x.h>=ext:x.l<=ext,ht=sd===1?x.l<=mid:x.h>=mid;if(hs){row.mid='L';break}if(ht){row.mid='W';break}}}}
     rows.push(row)});
   var K=['range','sweepUp','breakUp','sweepDown','breakDown'];
   function dist(sub){var o={n:sub.length};K.forEach(function(k){o[k]=sub.filter(function(r){return r.cls===k}).length});o.both=sub.filter(function(r){return r.cls==='both'}).length;return o}
   function midst(k){var w=0,l=0;rows.forEach(function(r){if(r.cls===k&&r.mid==='W')w++;if(r.cls===k&&r.mid==='L')l++});return {w:w,l:l}}
   return {all:dist(rows),up:dist(rows.filter(function(r){return r.night===1})),dn:dist(rows.filter(function(r){return r.night===-1})),mUp:midst('sweepUp'),mDn:midst('sweepDown'),rows:rows,days:rows.length,from:rows.length?rows[0].d:'',to:rows.length?rows[rows.length-1].d:''}}
+function statsFor(s,o,C){var key=s.id+':'+C.length+':'+o.Dn;if(!STATS[key]){STATS={};STATS[key]=buildStats(C,s,o.Dn)}return STATS[key]}
 
-/* ---------- contexto de hoy ---------- */
-function ctxToday(){var C=closed(),td=today(),nm=nowMin(),D=byDays(C.slice(-700)),day=D[td]||[],s=split(day),pre=s.pre.slice(),last=C.length?C[C.length-1]:null;
-  var px=F&&mp(F.t).date===td?F.c:(last?last.c:null);
-  if(F&&mp(F.t).date===td&&mp(F.t).min>=PRE0&&mp(F.t).min<PRE1)pre.push(F);
-  var o={td:td,nm:nm,px:px,s:s,pre:pre,last:last};
-  if(nm<PRE0){o.mode='wait';return o}
-  if(pre.length<8){o.mode='nodata';return o}
+/* ---------- qué instancia de la sesión toca ---------- */
+function inst(s){var t=tdn(),nm=nowMin(),k;for(k=1;k>=-1;k--){var nr=nm-k*1440;if(nr>=s.pre0)return {Dn:t+k,nr:nr}}return {Dn:t-1,nr:nm+1440}}
+function ctxOf(s){var C=closed(),it=inst(s),o={s:s,Dn:it.Dn,nr:it.nr,td:today(),last:C.length?C[C.length-1]:null};
+  o.px=F?F.c:(o.last?o.last.c:null);
+  o.mode=it.nr<s.pre1?'pre':it.nr<s.win1?'win':'post';
+  var sl=slices(C.slice(-520),s,it.Dn),pre=sl.pre.slice();
+  if(F&&relOf(F.t,it.Dn)>=s.pre0&&relOf(F.t,it.Dn)<s.pre1)pre.push(F);
+  o.pre=pre;o.winC=sl.win;o.seq=sl.seq;
+  if(pre.length<2){o.empty=true;return o}
   var r=rng(pre);o.H=r.H;o.L=r.L;o.mid=(r.H+r.L)/2;o.R=(r.H-r.L)/o.mid*100;o.night=pre[pre.length-1].c>pre[0].o?1:-1;o.nightPct=(pre[pre.length-1].c/pre[0].o-1)*100;
-  o.final=nm>=PRE1;o.mode=nm<PRE1?'pre':nm<WIN1?'win':'post';
-  if(px!==null)o.pos=Math.max(0,Math.min(100,(px-o.L)/(o.H-o.L)*100));
-  var winC=s.win.slice();o.winC=winC;o.cl=classify(o.H,o.L,winC,s.seq,nm>=WIN1);o.seq=s.seq;
-  return o}
+  if(o.px!==null)o.pos=Math.max(0,Math.min(100,(o.px-o.L)/(o.H-o.L)*100));
+  o.cl=classify(o.H,o.L,o.winC,o.seq,it.nr>=s.win1);return o}
+function mid0(Dn){return nowS()-nowMin()*60+(Dn-tdn())*86400}   /* medianoche aproximada de España del día Dn */
+/* sesión automática: la que está en ventana; si no, la que antes abre su ventana */
+function autoId(){var best=null,bs=1e9;SES.forEach(function(s){var it=inst(s),sc;if(it.nr>=s.pre1&&it.nr<s.win1)sc=-1;else if(it.nr<s.pre1)sc=s.pre1-it.nr;else sc=100000+(it.nr-s.win1);if(sc<bs){bs=sc;best=s}});return best.id}
+var PREF='auto';try{PREF=localStorage.getItem('lon-ses')||'auto'}catch(e){}
+function curSes(){return ses(PREF==='auto'?autoId():PREF)}
 
 /* ---------- niveles de liquidez ---------- */
-function levels(o,C){var out=[],px=o.px,D=byDays(C.slice(-700)),dk=Object.keys(D).sort(),i=dk.indexOf(o.td),pd=i>0?D[dk[i-1]]:(dk.length&&dk[dk.length-1]<o.td?D[dk[dk.length-1]]:null);
+function levels(o,C){var out=[],px=o.px,s=o.s,tdd=tdn(),pdD={},i,c;
+  for(i=Math.max(0,C.length-300);i<C.length;i++){c=C[i];var q=mp(c.t);if(q.dn===tdd-1){pdD.H=Math.max(pdD.H||-Infinity,c.h);pdD.L=Math.min(pdD.L===undefined?Infinity:pdD.L,c.l);pdD.n=(pdD.n||0)+1}}
   function add(v,name,why,pr){if(!isFinite(v))return;for(var j=0;j<out.length;j++)if(Math.abs(out[j].v-v)/v<0.0008)return;out.push({v:v,name:name,why:why,pr:pr})}
-  add(o.H,'Máximo de la noche','Encima hay stops de quienes vendieron en corto durante la noche y órdenes de quienes esperan la ruptura.',1);
-  add(o.L,'Mínimo de la noche','Debajo hay stops de quienes compraron durante la noche y órdenes de quienes esperan que rompa.',1);
-  if(pd&&pd.length>60){var p=rng(pd);add(p.H,'Máximo de ayer','Es el techo que todo el mundo ve en el gráfico: encima se acumulan stops.',2);add(p.L,'Mínimo de ayer','Es el suelo que todo el mundo ve: debajo se acumulan stops.',2)}
-  var tail=C.slice(-192),hs=[],ls=[],k=3,j,q,a,b;
-  for(j=k;j<tail.length-k;j++){a=true;b=true;for(q=1;q<=k;q++){if(tail[j].h<tail[j-q].h||tail[j].h<tail[j+q].h)a=false;if(tail[j].l>tail[j-q].l||tail[j].l>tail[j+q].l)b=false}if(a)hs.push({v:tail[j].h,j:j});if(b)ls.push({v:tail[j].l,j:j})}
+  add(o.H,'Máximo '+s.rn,'Encima hay stops de quienes vendieron en corto mientras se formaba ese rango y órdenes de quienes esperan la ruptura.',1);
+  add(o.L,'Mínimo '+s.rn,'Debajo hay stops de quienes compraron mientras se formaba ese rango y órdenes de quienes esperan que rompa.',1);
+  if(pdD.n>60){add(pdD.H,'Máximo de ayer','Es el techo que todo el mundo ve en el gráfico: encima se acumulan stops.',2);add(pdD.L,'Mínimo de ayer','Es el suelo que todo el mundo ve: debajo se acumulan stops.',2)}
+  var tail=C.slice(-192),hs=[],ls=[],k=3,j,q2,a,b;
+  for(j=k;j<tail.length-k;j++){a=true;b=true;for(q2=1;q2<=k;q2++){if(tail[j].h<tail[j-q2].h||tail[j].h<tail[j+q2].h)a=false;if(tail[j].l>tail[j-q2].l||tail[j].l>tail[j+q2].l)b=false}if(a)hs.push({v:tail[j].h,j:j});if(b)ls.push({v:tail[j].l,j:j})}
   function eq(arr,hi){arr.sort(function(x,y){return hi?y.v-x.v:x.v-y.v});for(var x=0;x<arr.length;x++){var g=[arr[x]];for(var y=x+1;y<arr.length;y++)if(Math.abs(arr[y].v-arr[x].v)/arr[x].v<=0.0012&&Math.abs(arr[y].j-g[g.length-1].j)>=4)g.push(arr[y]);if(g.length>=2)add(arr[x].v,hi?'Máximos iguales':'Mínimos iguales',hi?'Varios máximos casi a la misma altura: justo encima hay muchos stops juntos.':'Varios mínimos casi a la misma altura: justo debajo hay muchos stops juntos.',3)}}
   eq(hs,true);eq(ls,false);
   var up=out.filter(function(l){return l.v>px}).sort(function(a,b){return a.v-b.v}),dn=out.filter(function(l){return l.v<px}).sort(function(a,b){return b.v-a.v});
@@ -134,21 +155,21 @@ function levels(o,C){var out=[],px=o.px,D=byDays(C.slice(-700)),dk=Object.keys(D
 
 /* ---------- escenarios ---------- */
 var SC=[
- {id:'range',n:'Se queda en el rango',ic:'⚪',d:'Londres no sale del rango de la noche: no toca ni el máximo ni el mínimo.'},
- {id:'sweepUp',n:'Barrido arriba y vuelta',ic:'🔻',d:'Sube por encima del máximo de la noche, toma los stops y en ≤3 velas cierra de nuevo por dentro.'},
+ {id:'range',n:'Se queda en el rango',ic:'⚪',d:'No sale del rango previo: no toca ni el máximo ni el mínimo durante la ventana.'},
+ {id:'sweepUp',n:'Barrido arriba y vuelta',ic:'🔻',d:'Sube por encima del máximo del rango, toma los stops y en ≤3 velas cierra de nuevo por dentro.'},
  {id:'breakUp',n:'Ruptura arriba',ic:'🔺',d:'Sube por encima del máximo y NO vuelve a cerrar dentro en 3 velas: la ruptura es real.'},
- {id:'sweepDown',n:'Barrido abajo y vuelta',ic:'🔼',d:'Baja por debajo del mínimo, toma los stops y en ≤3 velas cierra de nuevo por dentro.'},
+ {id:'sweepDown',n:'Barrido abajo y vuelta',ic:'🔼',d:'Baja por debajo del mínimo del rango, toma los stops y en ≤3 velas cierra de nuevo por dentro.'},
  {id:'breakDown',n:'Ruptura abajo',ic:'🔽',d:'Baja por debajo del mínimo y NO vuelve a cerrar dentro en 3 velas: la ruptura es real.'}];
 function scn(id){for(var i=0;i<SC.length;i++)if(SC[i].id===id)return SC[i];return null}
 function pctOf(dist,k){return dist.n?dist[k]/dist.n*100:0}
-function notes(id,o){var H=fmt(o.H,0),L=fmt(o.L,0),M=fmt(o.mid,0);
-  if(id==='range')return ['Nivel a vigilar: <b>'+H+'</b> arriba y <b>'+L+'</b> abajo.','Si a las 11:00 no ha tocado ninguno, aciertas.','Qué aprendes: sin barrido no hay entrada. «No operar» también es una decisión.','Se invalida con la primera mecha fuera del rango.'];
+function notes(id,o){var H=fmt(o.H,0),L=fmt(o.L,0),M=fmt(o.mid,0),e=hh(o.s.win1);
+  if(id==='range')return ['Nivel a vigilar: <b>'+H+'</b> arriba y <b>'+L+'</b> abajo.','Si a las '+e+' no ha tocado ninguno, aciertas.','Qué aprendes: sin barrido no hay entrada. «No operar» también es una decisión.','Se invalida con la primera mecha fuera del rango.'];
   if(id==='sweepUp')return ['Nivel barrido: <b>'+H+'</b>. Apunta el <b>máximo de la mecha</b> (ahí iría el stop de práctica, un poco más arriba).','Apunta el precio del <b>cierre de vuelta</b> por debajo de '+H+' (esa es la confirmación).','Primer objetivo: la mitad del rango, <b>'+M+'</b>.','Se invalida si no vuelve a cerrar dentro en 3 velas (sería ruptura).'];
   if(id==='sweepDown')return ['Nivel barrido: <b>'+L+'</b>. Apunta el <b>mínimo de la mecha</b> (ahí iría el stop de práctica, un poco más abajo).','Apunta el precio del <b>cierre de vuelta</b> por encima de '+L+'.','Primer objetivo: la mitad del rango, <b>'+M+'</b>.','Se invalida si no vuelve a cerrar dentro en 3 velas (sería ruptura).'];
   if(id==='breakUp')return ['Nivel roto: <b>'+H+'</b>. Apunta la hora de la primera vela que cierra por encima.','Qué aprendes: contra una ruptura real no se vende. El nivel roto pasa a ser soporte.','Se invalida si una vela vuelve a cerrar por debajo de '+H+' en 3 velas.'];
   return ['Nivel roto: <b>'+L+'</b>. Apunta la hora de la primera vela que cierra por debajo.','Qué aprendes: contra una ruptura real no se compra. El nivel roto pasa a ser resistencia.','Se invalida si una vela vuelve a cerrar por encima de '+L+' en 3 velas.']}
 function explain(cls,o,cl){var H=fmt(o.H,0),L=fmt(o.L,0),M=fmt(o.mid,0),t=cl&&cl.ret!==undefined&&o.seq[cl.ret]?hm(o.seq[cl.ret].t+900):'';
-  if(cls==='range')return 'La ventana de Londres terminó sin tocar ni '+H+' ni '+L+'. Sin barrido no había setup, y lo correcto era no operar.';
+  if(cls==='range')return 'La ventana de '+o.s.n+' terminó sin tocar ni '+H+' ni '+L+'. Sin barrido no había setup, y lo correcto era no operar.';
   if(cls==='both')return 'Tocó los dos lados en la misma vela: caso confuso que no cuenta como acierto ni como fallo.';
   var up=cls.slice(-2)==='Up',lv=up?H:L;
   if(cls.indexOf('sweep')===0)return (up?'Subió por encima de ':'Bajó por debajo de ')+lv+' (tomó los stops) y la vela que cerró a las '+t+' volvió a cerrar dentro. Es un barrido con vuelta: confirmación. Si hubieras practicado la entrada, el stop iría en el extremo de la mecha y el primer objetivo en la mitad del rango, '+M+'.';
@@ -160,93 +181,92 @@ function beep(){try{var X=AL.ctx||(AL.ctx=new (window.AudioContext||window.webki
 function notify(title,body){var b=$('#alertBox');b.innerHTML='<b>'+esc(title)+'</b><br>'+body+'<br><button type="button" id="alertOk">Entendido</button>';b.style.display='block';$('#alertOk').onclick=function(){b.style.display='none'};beep();try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
   try{if(window.Notification&&Notification.permission==='granted')new Notification(title,{body:body.replace(/<[^>]+>/g,'')})}catch(e){}}
 function alUi(){$('#bAlert').textContent=AL.on?'🔔 Avisos: encendidos':'🔕 Avisos: apagados'}
-function evKey(){return 'lon-ev-'+today()}
-function evSeen(k){try{var a=JSON.parse(localStorage.getItem(evKey())||'[]');return a.indexOf(k)>=0}catch(e){return false}}
-function evMark(k){try{var a=JSON.parse(localStorage.getItem(evKey())||'[]');if(a.indexOf(k)<0){a.push(k);localStorage.setItem(evKey(),JSON.stringify(a))}}catch(e){}}
-function fire(k,title,body){if(evSeen(k))return;evMark(k);if(AL.on)notify(title,body);else LASTEV=title+': '+body.replace(/<[^>]+>/g,'')}
-var LASTEV='';
+var LEV={},RES_TXT={};
+function evKey(o){return 'lon-ev-'+o.s.id+'-'+o.Dn}
+function evSeen(o,k){try{return JSON.parse(localStorage.getItem(evKey(o))||'[]').indexOf(k)>=0}catch(e){return false}}
+function evMark(o,k){try{var a=JSON.parse(localStorage.getItem(evKey(o))||'[]');if(a.indexOf(k)<0){a.push(k);localStorage.setItem(evKey(o),JSON.stringify(a))}}catch(e){}}
+function fire(o,k,title,body){if(evSeen(o,k))return;evMark(o,k);var tt=o.s.ic+' '+o.s.n+': '+title;if(AL.on)notify(tt,body);else LEV[o.s.id]=tt+' — '+body.replace(/<[^>]+>/g,'')}
 
 /* ---------- elección y registro ---------- */
-function getCh(){try{var c=JSON.parse(localStorage.getItem('lon-ch')||'null');return c&&c.d===today()?c:null}catch(e){return null}}
-function setCh(id,o){try{localStorage.setItem('lon-ch',JSON.stringify({d:today(),id:id,H:o.H,L:o.L,at:Math.floor(nowS())}))}catch(e){}}
+function chKey(o){return 'lon-ch-'+o.s.id}
+function getCh(o){try{var c=JSON.parse(localStorage.getItem(chKey(o))||'null');return c&&c.Dn===o.Dn?c:null}catch(e){return null}}
+function setCh(id,o){try{localStorage.setItem(chKey(o),JSON.stringify({Dn:o.Dn,id:id,H:o.H,L:o.L,at:Math.floor(nowS())}))}catch(e){}}
 function getLog(){try{return JSON.parse(localStorage.getItem('lon-log')||'[]')}catch(e){return[]}}
-function addLog(e){var l=getLog().filter(function(x){return x.d!==e.d});l.push(e);try{localStorage.setItem('lon-log',JSON.stringify(l.slice(-120)))}catch(x){}}
+function addLog(e){var l=getLog().filter(function(x){return !(x.d===e.d&&x.s===e.s)});l.push(e);try{localStorage.setItem('lon-log',JSON.stringify(l.slice(-200)))}catch(x){}}
 
 /* ---------- vigilancia ---------- */
-function touched(o){var nm=o.nm;if(nm<PRE1)return null;var W=o.winC.slice();if(F&&mp(F.t).date===o.td&&mp(F.t).min>=PRE1&&mp(F.t).min<WIN1)W.push(F);
+function touched(o){if(o.nr<o.s.pre1||!o.H)return null;var W=o.winC.slice();if(F){var rr=relOf(F.t,o.Dn);if(rr>=o.s.pre1&&rr<o.s.win1)W.push(F)}
   for(var i=0;i<W.length;i++){var u=W[i].h>o.H,d=W[i].l<o.L;if(u&&d)return 'both';if(u)return 'up';if(d)return 'dn'}return null}
-function monitor(o){if(!o||!o.H)return;var ch=getCh(),cl=o.cl,nm=o.nm,px=o.px,near=px?Math.min(Math.abs(px-o.H),Math.abs(px-o.L))/px*100:9,tc=touched(o);
-  if(nm>=PRE1-45&&nm<WIN1&&near<=0.12&&!tc&&nm<PRE1)fire('near','Londres abre pronto','El precio está pegado al '+(Math.abs(px-o.H)<Math.abs(px-o.L)?'máximo':'mínimo')+' de la noche. Vigila qué hace al abrir Londres.');
+function monitor(o){if(!o||!o.H)return;var ch=getCh(o),cl=o.cl,px=o.px,near=px?Math.min(Math.abs(px-o.H),Math.abs(px-o.L))/px*100:9,tc=touched(o),s=o.s;
+  if(o.nr>=s.pre1-45&&o.nr<s.pre1&&near<=0.12)fire(o,'near','abre pronto','El precio está pegado al '+(Math.abs(px-o.H)<Math.abs(px-o.L)?'máximo':'mínimo')+' del rango. Vigila qué hace al abrir la sesión.');
   if(tc&&tc!=='both'){var sidTxt=tc==='up'?'por encima del máximo ('+fmt(o.H,0)+')':'por debajo del mínimo ('+fmt(o.L,0)+')';
-    var mine=ch?(ch.id.slice(-2)==='Up'&&tc==='up'||ch.id.slice(-4)==='Down'&&tc==='dn'):null;
-    fire('touch','El precio ha tocado el nivel','Está '+sidTxt+'. Ahora mira si cierra de vuelta por dentro en las próximas 3 velas.'+(ch?(mine?' Va en el lado que elegiste.':' <b>Ha ocurrido otra cosa:</b> elegiste '+esc(scn(ch.id).n)+'.'):''))}
+    var mine=ch?((ch.id.slice(-2)==='Up'&&tc==='up')||(ch.id.slice(-4)==='Down'&&tc==='dn')):null;
+    fire(o,'touch','el precio ha tocado el nivel','Está '+sidTxt+'. Ahora mira si cierra de vuelta por dentro en las próximas 3 velas.'+(ch?(mine?' Va en el lado que elegiste.':' <b>Ha ocurrido otra cosa:</b> elegiste '+esc(scn(ch.id).n)+'.'):''))}
   var res=['sweepUp','sweepDown','breakUp','breakDown','range','both'].indexOf(cl.cls)>=0;
-  if(res&&!evSeen('res')){evMark('res');var hit=ch?(ch.id===cl.cls?1:0):null;if(cl.cls==='both')hit=null;
-    addLog({d:o.td,c:ch?ch.id:null,o:cl.cls,h:hit,H:o.H,L:o.L});
-    var title=hit===1?'✅ Ocurrió lo que elegiste':hit===0?'⚠️ Ha ocurrido otra cosa':'Resultado de Londres';
+  if(res&&!evSeen(o,'res')){evMark(o,'res');var hit=ch?(ch.id===cl.cls?1:0):null;if(cl.cls==='both')hit=null;
+    addLog({d:dstr(o.Dn),s:s.id,c:ch?ch.id:null,o:cl.cls,h:hit,H:o.H,L:o.L});
+    var title=hit===1?'✅ Ocurrió lo que elegiste':hit===0?'⚠️ Ha ocurrido otra cosa':'Resultado';
     var body=(ch?'Elegiste: '+esc(scn(ch.id).n)+'. ':'')+'Pasó: <b>'+esc(cl.cls==='both'?'dos lados a la vez':scn(cl.cls).n)+'</b>. '+explain(cl.cls,o,cl);
-    if(AL.on)notify(title,body);else LASTEV=title+': '+body.replace(/<[^>]+>/g,'');RES_TXT={t:title,b:body}}}
-var RES_TXT=null;
+    var tt=s.ic+' '+s.n+': '+title;if(AL.on)notify(tt,body);else LEV[s.id]=tt+' — '+body.replace(/<[^>]+>/g,'');RES_TXT[s.id+o.Dn]={t:tt,b:body}}}
 
 /* ---------- dibujo ---------- */
-function drawChart(o,C,L){var W=520,Hh=380,pl=50,pr=76,pt=10,pb=24,last=C[C.length-1],t0=last.t-96*900,t1=last.t+900+26*900,tdy=o?o.td:today(),ds=null,z;
-  for(z=last.t;z>last.t-110*900;z-=900){var qq=mp(z);if(qq.date===tdy&&qq.min===0){ds=z;break}}
-  if(ds!==null){t0=ds-5*3600;t1=Math.max(ds+13*3600,last.t+4*3600)}
-  var vis=C.filter(function(c){return c.t>=t0});if(F&&F.t>=t0)vis=vis.concat([F]);
-  var lo=Infinity,hi=-Infinity;vis.forEach(function(c){if(c.l<lo)lo=c.l;if(c.h>hi)hi=c.h});if(o&&o.H){lo=Math.min(lo,o.L);hi=Math.max(hi,o.H)}
+function drawChart(o,C,L){var s=o.s,W=520,Hh=380,pl=50,pr=76,pt=10,pb=24,last=C[C.length-1],m0=mid0(o.Dn),t0=m0+s.pre0*60-3*3600,t1=Math.max(m0+s.seq1*60,last.t+4*3600),vis=C.filter(function(c){return c.t>=t0&&c.t<=t1});if(F&&F.t>=t0)vis=vis.concat([F]);
+  if(t0>last.t-4*3600){t0=last.t-12*3600;vis=C.filter(function(c){return c.t>=t0});if(F)vis=vis.concat([F])}
+  var lo=Infinity,hi=-Infinity;vis.forEach(function(c){if(c.l<lo)lo=c.l;if(c.h>hi)hi=c.h});if(o.H){lo=Math.min(lo,o.L);hi=Math.max(hi,o.H)}
   var pv=(hi-lo)*0.08;lo-=pv;hi+=pv*1.6;
   function X(t){return pl+(t-t0)/(t1-t0)*(W-pl-pr)}function Y(p){return pt+(hi-p)/(hi-lo)*(Hh-pt-pb)}
-  var s='<svg viewBox="0 0 '+W+' '+Hh+'" role="img" aria-label="Gráfico de Bitcoin">',i,t,q;
-  /* bandas del día de hoy */
-  var td=o?o.td:today();var dayStart=null;for(t=Math.ceil(t0/900)*900;t<t1;t+=900){q=mp(t);if(q.date===td&&q.min===0){dayStart=t;break}}
-  if(dayStart!==null){var xa=X(dayStart+PRE0*60),xb=X(dayStart+PRE1*60),xc=X(dayStart+WIN1*60);
-    /* si cambia la hora de verano dentro del día la banda puede correrse una hora: se corrige con el primer minuto real */
-    s+='<rect x="'+xa+'" y="'+pt+'" width="'+Math.max(0,xb-xa)+'" height="'+(Hh-pt-pb)+'" fill="#1f5fd6" opacity=".08"/>';
-    s+='<rect x="'+xb+'" y="'+pt+'" width="'+Math.max(0,xc-xb)+'" height="'+(Hh-pt-pb)+'" fill="#7b3fc4" opacity=".13"/>';
-    s+='<text x="'+(xa+3)+'" y="'+(pt+12)+'" font-size="10" fill="#1f5fd6">noche</text><text x="'+(xb+3)+'" y="'+(pt+12)+'" font-size="10" fill="#7b3fc4">Londres</text>'}
-  /* rejilla de precios */
+  var q,t,svg='<svg viewBox="0 0 '+W+' '+Hh+'" role="img" aria-label="Gráfico de Bitcoin">';
+  var xa=X(m0+s.pre0*60),xb=X(m0+s.pre1*60),xc=X(m0+s.win1*60);
+  svg+='<rect x="'+Math.max(pl,xa)+'" y="'+pt+'" width="'+Math.max(0,xb-Math.max(pl,xa))+'" height="'+(Hh-pt-pb)+'" fill="#1f5fd6" opacity=".08"/>';
+  svg+='<rect x="'+xb+'" y="'+pt+'" width="'+Math.max(0,xc-xb)+'" height="'+(Hh-pt-pb)+'" fill="#7b3fc4" opacity=".13"/>';
+  svg+='<text x="'+(Math.max(pl,xa)+3)+'" y="'+(pt+12)+'" font-size="10" fill="#1f5fd6">'+esc(s.tag)+'</text><text x="'+(xb+3)+'" y="'+(pt+12)+'" font-size="10" fill="#7b3fc4">'+esc(s.n)+'</text>';
   var step=(hi-lo)/5,mag=Math.pow(10,Math.floor(Math.log10(step)));step=Math.ceil(step/mag)*mag;
-  for(var p=Math.ceil(lo/step)*step;p<hi;p+=step)s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(p)+'" y2="'+Y(p)+'" stroke="currentColor" opacity=".1"/><text x="4" y="'+(Y(p)+4)+'" font-size="11" fill="currentColor" opacity=".7">'+fmt(p,0)+'</text>';
-  for(t=Math.ceil(t0/10800)*10800;t<t1;t+=900){q=mp(t);if(q.mm===0&&q.hh%3===0)s+='<line x1="'+X(t)+'" x2="'+X(t)+'" y1="'+pt+'" y2="'+(Hh-pb)+'" stroke="currentColor" opacity=".07"/><text x="'+(X(t)-12)+'" y="'+(Hh-8)+'" font-size="11" fill="currentColor" opacity=".7">'+pad(q.hh)+':00</text>'}
-  /* niveles */
+  for(var p=Math.ceil(lo/step)*step;p<hi;p+=step)svg+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(p)+'" y2="'+Y(p)+'" stroke="currentColor" opacity=".1"/><text x="4" y="'+(Y(p)+4)+'" font-size="11" fill="currentColor" opacity=".7">'+fmt(p,0)+'</text>';
+  for(t=Math.ceil(t0/900)*900;t<t1;t+=900){q=mp(t);if(q.mm===0&&q.hh%3===0)svg+='<line x1="'+X(t)+'" x2="'+X(t)+'" y1="'+pt+'" y2="'+(Hh-pb)+'" stroke="currentColor" opacity=".07"/><text x="'+(X(t)-12)+'" y="'+(Hh-8)+'" font-size="11" fill="currentColor" opacity=".7">'+pad(q.hh)+':00</text>'}
   function ln(v,col,txt,dash,w){if(v<lo||v>hi)return '';return '<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="'+col+'" stroke-width="'+(w||2)+'"'+(dash?' stroke-dasharray="6 5"':'')+'/><text x="'+(W-pr+3)+'" y="'+(Y(v)+4)+'" font-size="11" font-weight="700" fill="'+col+'">'+txt+'</text>'}
-  if(o&&o.H){s+=ln(o.H,'#e08a00','Máx '+fmt(o.H,0));s+=ln(o.L,'#e08a00','Mín '+fmt(o.L,0));s+=ln(o.mid,'#8a8f99','mitad',true,1.5)}
-  var used=[];if(o&&o.H){used.push(Y(o.H),Y(o.L),Y(o.mid))}if(L){L.up.slice(0,2).concat(L.dn.slice(0,2)).forEach(function(l){if(l.v<lo||l.v>hi)return;var yy=Y(l.v);if(used.some(function(u){return Math.abs(u-yy)<13}))return;used.push(yy);s+=ln(l.v,'#5d6676',l.name.indexOf('ayer')>0?'ayer':'iguales',true,1)})}
-  /* velas */
+  var used=[];if(F||last){var py0=Y(F?F.c:last.c);used.push(py0)}
+  if(o.H){svg+=ln(o.H,'#e08a00','Máx '+fmt(o.H,0));svg+=ln(o.L,'#e08a00','Mín '+fmt(o.L,0));svg+=ln(o.mid,'#8a8f99','mitad',true,1.5);used.push(Y(o.H),Y(o.L),Y(o.mid))}
+  if(L){L.up.slice(0,2).concat(L.dn.slice(0,2)).forEach(function(l){if(l.v<lo||l.v>hi)return;var yy=Y(l.v);if(used.some(function(u){return Math.abs(u-yy)<13}))return;used.push(yy);svg+=ln(l.v,'#5d6676',l.name.indexOf('ayer')>0?'ayer':'iguales',true,1)})}
   var cw=Math.max(1.5,(W-pl-pr)/(t1-t0)*900*0.62);
-  vis.forEach(function(c){var x=X(c.t+450),up=c.c>=c.o,col=up?'#17a05a':'#d23b30';s+='<line x1="'+x+'" x2="'+x+'" y1="'+Y(c.h)+'" y2="'+Y(c.l)+'" stroke="'+col+'" stroke-width="1.2"/><rect x="'+(x-cw/2)+'" y="'+Math.min(Y(c.o),Y(c.c))+'" width="'+cw+'" height="'+Math.max(1,Math.abs(Y(c.o)-Y(c.c)))+'" fill="'+col+'"'+(c===F?' opacity=".55"':'')+'/>'});
-  /* idea elegida */
-  var ch=getCh();if(ch&&o&&o.H&&dayStart!==null){var w0=dayStart+PRE1*60,px=o.px,ex=px*0.0016,pts=null,H=o.H,L2=o.L,M=o.mid;
-    if(ch.id==='range')pts=[[last.t+900,px],[w0+1800,M+(H-M)*0.5],[w0+3600,M-(M-L2)*0.3],[w0+7200,M]];
-    if(ch.id==='sweepUp')pts=[[last.t+900,px],[w0+1800,H+ex],[w0+3600,H-ex*0.6],[w0+7200,M]];
-    if(ch.id==='breakUp')pts=[[last.t+900,px],[w0+2700,H+ex],[w0+7200,H+ex*4]];
-    if(ch.id==='sweepDown')pts=[[last.t+900,px],[w0+1800,L2-ex],[w0+3600,L2+ex*0.6],[w0+7200,M]];
-    if(ch.id==='breakDown')pts=[[last.t+900,px],[w0+2700,L2-ex],[w0+7200,L2-ex*4]];
-    if(pts){pts=pts.filter(function(p){return p[0]>=last.t});if(pts.length>1){s+='<polyline fill="none" stroke="#7b3fc4" stroke-width="3" stroke-dasharray="3 6" stroke-linecap="round" points="'+pts.map(function(p){return X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)}).join(' ')+'"/>'}}}
-  if(last){var py=F?F.c:last.c;s+='<line x1="'+X(last.t+900)+'" x2="'+(W-pr)+'" y1="'+Y(py)+'" y2="'+Y(py)+'" stroke="#1f5fd6" stroke-dasharray="2 3"/><text x="'+(W-pr+3)+'" y="'+(Y(py)-5)+'" font-size="11" fill="#1f5fd6" font-weight="700">'+fmt(py,0)+'</text>'}
-  return s+'</svg>'}
+  vis.forEach(function(c){var x=X(c.t+450),up=c.c>=c.o,col=up?'#17a05a':'#d23b30';svg+='<line x1="'+x+'" x2="'+x+'" y1="'+Y(c.h)+'" y2="'+Y(c.l)+'" stroke="'+col+'" stroke-width="1.2"/><rect x="'+(x-cw/2)+'" y="'+Math.min(Y(c.o),Y(c.c))+'" width="'+cw+'" height="'+Math.max(1,Math.abs(Y(c.o)-Y(c.c)))+'" fill="'+col+'"'+(c===F?' opacity=".55"':'')+'/>'});
+  var ch=getCh(o);if(ch&&o.H){var w0=m0+s.pre1*60,px=o.px,ex=px*0.0016,pts=null,H=o.H,L2=o.L,M=o.mid,span=(s.win1-s.pre1)*60;
+    var a1=w0+span*0.25,a2=w0+span*0.5,a3=w0+span;
+    if(ch.id==='range')pts=[[last.t+900,px],[a1,M+(H-M)*0.5],[a2,M-(M-L2)*0.3],[a3,M]];
+    if(ch.id==='sweepUp')pts=[[last.t+900,px],[a1,H+ex],[a2,H-ex*0.6],[a3,M]];
+    if(ch.id==='breakUp')pts=[[last.t+900,px],[w0+span*0.4,H+ex],[a3,H+ex*4]];
+    if(ch.id==='sweepDown')pts=[[last.t+900,px],[a1,L2-ex],[a2,L2+ex*0.6],[a3,M]];
+    if(ch.id==='breakDown')pts=[[last.t+900,px],[w0+span*0.4,L2-ex],[a3,L2-ex*4]];
+    if(pts){pts=pts.filter(function(p){return p[0]>=last.t});if(pts.length>1)svg+='<polyline fill="none" stroke="#7b3fc4" stroke-width="3" stroke-dasharray="3 6" stroke-linecap="round" points="'+pts.map(function(p){return X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)}).join(' ')+'"/>'}}
+  if(last){var py=F?F.c:last.c;svg+='<line x1="'+X(last.t+900)+'" x2="'+(W-pr)+'" y1="'+Y(py)+'" y2="'+Y(py)+'" stroke="#1f5fd6" stroke-dasharray="2 3"/><text x="'+(W-pr+3)+'" y="'+(Y(py)-5)+'" font-size="11" fill="#1f5fd6" font-weight="700">'+fmt(py,0)+'</text>'}
+  return svg+'</svg>'}
 
 /* ---------- pantalla ---------- */
 var CUR=null;
-function winLine(o){if(o.mode==='wait')return 'Todavía no hay rango: la noche empieza a contar a las 01:00.';
-  if(o.mode==='nodata')return 'Faltan velas de esta noche para calcular el rango (¿sin conexión?). Pulsa 🔄 Actualizar.';
-  if(o.mode==='pre')return 'El rango se está formando (provisional hasta las 09:00). Londres abre a las 09:00 y la ventana va hasta las 11:00.';
-  if(o.mode==='win')return 'Estamos en la ventana de Londres (09:00–11:00). Estado: '+stateTxt(o.cl);
-  return 'La ventana de Londres de hoy ya terminó. Resultado: '+stateTxt(o.cl)+'. El rango de mañana se forma de 01:00 a 09:00.'}
 function stateTxt(cl){return {open:'todavía no ha tocado ningún nivel',pending:'ha tocado un nivel; faltan velas para saber si es barrido o ruptura',range:'se quedó dentro del rango',both:'tocó los dos lados',sweepUp:'barrido arriba y vuelta',sweepDown:'barrido abajo y vuelta',breakUp:'ruptura arriba',breakDown:'ruptura abajo'}[cl.cls]||cl.cls}
+function winLine(o){var s=o.s;if(o.empty)return o.mode==='pre'?'El rango de '+s.n+' ('+s.rg+') acaba de empezar: aún no hay velas suficientes. La ventana va de '+s.wn+'.':'Faltan velas del rango ('+s.rg+') para calcularlo (¿sin conexión?). Pulsa 🔄 Actualizar.';
+  var left=s.pre1-o.nr;
+  if(o.mode==='pre')return 'El rango se está formando ('+s.rg+', provisional). La ventana de '+s.n+' va de '+s.wn+' (empieza en '+(left>=60?Math.floor(left/60)+' h '+(left%60)+' min':left+' min')+').';
+  if(o.mode==='win')return 'Estamos en la ventana de '+s.n+' ('+s.wn+'). Estado: '+stateTxt(o.cl)+'.';
+  return 'La ventana de '+s.n+' ('+s.wn+') ya terminó. Resultado: '+stateTxt(o.cl)+'.'}
+function tabs(){var a=autoId(),h='';
+  h+='<button type="button" class="sm'+(PREF==='auto'?' sel':'')+'" data-ses="auto">Auto ('+ses(a).ic+' '+esc(ses(a).n)+')</button>';
+  SES.forEach(function(s){h+='<button type="button" class="sm'+(PREF===s.id?' sel':'')+'" data-ses="'+s.id+'">'+s.ic+' '+esc(s.n)+'</button>'});
+  $('#sesTabs').innerHTML=h;$('#sesTabs').querySelectorAll('[data-ses]').forEach(function(b){b.onclick=function(){PREF=b.getAttribute('data-ses');try{localStorage.setItem('lon-ses',PREF)}catch(e){}render()}})}
 function render(){var C=closed();if(!C.length){$('#chart').innerHTML='<p class="note">Sin datos.</p>';return}
-  var o=ctxToday();CUR=o;var L=o.H?levels(o,C):null;
-  if(!STATS||STATS.stamp!==C.length){STATS=buildStats(C);STATS.stamp=C.length}
+  tabs();var s=curSes(),o=ctxOf(s);CUR=o;var L=o.H?levels(o,C):null,S=statsFor(s,o,C);
   var ag=Math.round((nowS()-(C[C.length-1].t+900))/60);
   $('#dataInfo').textContent=C.length+' velas ('+mp(C[0].t).date+' → '+mp(C[C.length-1].t).date+'). Última vela cerrada: '+hm(C[C.length-1].t+900)+'.';
   $('#staleBox').innerHTML=ag>45?'<div class="warn"><b>Datos con '+ag+' min de retraso.</b> '+(LIVEOK===false?'No se pudo pedir Coinbase directamente desde esta página; depende del archivo guardado en GitHub. Lanza «Guardar historial de Bitcoin» en Actions y pulsa 🔄.':'Pulsa 🔄 Actualizar.')+'</div>':'';
+  $('#sesTitle').textContent=s.ic+' '+s.n+' · rango '+s.rg+' → ventana '+s.wn;
   var k=[];function K(a,b){k.push('<div class="kpi"><span>'+a+'</span><b>'+b+'</b></div>')}
   K('Precio ahora',o.px?fmt(o.px,0):'–');
-  if(o.H){K('Máx. de la noche',fmt(o.H,0));K('Mín. de la noche',fmt(o.L,0));K('Mitad',fmt(o.mid,0));K('Noche',(o.night===1?'<span class="up">alcista':'<span class="down">bajista')+' '+(o.nightPct>0?'+':'')+fmt(o.nightPct,2)+' %</span>');K('Posición en el rango',fmt(o.pos,0)+' %')}
-  $('#ctx').innerHTML=k.join('');$('#winTxt').innerHTML=winLine(o)+(LASTEV?'<br><b>Último aviso:</b> '+esc(LASTEV):'');
+  if(o.H){K('Máx. del rango',fmt(o.H,0));K('Mín. del rango',fmt(o.L,0));K('Mitad',fmt(o.mid,0));K(esc(s.pn),(o.night===1?'<span class="up">alcista':'<span class="down">bajista')+' '+(o.nightPct>0?'+':'')+fmt(o.nightPct,2)+' %</span>');K('Posición en el rango',fmt(o.pos,0)+' %')}
+  $('#ctx').innerHTML=k.join('');
+  var rt=RES_TXT[s.id+o.Dn];$('#winTxt').innerHTML=winLine(o)+(LEV[s.id]?'<br><b>Último aviso:</b> '+esc(LEV[s.id]):'')+(rt?'<br><b>'+esc(rt.t)+'</b> '+rt.b:'');
   $('#chart').innerHTML=drawChart(o,C,L);
-  mineCard(o);scoreCard();monitor(o);if(RES_TXT)$('#winTxt').innerHTML=winLine(o)+'<br><b>'+esc(RES_TXT.t)+'</b> '+RES_TXT.b}
-function mineCard(o){var ch=getCh(),h='<h2>🎯 Mi elección de hoy</h2>';
+  $('#legend').innerHTML='Zona azul: rango previo ('+s.rg+'). Zona morada: ventana de '+esc(s.n)+' ('+s.wn+'). Líneas: <b style="color:#e08a00">máx. y mín. del rango</b>, y la mitad. La línea morada de puntos es <b>tu idea</b> (no una predicción).';
+  mineCard(o);scoreCard(S,s);monitor(o)}
+function mineCard(o){var ch=getCh(o),h='<h2>🎯 Mi elección · '+o.s.ic+' '+esc(o.s.n)+'</h2>';
   if(!o.H){$('#mine').innerHTML=h+'<p class="note">Cuando haya rango podrás elegir un escenario con «Analizar liquidez».</p>';return}
   if(!ch){$('#mine').innerHTML=h+'<p class="note">Todavía no has elegido. Pulsa «🔎 Analizar liquidez», lee los escenarios y elige el que creas más probable.</p>';return}
   var s=scn(ch.id),cl=o.cl,st;
@@ -255,41 +275,40 @@ function mineCard(o){var ch=getCh(),h='<h2>🎯 Mi elección de hoy</h2>';
   else st=(cl.cls===ch.id?'<span class="up">✅ ¡Ocurrió lo que elegiste!</span> ':'<span class="down">⚠️ Ha ocurrido otra cosa:</span> ')+esc(scn(cl.cls).n)+'. '+explain(cl.cls,o,cl);
   $('#mine').innerHTML=h+'<div class="sc me"><b>'+s.ic+' '+esc(s.n)+'</b><br><span class="note">'+esc(s.d)+'</span><ul>'+notes(ch.id,o).map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul><p><b>Estado:</b> '+st+'</p></div><div class="row"><button class="sm" id="bCh" type="button">Cambiar elección</button></div>';
   var b=$('#bCh');if(b)b.onclick=openAn}
-function scoreCard(){var l=getLog().filter(function(x){return x.c}),n=l.length,w=l.filter(function(x){return x.h===1}).length,h='<h2>📒 Mi marcador</h2>';
-  if(!n){$('#score').innerHTML=h+'<p class="note">Aún no hay días completos con elección. Cada día que elijas y Londres termine con la página abierta, se apunta aquí.</p>';return}
-  var base=STATS&&STATS.all.n?Math.round(pctOf(STATS.all,'range')):null;
-  h+='<p>Aciertos: <b>'+w+' de '+n+'</b> ('+Math.round(100*w/n)+' %).'+(base!==null?' Para comparar: elegir siempre «Se queda en el rango» habría acertado ≈'+base+' % en el historial.':'')+'</p><div class="scroll"><table><tr><th>Día</th><th>Elegí</th><th>Pasó</th><th></th></tr>'+l.slice(-10).reverse().map(function(x){return '<tr><td>'+x.d+'</td><td>'+esc(scn(x.c).n)+'</td><td>'+esc(x.o==='both'?'dos lados':scn(x.o).n)+'</td><td>'+(x.h===1?'✅':x.h===0?'❌':'–')+'</td></tr>'}).join('')+'</table></div>';
+function scoreCard(S,s){var l=getLog().filter(function(x){return x.c}),n=l.length,w=l.filter(function(x){return x.h===1}).length,h='<h2>📒 Mi marcador</h2>';
+  if(!n){$('#score').innerHTML=h+'<p class="note">Aún no hay sesiones completas con elección. Cada vez que elijas y la ventana termine con la página abierta, se apunta aquí.</p>';return}
+  var base=S&&S.all.n?Math.round(pctOf(S.all,'range')):null;
+  h+='<p>Aciertos: <b>'+w+' de '+n+'</b> ('+Math.round(100*w/n)+' %).'+(base!==null?' Para comparar: elegir siempre «Se queda en el rango» en '+esc(s.n)+' habría acertado ≈'+base+' % en el historial.':'')+'</p><div class="scroll"><table><tr><th>Día</th><th>Sesión</th><th>Elegí</th><th>Pasó</th><th></th></tr>'+l.slice(-12).reverse().map(function(x){var ss=ses(x.s||'lon');return '<tr><td>'+x.d+'</td><td>'+ss.ic+'</td><td>'+esc(scn(x.c).n)+'</td><td>'+esc(x.o==='both'?'dos lados':scn(x.o).n)+'</td><td>'+(x.h===1?'✅':x.h===0?'❌':'–')+'</td></tr>'}).join('')+'</table></div>';
   $('#score').innerHTML=h}
 
-function ifThen(o,L,base){var H=o.H,Lo=o.L,M=o.mid,R=H-Lo,nu=L.all.filter(function(l){return l.v>H*1.0025}).sort(function(a,b){return a.v-b.v})[0],nd=L.all.filter(function(l){return l.v<Lo*0.9975}).sort(function(a,b){return b.v-a.v})[0];
+/* ---------- ventana de análisis ---------- */
+function ifThen(o,L,base,S){var s=o.s,H=o.H,Lo=o.L,M=o.mid,R=H-Lo,e=hh(s.win1),nu=L.all.filter(function(l){return l.v>H*1.0025}).sort(function(a,b){return a.v-b.v})[0],nd=L.all.filter(function(l){return l.v<Lo*0.9975}).sort(function(a,b){return b.v-a.v})[0];
   var tu=nu?fmt(nu.v,0)+' ('+nu.name.toLowerCase()+')':fmt(H+R*0.5,0)+' (media altura del rango por encima, no hay otro nivel claro)',td=nd?fmt(nd.v,0)+' ('+nd.name.toLowerCase()+')':fmt(Lo-R*0.5,0)+' (media altura del rango por debajo, no hay otro nivel claro)';
-  var mu=STATS.mUp,md=STATS.mDn,pu=mu.w+mu.l?Math.round(100*mu.w/(mu.w+mu.l)):0,pd=md.w+md.l?Math.round(100*md.w/(md.w+md.l)):0;
+  var mu=S.mUp,md=S.mDn,pu=mu.w+mu.l?Math.round(100*mu.w/(mu.w+mu.l)):0,pd=md.w+md.l?Math.round(100*md.w/(md.w+md.l)):0;
   function P(k){return Math.round(pctOf(base,k))+' %'}
   function it(c,t,r){return '<div class="sc"><b>'+c+'</b><br>'+t+'<br><span class="note">'+r+'</span></div>'}
   return it('⬆ Si una vela de 15 min supera <b>'+fmt(H,0)+'</b> y en las 3 siguientes cierra de nuevo por debajo ('+P('sweepUp')+')','Entonces es posible que haya sido un <b>barrido</b>: tomó los stops de arriba y el precio vuelva hacia la mitad (<b>'+fmt(M,0)+'</b>) e incluso hacia el mínimo (<b>'+fmt(Lo,0)+'</b>).','Cómo reaccionar (práctica): espera el cierre de vuelta, no entres en la mecha. Stop encima del máximo de la mecha. Ojo: solo el '+pu+' % de las veces llegó a la mitad antes de volver a tomar la mecha.')+
   it('⬆ Si supera <b>'+fmt(H,0)+'</b> y las velas siguen cerrando por encima, y se queda 3 velas ('+P('breakUp')+')','Entonces es posible que sea una <b>ruptura real</b>: el precio continúe hacia la siguiente liquidez, <b>'+tu+'</b>.','Cómo reaccionar: no vendas contra ella. '+fmt(H,0)+' pasa a ser soporte; si una vela cierra de nuevo por debajo, la idea falla.')+
   it('⬇ Si una vela de 15 min baja de <b>'+fmt(Lo,0)+'</b> y en las 3 siguientes cierra de nuevo por encima ('+P('sweepDown')+')','Entonces es posible que haya sido un <b>barrido</b> de los stops de abajo y el precio suba hacia la mitad (<b>'+fmt(M,0)+'</b>) e incluso hacia el máximo (<b>'+fmt(H,0)+'</b>).','Cómo reaccionar (práctica): espera el cierre de vuelta. Stop debajo del mínimo de la mecha. Solo el '+pd+' % de las veces llegó a la mitad antes de volver a tomar la mecha.')+
   it('⬇ Si baja de <b>'+fmt(Lo,0)+'</b> y las velas siguen cerrando por debajo, y se queda 3 velas ('+P('breakDown')+')','Entonces es posible que sea una <b>ruptura real</b> hacia <b>'+td+'</b>.','Cómo reaccionar: no compres contra ella. '+fmt(Lo,0)+' pasa a ser resistencia.')+
-  it('⏸ Si hasta las 11:00 no toca ni '+fmt(H,0)+' ni '+fmt(Lo,0)+' ('+P('range')+')','Entonces no hay barrido y no hay setup: es un día de no hacer nada.','Aprendes que esperar también es parte de la estrategia.')+
+  it('⏸ Si hasta las '+e+' no toca ni '+fmt(H,0)+' ni '+fmt(Lo,0)+' ('+P('range')+')','Entonces no hay barrido y no hay setup: es un día de no hacer nada.','Aprendes que esperar también es parte de la estrategia.')+
   '<p class="note">«Se queda» significa que 3 velas de 15 minutos seguidas (45 min) cierran fuera del nivel. Si una sola vela cierra fuera y la siguiente vuelve, es barrido.</p>'}
-/* ---------- ventana de análisis ---------- */
-function openAn(){var o=CUR||ctxToday(),C=closed(),m=$('#mbox');if(!o.H){m.innerHTML='<h2>Análisis de liquidez</h2><p>'+esc(winLine(o))+'</p><button id="mx" type="button">Cerrar</button>';show();$('#mx').onclick=hide;return}
-  var L=levels(o,C),S=STATS,ch=getCh(),locked=o.mode!=='pre'&&touched(o)!==null,post=o.mode==='post';
-  var h='<div class="row" style="justify-content:space-between"><h2 style="margin:0">🔎 Análisis de liquidez · '+hm(nowS())+'</h2><button id="mx" class="sm" type="button">✖ Cerrar</button></div>';
-  h+='<p class="note">Datos: '+S.days+' días ('+S.from+' → '+S.to+'). Ventana de Londres: 09:00–11:00 de España; rango previo: 01:00–09:00.</p>';
-  h+='<h3>1 · Dónde estamos</h3><p>Precio <b>'+fmt(o.px,0)+'</b>, dentro del rango <b>'+fmt(o.L,0)+' – '+fmt(o.H,0)+'</b> (amplitud '+fmt(o.R,2)+' %). Está al <b>'+fmt(o.pos,0)+' %</b> del rango. La noche fue '+(o.night===1?'<span class="up">alcista':'<span class="down">bajista')+'</span> ('+(o.nightPct>0?'+':'')+fmt(o.nightPct,2)+' %).'+(o.mode==='pre'?' <i>El rango es provisional hasta las 09:00.</i>':'')+'</p>';
+function openAn(){var o=CUR||ctxOf(curSes()),C=closed(),m=$('#mbox'),s=o.s;if(!o.H){m.innerHTML='<h2>Análisis de liquidez</h2><p>'+esc(winLine(o))+'</p><button id="mx" type="button">Cerrar</button>';show();$('#mx').onclick=hide;return}
+  var L=levels(o,C),S=statsFor(s,o,C),ch=getCh(o),locked=o.mode!=='pre'&&touched(o)!==null,post=o.mode==='post';
+  var h='<div class="row" style="justify-content:space-between"><h2 style="margin:0">🔎 '+s.ic+' '+esc(s.n)+' · '+hm(nowS())+'</h2><button id="mx" class="sm" type="button">✖ Cerrar</button></div>';
+  h+='<p class="note">Datos: '+S.days+' días ('+S.from+' → '+S.to+'). Rango previo: '+s.rg+'. Ventana de '+esc(s.n)+': '+s.wn+' (hora de España).</p>';
+  h+='<h3>1 · Dónde estamos</h3><p>Precio <b>'+fmt(o.px,0)+'</b>, dentro del rango <b>'+fmt(o.L,0)+' – '+fmt(o.H,0)+'</b> (amplitud '+fmt(o.R,2)+' %). Está al <b>'+fmt(o.pos,0)+' %</b> del rango. '+esc(s.pn)+' fue '+(o.night===1?'<span class="up">alcista':'<span class="down">bajista')+'</span> ('+(o.nightPct>0?'+':'')+fmt(o.nightPct,2)+' %).'+(o.mode==='pre'?' <i>El rango es provisional hasta las '+hh(s.pre1)+'.</i>':'')+'</p>';
   h+='<h3>2 · Dónde hay liquidez (stops acumulados)</h3>';
-  function lv(l,s){return '<div class="lv">'+(s>0?'▲':'▼')+' <b>'+fmt(l.v,0)+'</b> · '+esc(l.name)+' · a '+fmt(Math.abs(l.v-o.px)/o.px*100,2)+' %<br><span class="note">'+esc(l.why)+'</span></div>'}
+  function lv(l,sg){return '<div class="lv">'+(sg>0?'▲':'▼')+' <b>'+fmt(l.v,0)+'</b> · '+esc(l.name)+' · a '+fmt(Math.abs(l.v-o.px)/o.px*100,2)+' %<br><span class="note">'+esc(l.why)+'</span></div>'}
   h+=L.up.slice(0,2).map(function(l){return lv(l,1)}).join('')+'<div class="lv note">— precio actual —</div>'+L.dn.slice(0,2).map(function(l){return lv(l,-1)}).join('');
-  var D=o.night===1?S.up:S.dn,useC=D.n>=15;
-  var base0=useC?D:S.all;h+='<h3>3 · Qué esperar si… (entonces es posible…)</h3>'+ifThen(o,L,base0);
-  h+='<h3>4 · Qué pasó en otros días</h3><p class="note">Probabilidad de que ocurra cada escenario en la ventana de Londres. '+(useC?'Barras moradas: <b>'+(o.night===1?'cuando la noche fue alcista':'cuando la noche fue bajista')+'</b> ('+D.n+' días). Entre paréntesis, todos los días ('+S.all.n+').':'Todos los días ('+S.all.n+').')+'</p>';
-  var base=useC?D:S.all;
-  SC.forEach(function(s){var p=pctOf(base,s.id),pa=pctOf(S.all,s.id);h+='<div class="bar"><span class="l">'+s.ic+' '+esc(s.n)+'</span><i style="width:'+Math.round(p*1.6)+'px"></i><span class="r">'+Math.round(p)+' %'+(useC?' <span class="note">('+Math.round(pa)+' %)</span>':'')+'</span></div>'});
+  var D=o.night===1?S.up:S.dn,useC=D.n>=15,base=useC?D:S.all;
+  h+='<h3>3 · Qué esperar si… (entonces es posible…)</h3>'+ifThen(o,L,base,S);
+  h+='<h3>4 · Qué pasó en otros días</h3><p class="note">Probabilidad de que ocurra cada escenario en la ventana de '+esc(s.n)+'. '+(useC?'Barras moradas: <b>'+(o.night===1?'cuando '+s.pn.toLowerCase()+' fue alcista':'cuando '+s.pn.toLowerCase()+' fue bajista')+'</b> ('+D.n+' días). Entre paréntesis, todos los días ('+S.all.n+').':'Todos los días ('+S.all.n+').')+'</p>';
+  SC.forEach(function(sc){var p=pctOf(base,sc.id),pa=pctOf(S.all,sc.id);h+='<div class="bar"><span class="l">'+sc.ic+' '+esc(sc.n)+'</span><i style="width:'+Math.round(p*1.6)+'px"></i><span class="r">'+Math.round(p)+' %'+(useC?' <span class="note">('+Math.round(pa)+' %)</span>':'')+'</span></div>'});
   var mu=S.mUp,md=S.mDn;
   h+='<div class="warn"><b>Ojo: probable no es lo mismo que rentable.</b> Tras un barrido con vuelta, el precio llegó a la mitad del rango antes de volver a tomar la mecha solo '+(mu.w+mu.l?Math.round(100*mu.w/(mu.w+mu.l)):'–')+' % de las veces arriba ('+mu.w+' de '+(mu.w+mu.l)+') y '+(md.w+md.l?Math.round(100*md.w/(md.w+md.l)):'–')+' % abajo ('+md.w+' de '+(md.w+md.l)+'). Con una muestra pequeña y sin ventaja clara: por eso esto es para aprender y comprobar, no para operar con dinero real.</div>';
   h+='<h3>5 · Elige tu escenario'+(post?' (la ventana de hoy ya terminó)':locked?' (ya se tocó un nivel: no se puede cambiar)':'')+'</h3>';
-  SC.forEach(function(s){var p=Math.round(pctOf(base,s.id));h+='<div class="sc'+(ch&&ch.id===s.id?' me':'')+'"><b>'+s.ic+' '+esc(s.n)+' · '+p+' %</b><br><span class="note">'+esc(s.d)+'</span><ul>'+notes(s.id,o).map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul>'+(post||locked?'':'<button class="big" type="button" data-pick="'+s.id+'">'+(ch&&ch.id===s.id?'✔ Elegido':'Elegir este')+'</button>')+'</div>'});
+  SC.forEach(function(sc){var p=Math.round(pctOf(base,sc.id));h+='<div class="sc'+(ch&&ch.id===sc.id?' me':'')+'"><b>'+sc.ic+' '+esc(sc.n)+' · '+p+' %</b><br><span class="note">'+esc(sc.d)+'</span><ul>'+notes(sc.id,o).map(function(x){return '<li>'+x+'</li>'}).join('')+'</ul>'+(post||locked?'':'<button class="big" type="button" data-pick="'+sc.id+'">'+(ch&&ch.id===sc.id?'✔ Elegido':'Elegir este')+'</button>')+'</div>'});
   h+='<p class="note">Al elegir, la página vigila cada vela y te avisa (con la página abierta y los 🔔 Avisos encendidos) cuando pase lo que elegiste o cuando ocurra otra cosa.</p>';
   m.innerHTML=h;show();$('#mx').onclick=hide;
   m.querySelectorAll('[data-pick]').forEach(function(b){b.onclick=function(){setCh(b.getAttribute('data-pick'),o);hide();render();window.scrollTo(0,0)}})}
@@ -309,7 +328,7 @@ $('#bAlert').onclick=function(){AL.on=!AL.on;try{localStorage.setItem('lon-al',A
 alUi();load();
 setInterval(function(){if(!document.hidden)liveFetch()},20000);
 setInterval(function(){if(ALL.length)render()},30000);
-window.__lon={classify:classify,buildStats:buildStats,split:split,closed:closed,ctxToday:ctxToday,levels:levels,STATS:function(){return STATS}};
+window.__lon={classify:classify,buildStats:buildStats,closed:closed,ctxOf:ctxOf,levels:levels,SES:SES,autoId:autoId,statsFor:statsFor,curSes:curSes};
 })();
 </script>
 </body>
