@@ -80,6 +80,12 @@ details summary{cursor:pointer}
   <div id="todayBox"></div>
 </section>
 
+<section class="card" id="trkCard" data-open="1">
+  <h2>📋 ¿Se cumplió? Seguimiento de las señales</h2>
+  <p class="note">Aquí se queda cada señal que dieron las reglas, <b>aunque ya haya pasado</b>, con el resultado: ✅ <b>se cumplió</b> (llegó al objetivo, o cerró a las 17:30 en ganancia) · ❌ <b>no se cumplió</b> (saltó el stop, o cerró en pérdida) · ⏳ <b>en curso</b>. Los días sin ninguna señal se cuentan aparte: ahí lo correcto era no operar.</p>
+  <div class="bar" style="gap:8px;flex-wrap:wrap"><label>Últimos <select id="trkSel"><option value="1">hoy</option><option value="5" selected>5 días</option><option value="10">10 días</option><option value="20">20 días</option><option value="60">60 días</option></select></label><label>Reglas <select id="trkV"><option value="all">todas</option><option value="ok" selected>solo validadas y débiles (✅🟡)</option></select></label></div>
+  <div id="trkDax"></div>
+</section>
 <section class="card" id="simCard" data-open="1">
   <h2>💼 Mi broker (dinero ficticio)</h2>
   <div class="grid">
@@ -439,7 +445,30 @@ function calc(){var id=$('#cR').value,r=RES.filter(function(x){return x.R.id===i
 function sizeFor(sp){var R=sRoom(),P=params(),openR=SS.open.reduce(function(a,t){return a+sRisk(t)},0),riskAmt=Math.min(R.bal*SS.risk/100,R.room-openR),dist=Math.abs(sp.ep-sp.stop)/sp.ep+P.cost/100,inv=riskAmt>0?riskAmt/dist:0;
   return {riskAmt:Math.max(0,riskAmt),inv:inv,gain:(sp.tgt!==null&&inv>0)?inv*Math.abs(sp.tgt-sp.ep)/sp.ep-P.cost/100*inv:null,cost:P.cost}}
 function doneToday(name,date){return SS.open.concat(SS.closed).some(function(t){return t.rule===name&&mpm(t.ts).date===date})}
-function today(){var box=$('#todayBox');if(!DAYS.length){box.innerHTML='<p class="warn">Aún no hay datos. Lanza «Guardar DAX» en GitHub → Actions.</p>';return}
+
+/* ---------- seguimiento: ¿se cumplió? ---------- */
+function trk(){var box=$('#trkDax');if(!box)return;if(!DAYS.length||!RES.length){box.innerHTML='<p class="note">Esperando datos…</p>';return}
+  var P=params(),now=Date.now()/1000,mp=madParts(now),nD=+$('#trkSel').value||10,only=$('#trkV').value==='ok',days=DAYS.slice(-nD).reverse(),rows=[],noSig=0,vmap={};
+  RES.forEach(function(r){vmap[r.R.id]=r.v});
+  days.forEach(function(D){var isT=D.date===mp.date,bars=isT?D.bars.filter(function(b){return b.t+(b.hr===17?1800:3600)<=now}):D.bars;if(!bars.length)return;
+    var Dd={date:D.date,bars:bars,prevClose:D.prevClose,pH:D.pH,pL:D.pL,wd:D.wd,gi0:D.gi0,live:isT},fin=!isT||(mp.hh*60+mp.mm>=17*60+35),n0=rows.length;
+    RULES.forEach(function(R){if(only&&vmap[R.id]==='no')return;var sp=null;try{sp=R.run(Dd,P)}catch(e){sp=null}if(!sp)return;var risk=Math.abs(sp.ep-sp.stop);if(!(risk>0))return;
+      var from=sp.fromBar!==undefined?sp.fromBar:sp.ei,st,ret=null,why='';
+      if(from>=bars.length){st='pend'}else{var r=sim(bars,from,sp.ep,sp.dir,sp.stop,sp.tgt,P);ret=r.net;why=r.why;
+        if(why==='objetivo')st='ok';else if(why==='stop')st='no';else if(fin)st=r.net>0?'okc':'noc';else st='run'}
+      rows.push({D:D.date,R:R,sp:sp,st:st,ret:ret,why:why,v:vmap[R.id],h:from<bars.length?hrTxt(bars[from].hr):''})});
+    if(rows.length===n0)noSig++});
+  var ok=rows.filter(function(x){return x.st==='ok'||x.st==='okc'}).length,no=rows.filter(function(x){return x.st==='no'||x.st==='noc'}).length,run=rows.filter(function(x){return x.st==='run'||x.st==='pend'}).length,cl=ok+no,
+    sum=rows.reduce(function(a,x){return x.ret!==null&&(x.st==='ok'||x.st==='okc'||x.st==='no'||x.st==='noc')?a+x.ret:a},0);
+  var h='<p><b>'+rows.length+'</b> señales en '+days.length+' día(s): <b class="up">'+ok+' ✅ se cumplieron</b> · <b class="down">'+no+' ❌ no</b>'+(run?' · '+run+' ⏳ en curso':'')+(cl?' · acierto <b>'+fmt(ok/cl*100,0)+' %</b> · resultado sumado <b class="'+(sum>0?'up':'down')+'">'+sgn(sum,2)+' %</b> (ya con costes)':'')+'.'+(noSig?' <span class="note">'+noSig+' día(s) sin ninguna señal: no se operaba.</span>':'')+'</p>';
+  if(!rows.length)h+='<p class="note">Ninguna señal en este periodo con este filtro.</p>';
+  else{var LIM=window.__trkAll?rows.length:40;rows.slice(0,LIM).forEach(function(x){var sp=x.sp,buy=sp.dir>0,cls=(x.st==='ok'||x.st==='okc')?'up':(x.st==='no'||x.st==='noc')?'down':'',txt=x.st==='ok'?'✅ Se cumplió · llegó al objetivo':x.st==='okc'?'✅ Se cumplió · cerró a las 17:30 en ganancia':x.st==='no'?'❌ No se cumplió · saltó el stop':x.st==='noc'?'❌ No se cumplió · cerró a las 17:30 en pérdida':x.st==='run'?'⏳ En curso · ni stop ni objetivo todavía':'⏳ Por entrar · falta la vela de entrada';
+      h+='<div style="border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0"><div class="note">'+fdateD(x.D)+(x.h?' · entrada '+x.h:'')+' · '+(buy?'🟢 compra':'🔴 venta')+' · '+(x.v==='ok'?'✅ validada':x.v==='mid'?'🟡 débil':'❌ no validada')+'</div><div><b>'+esc(x.R.name)+'</b></div><div class="'+cls+'"><b>'+txt+'</b>'+(x.ret===null?'':' · <b>'+sgn(x.ret,2)+' %</b>'+(x.st==='run'?' <span class="note">(ahora)</span>':''))+'</div><div class="note">Entrada '+fmt(sp.ep,2)+' · Stop '+fmt(sp.stop,2)+' · Objetivo '+(sp.tgt!==null?fmt(sp.tgt,2):'sin objetivo (17:30)')+'</div></div>'});
+    if(rows.length>LIM)h+='<p><button type="button" id="trkMore">Ver las '+(rows.length-LIM)+' restantes</button></p>'}
+  box.innerHTML=h+'<p class="note">Con pocos días la muestra es muy pequeña: un buen o mal día no demuestra nada. Es solo práctica y simulación, no consejo financiero.</p>'}
+function fdateD(d){var p=String(d).split('-');return p.length===3?p[2]+'-'+p[1]+'-'+p[0]:d}
+function today(){today0();try{trk()}catch(e){}}
+function today0(){var box=$('#todayBox');if(!DAYS.length){box.innerHTML='<p class="warn">Aún no hay datos. Lanza «Guardar DAX» en GitHub → Actions.</p>';return}
   var P=params(),D0=DAYS[DAYS.length-1],now=Date.now()/1000,mp0=madParts(now),isToday=D0.date===mp0.date;
   var bars=D0.bars.filter(function(b){return b.t+(b.hr===17?1800:3600)<=now||!isToday});
   var Dd={date:D0.date,bars:bars,prevClose:D0.prevClose,pH:D0.pH,pL:D0.pL,wd:D0.wd,live:isToday};
@@ -469,6 +498,7 @@ function execSig(id){var A=LASTACT[id];if(!A)return;var sp=A.sp,r=RULES.filter(f
   sRender();today();$('#simCard').scrollIntoView({behavior:'smooth'})}
 /* ---------- reloj y horario ---------- */
 var HRS=[10,11,12,13,14,15,16,17];
+(function(){document.addEventListener('click',function(e){if(e.target&&e.target.id==='trkMore'){window.__trkAll=true;trk()}});document.addEventListener('change',function(e){if(e.target&&(e.target.id==='trkSel'||e.target.id==='trkV')){window.__trkAll=false;trk()}})})();
 function schedTick(){var now=Date.now()/1000,p=madParts(now),dow=new Date(now*1000).getUTCDay(),wk=dow>0&&dow<6,cur=p.hh*60+p.mm,nx=null;
   var chips=HRS.map(function(h){var t=h*60+5,cls=(!wk||cur>=t+5)?'past':'';if(wk&&!nx&&cur<t+5){nx=h;cls='next'}return '<span class="chip '+cls+'">'+hrTxt(h).replace(':00',':05')+'</span>'}).join('');
   var txt='Ahora son las '+(p.hh<10?'0':'')+p.hh+':'+(p.mm<10?'0':'')+p.mm+'. ';
