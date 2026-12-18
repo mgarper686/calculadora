@@ -58,7 +58,7 @@ details summary{cursor:pointer}
 <body>
 <main>
 <div id="alertBox"></div>
-<div id="topbar"><button id="btnReload" type="button">🔄 Recargar</button><button id="btnAlert" type="button">🔕 Avisos: apagados</button><button id="btnTestAlert" type="button" class="sm">Probar aviso</button><button id="btnFold" type="button" class="sm">▾ Recoger todo</button></div>
+<div id="topbar"><button id="btnTrk" type="button">📋 ¿Se cumplió?</button><button id="btnReload" type="button">🔄 Recargar</button><button id="btnAlert" type="button">🔕 Avisos: apagados</button><button id="btnTestAlert" type="button" class="sm">Probar aviso</button><button id="btnFold" type="button" class="sm">▾ Recoger todo</button></div>
 <h1>DAX: mi broker de simulación</h1>
 <p class="note">Solo práctica con dinero ficticio; no es asesoramiento financiero. <a href="index.html">Calculadora</a> · <a href="registro.html">Registro Bitcoin</a> · <a href="trampa-cava.html">Cava</a></p>
 <p class="note" id="dataInfo">Cargando datos…</p>
@@ -498,7 +498,7 @@ function execSig(id){var A=LASTACT[id];if(!A)return;var sp=A.sp,r=RULES.filter(f
   sRender();today();$('#simCard').scrollIntoView({behavior:'smooth'})}
 /* ---------- reloj y horario ---------- */
 var HRS=[10,11,12,13,14,15,16,17];
-(function(){document.addEventListener('click',function(e){if(e.target&&e.target.id==='trkMore'){window.__trkAll=true;trk()}});document.addEventListener('change',function(e){if(e.target&&(e.target.id==='trkSel'||e.target.id==='trkV')){window.__trkAll=false;trk()}})})();
+(function(){document.addEventListener('click',function(e){if(e.target&&e.target.id==='btnTrk'){var c=$('#trkCard');c.classList.remove('closed');trk();c.scrollIntoView({behavior:'smooth',block:'start'})}if(e.target&&e.target.id==='trkMore'){window.__trkAll=true;trk()}});document.addEventListener('change',function(e){if(e.target&&(e.target.id==='trkSel'||e.target.id==='trkV')){window.__trkAll=false;trk()}})})();
 function schedTick(){var now=Date.now()/1000,p=madParts(now),dow=new Date(now*1000).getUTCDay(),wk=dow>0&&dow<6,cur=p.hh*60+p.mm,nx=null;
   var chips=HRS.map(function(h){var t=h*60+5,cls=(!wk||cur>=t+5)?'past':'';if(wk&&!nx&&cur<t+5){nx=h;cls='next'}return '<span class="chip '+cls+'">'+hrTxt(h).replace(':00',':05')+'</span>'}).join('');
   var txt='Ahora son las '+(p.hh<10?'0':'')+p.hh+':'+(p.mm<10?'0':'')+p.mm+'. ';
