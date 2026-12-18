@@ -47,6 +47,14 @@ EXTRA = {  # rastreador: otras acciones para ver donde funciona el metodo (se gu
     "FCX":   ("Freeport (cobre)", "FCX", "fcx.us"), "QQQ": ("Nasdaq 100 (ETF QQQ)", "QQQ", "qqq.us"),
     "TLT":   ("Bonos EEUU largo plazo (ETF TLT)", "TLT", "tlt.us"), "IWM": ("Small caps (ETF IWM)", "IWM", "iwm.us"),
 }
+NUEVOS = {  # estrategias de Cava (pagina estrategias-cava.html): indices, acciones de España, divisas y criptos
+    "DAX":    ("DAX 40 (Alemania)", "^GDAXI", "^dax"), "IBEX": ("IBEX 35 (España)", "^IBEX", None),
+    "TEF":    ("Telefónica", "TEF.MC", None), "BBVA": ("BBVA", "BBVA.MC", None), "SAN": ("Santander", "SAN.MC", None),
+    "DXY":    ("Índice dólar (DXY)", "DX-Y.NYB", None),
+    "EURUSD": ("Euro / Dólar", "EURUSD=X", "eurusd"), "GBPUSD": ("Libra / Dólar", "GBPUSD=X", "gbpusd"), "USDJPY": ("Dólar / Yen", "JPY=X", "usdjpy"),
+    "ETH":    ("Ethereum", "ETH-USD", None), "SOL": ("Solana", "SOL-USD", None),
+}
+COINBASE = {"BTC": "BTC-USD", "ETH": "ETH-USD", "SOL": "SOL-USD"}  # respaldo para criptos
 KEEP_BARS = 1000
 KEEP_EXTRA = 640
 WAITS = [6, 15, 30, 60]
@@ -111,13 +119,13 @@ def stooq(sym):
     return out
 
 
-def coinbase_daily():
+def coinbase_daily(product="BTC-USD"):
     end = int(time.time())
     out = {}
     for _ in range(5):
         start = end - 290 * 86400
         iso = lambda t: dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        rows = http_json(f"https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400&start={iso(start)}&end={iso(end)}")
+        rows = http_json(f"https://api.exchange.coinbase.com/products/{product}/candles?granularity=86400&start={iso(start)}&end={iso(end)}")
         for t, low, high, op, cl, vol in rows:
             d = dt.datetime.fromtimestamp(t, dt.timezone.utc).strftime("%Y-%m-%d")
             out[d] = [d, op, high, low, cl, round(vol, 2)]
@@ -136,6 +144,7 @@ def main():
     todo = [(k, v, False) for k, v in TICKERS.items()]
     if not LIVE:
         todo += [(k, v, True) for k, v in EXTRA.items()]
+        todo += [(k, v, True) for k, v in NUEVOS.items()]
     for key, (name, ysym, ssym), extra in todo:
         new, src = None, None
         try:
@@ -143,7 +152,12 @@ def main():
         except Exception as e:
             print(e, file=sys.stderr)
             try:
-                new, src = (stooq(ssym), "Stooq") if ssym else (coinbase_daily(), "Coinbase")
+                if key in COINBASE:
+                    new, src = coinbase_daily(COINBASE[key]), "Coinbase"
+                elif ssym:
+                    new, src = stooq(ssym), "Stooq"
+                else:
+                    raise RuntimeError("sin respaldo para " + key)
             except Exception as e2:
                 print(f"  {key}: tambien fallo el respaldo: {e2}", file=sys.stderr)
                 fails.append(key)
