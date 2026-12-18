@@ -467,17 +467,18 @@ function render(){var A=AN[CUR];
 /* ------------------------------ estado, viabilidad ------------------------------ */
 function recent(A){var n=A.b.length;return function(e){return e.k>=n-4&&e.res.exit!=='stop'&&e.res.exit!=='salida'}}
 function currentState(A){var rc=recent(A),sg=A.ev.filter(rc).sort(function(a,b){return b.k-a.k}),wk=A.weak.filter(rc).sort(function(a,b){return b.k-a.k});
-  return {signals:sg,weak:wk,watch:A.watch}}
+  var b=A.b,ok=sg.filter(function(e){return viab(e,b).c==='up'}),late=sg.filter(function(e){return viab(e,b).c!=='up'});
+  return {signals:ok,late:late,weak:wk,watch:A.watch}}
 function viab(e,b){var n=b.length,px=b[n-1][4],up=e.dir>0,risk=e.risk,rn=(up?px-e.entry:e.entry-px)/risk,age=n-1-e.k,
     tD=e.target?(up?e.target-px:px-e.target):null,sD=up?px-e.stop:e.stop-px,rr=(sD>0&&tD>0)?tD/sD:null,v;
   if(e.res.exit==='objetivo'||(tD!==null&&tD<=0))v={c:'down',i:'⛔',t:'Objetivo ya alcanzado: no hay entrada, la operación ya se cumplió.'};
   else if(e.res.exit==='stop'||sD<=0)v={c:'down',i:'⛔',t:'Stop superado: la señal ha fallado, descártala.'};
   else if(e.res.exit==='salida')v={c:'down',i:'⛔',t:'La señal de salida ya saltó: la operación está cerrada.'};
   else if(rn>=1)v={c:'down',i:'⛔',t:'Tarde: el precio ya recorrió '+fmt(rn,2)+' R a favor. Entrar ahora arriesga más de lo que puedes ganar.'};
-  else if(rn>0.5)v={c:'warn',i:'🟠',t:'Entrada ya tarde: ya llevaría '+fmt(rn,2)+' R de ganancia. Mejor esperar otra señal.'};
-  else if(rn<-0.5)v={c:'warn',i:'🟠',t:'Va en contra ('+fmt(rn,2)+' R): está cerca del stop. Es válida solo si el stop sigue sin saltar, pero el riesgo es mayor.'};
+  else if(rn>0.25)v={c:'warn',i:'🟠',t:'El precio ya se alejó de la entrada ('+fmt(rn,2)+' R a favor): ya no es buen momento para entrar. Espera otra señal.'};
+  else if(rn<-0.4)v={c:'warn',i:'🟠',t:'Va en contra ('+fmt(rn,2)+' R): se acerca al stop. Mejor no entrar.'};
   else v={c:'up',i:'✅',t:'Sigue viable: el precio está cerca del precio de entrada ('+sgn(rn,2)+' R).'};
-  if(age>=3&&v.c==='up')v={c:'warn',i:'🟠',t:'Señal con '+age+' velas: está caducando; el método pide actuar en el momento de la señal.'};
+  if(age>=2&&v.c==='up')v={c:'warn',i:'🟠',t:'Señal con '+age+' velas: caducada; el método pide actuar en el momento de la señal.'};
   v.px=px;v.rn=rn;v.rr=rr;v.age=age;return v}
 function viabLine(e,b){var v=viab(e,b);return '<span'+(v.c==='warn'?' style="color:#b26a00;font-weight:600"':' class="'+v.c+'"')+'>'+v.i+' '+v.t+'</span> <span class="note">Ahora '+fmt(v.px,2)+' · señal hace '+v.age+(v.age===1?' vela':' velas')+(v.rr!==null?' · ganancia/riesgo desde aquí '+fmt(v.rr,2)+' : 1':'')+'</span>'}
 function actTxt(d,short){return d>0?'COMPRA':(short?'VENTA':'VENTA')}
@@ -510,11 +511,13 @@ function renderSignal(A){var b=A.b,n=b.length,P=A.P,st=currentState(A),last=b[n-
   if(st.signals.length){var s0=st.signals[0],up0=s0.dir>0;
     h+='<div class="sig '+(up0?'buy':'sell')+'">'+(up0?'🟢 '+STRN[SID]+': COMPRA CONFIRMADA → todos los puntos cumplidos':'🔴 '+STRN[SID]+': VENTA CONFIRMADA → vender en corto (simulación), todos los puntos cumplidos')+'</div>'+setup(s0,A);
     st.signals.slice(1).forEach(function(e){h+='<h4>Otra señal reciente</h4>'+setup(e,A)})}
+  else if(st.late.length){var l0=st.late[0];
+    h+='<div class="sig wait">🟠 Hubo señal ('+(l0.dir>0?'compra':'venta')+' del '+fdate(l0.date)+'), pero el precio ya pasó: NO entrar ahora.</div>'+setup(l0)}
   else if(st.weak.length){var w0=st.weak[0];
     h+='<div class="sig wait">🟠 Patrón visto, pero NO cumple todo: '+esc(w0.fail||'falta una condición')+'. No se opera.</div>'+setup(w0,A)+'<p class="note">Si quieres verla igualmente como señal, quita la casilla correspondiente en «2. Elige el activo».</p>'}
   else if(st.watch){var w=st.watch;
     h+='<div class="sig wait">'+(w.c===1?'🟡 EN VIGILANCIA: ':'🟠 MÁS CERCA DE CUMPLIR EL MÉTODO: ')+esc(w.t)+'</div>'
-      +'<p class="note">Todavía <b>no hay señal</b>: no se cumplen todos los puntos. '+esc(w.plan.kind)+' · entrada hacia <b>'+fmt(w.plan.entry,2)+'</b>, stop hacia <b>'+fmt(w.plan.stop,2)+'</b> (puede cambiar). Usa «🧮 Calcular» para ver tamaños.</p>'}
+      +'<p class="note">Todavía <b>no hay señal</b>: no se cumplen todos los puntos. '+esc(w.plan.kind)+' · entrada hacia <b>'+fmt(w.plan.entry,2)+'</b>, stop hacia <b>'+fmt(w.plan.stop,2)+'</b> (puede cambiar). '+(Math.abs(last[4]-w.plan.entry)<=0.5*(A.I.atr[n-1]||1)?'<b class="up">📍 El precio está justo en la zona de entrada.</b> ':'Precio actual '+fmt(last[4],2)+'. ')+'Usa «🧮 Calcular» para ver tamaños.</p>'}
   else{h+='<div class="sig wait">⚪ Sin señal: ahora no se cumple nada del método</div>'+(A.ev.length?'<p class="note">Última señal de este método en '+esc(name(CUR))+': '+fdate(A.ev[A.ev.length-1].date)+' ('+(A.ev[A.ev.length-1].dir>0?'compra':'venta')+').</p>':'')}
   if(A.tf==='W')h+='<p class="note">Velas semanales: la última vela es la semana en curso; una señal de esta semana es <b>provisional</b> hasta el cierre del viernes.</p>';
   var S=E.summarize(A,yb(A));
@@ -636,6 +639,7 @@ function corrWith(bars,ref,nBars){var rm={};ref.forEach(function(x){rm[x[0]]=x[4
   return correl(xs,ys)}
 function stateOf(A){var st=currentState(A);
   if(st.signals.length){var e=st.signals[0];return {t:e.dir>0?'🟢 Compra':'🔴 Venta',e:e}}
+  if(st.late.length)return {t:'🟠 Pasada',e:st.late[0]};
   if(st.weak.length)return {t:'🟠 Incompleta',e:st.weak[0]};
   if(st.watch)return {t:st.watch.c===1?'🟡 Vigilar':'🟠 Cerca'};
   return {t:'⚪ Nada'}}
@@ -658,7 +662,8 @@ function renderRadar(){
   var box=$('#radarBox'),rows=[],keys=Object.keys(AN),cnt=[0,0,0];
   keys.forEach(function(k){var A=AN[k],st=currentState(A);
     if(st.signals.length){rows.push({k:k,cat:0,e:st.signals[0],sc:-st.signals[0].k,A:A});cnt[0]++;return}
-    if(st.watch&&st.watch.c===1){rows.push({k:k,cat:1,w:st.watch,sc:0,A:A});cnt[1]++;return}
+    if(st.late.length){rows.push({k:k,cat:2,e:st.late[0],late:true,sc:-st.late[0].k-5000,A:A});cnt[2]++;return}
+    if(st.watch&&st.watch.c===1){var dd=Math.abs(A.b[A.b.length-1][4]-st.watch.plan.entry)/(A.I.atr[A.b.length-1]||1);rows.push({k:k,cat:1,w:st.watch,sc:dd,dist:dd,A:A});cnt[1]++;return}
     if(st.weak.length){rows.push({k:k,cat:2,e:st.weak[0],sc:-st.weak[0].k,A:A});cnt[2]++;return}
     if(st.watch){rows.push({k:k,cat:2,w:st.watch,sc:5,A:A});cnt[2]++}});
   rows.sort(function(a,c){return a.cat-c.cat||a.sc-c.sc});
@@ -668,7 +673,8 @@ function renderRadar(){
   h+='<p>Revisados <b>'+keys.length+'</b> activos con <b>'+TXT[SID].t+'</b>: <b>'+cnt[0]+'</b> con señal confirmada (últimas 3 velas, todos los puntos cumplidos), <b>'+cnt[1]+'</b> en vigilancia (falta poco para que se forme) y <b>'+cnt[2]+'</b> más lejos o con el patrón incompleto. Toca una fila para ver su análisis.</p>';
   function row(r){var k=r.k,A=r.A,st,d;
     if(r.cat===0){var e=r.e;st=(e.dir>0?'🟢 Compra confirmada':'🔴 Venta confirmada')+' el '+fdate(e.date);d='Entrada '+fmt(e.entry,2)+' · stop '+fmt(e.stop,2)+(e.target?' · objetivo '+fmt(e.target,2):' · sin objetivo fijo')+'<br>'+viabLine(e,A.b)}
-    else if(r.cat===1){st='🟡 Vigilar: '+esc(r.w.t);d=esc(r.w.plan.kind)+' · entrada hacia '+fmt(r.w.plan.entry,2)+' · stop hacia '+fmt(r.w.plan.stop,2)}
+    else if(r.cat===1){st='🟡 Vigilar: '+esc(r.w.t);d=esc(r.w.plan.kind)+' · entrada hacia '+fmt(r.w.plan.entry,2)+' · stop hacia '+fmt(r.w.plan.stop,2)+'<br>'+(r.dist<=0.5?'<b class="up">📍 El precio está justo en la zona de entrada</b>':'Precio a '+fmt(r.dist*A.I.atr[A.b.length-1]/A.b[A.b.length-1][4]*100,1)+' % de la entrada')}
+    else if(r.late){st='🟠 Señal pasada: ya no está a tiempo ('+(r.e.dir>0?'compra':'venta')+' del '+fdate(r.e.date)+')';d=viabLine(r.e,A.b)}
     else if(r.e){st='🟠 NO cumple todo el patrón ('+esc(r.e.fail||'falta una condición')+') · '+(r.e.dir>0?'compra':'venta')+' del '+fdate(r.e.date);d='No se opera mientras tengas ese filtro activado.'}
     else{st='🟠 '+esc(r.w.t);d='Aún lejos de la señal.'}
     return '<tr data-k="'+k+'" style="cursor:pointer"><td style="text-align:left"><b>'+k+'</b> '+esc(name(k))+(isExtra(k)?' <span class="note">(rastreador)</span>':'')+'<br><button type="button" class="calcBtn" data-k="'+k+'">🧮 Calcular entrada</button></td><td style="text-align:left">'+st+'<br><span class="note">'+d+'</span></td><td style="text-align:left" class="note">'+histTxt(A)+'</td></tr>'}
@@ -699,6 +705,7 @@ function renderScreen(){
 var STX={adx:function(P){return 'Stop del método = '+fmt(P.stopAtr,1)+' × ATR (rango medio de las velas) desde la entrada.'},gap:function(){return 'Stop del método = el extremo del día del hueco (mínimo si compras, máximo si vendes) ∓ 0,1 × ATR.'},pop:function(P){return 'Stop del método = '+fmt(P.stopAtr,1)+' × ATR desde la entrada; además sales cuando el estocástico '+(P.exitMode==='cruce'?'cruza en contra':'pierde el nivel')+'.'},fallo:function(){return 'Stop del método = justo más allá del 2º extremo del precio (el nuevo mínimo/máximo) ∓ 0,25 × ATR.'}};
 function calcSetup(k){var A=AN[k];if(!A)return null;var b=A.b,n=b.length,P=A.P,st=currentState(A),px=b[n-1][4],at=A.I.atr[n-1]||px*0.015,o={k:k,px:px,at:at,P:P,A:A,rr:P.rr||2};
   if(st.signals.length){var e=st.signals[0];o.kind='Señal confirmada';o.dir=e.dir;o.entry=e.entry;o.stopFix=e.stop;o.est=false;return o}
+  if(st.late.length){var l=st.late[0];o.kind='Señal pasada (ya no a tiempo)';o.dir=l.dir;o.entry=l.entry;o.stopFix=l.stop;o.est=true;return o}
   if(st.weak.length){var w=st.weak[0];o.kind='Patrón incompleto ('+(w.fail||'falta una condición')+')';o.dir=w.dir;o.entry=w.entry;o.stopFix=w.stop;o.est=true;return o}
   if(st.watch){var pl=st.watch.plan;o.kind=(st.watch.c===1?'En vigilancia':'Más cerca')+' · '+pl.kind;o.dir=pl.dir;o.entry=pl.entry;o.stopFix=pl.stop;o.est=true;return o}
   var t=A.I.smaT[n-1],dir=(t!==null&&px<t)?-1:1;o.kind='Sin señal (ejemplo con el rango medio)';o.dir=dir;o.entry=px;o.stopFix=dir>0?px-2*at:px+2*at;o.est=true;return o}

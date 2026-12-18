@@ -246,17 +246,18 @@ function viab(e,b){var T=e.trig,n=b.length,px=b[n-1][4],up=e.dir>0,risk=T.risk,r
   if(T.res.exit==='objetivo'||tD<=0)v={c:'down',i:'⛔',t:'Objetivo ya alcanzado: no hay entrada, la operación ya se cumplió.'};
   else if(T.res.exit==='stop'||sD<=0)v={c:'down',i:'⛔',t:'Stop superado: la señal ha fallado, descártala.'};
   else if(rn>=1)v={c:'down',i:'⛔',t:'Tarde: el precio ya recorrió '+fmt(rn,2)+' R a favor. Entrar ahora arriesga más de lo que puedes ganar.'};
-  else if(rn>0.5)v={c:'warn',i:'🟠',t:'Entrada ya tarde: ya llevaría '+fmt(rn,2)+' R de ganancia. Mejor esperar otra señal.'};
-  else if(rn<-0.5)v={c:'warn',i:'🟠',t:'Va en contra ('+fmt(rn,2)+' R): está cerca del stop. Es válida solo si el stop sigue sin saltar, pero el riesgo es mayor.'};
+  else if(rn>0.25)v={c:'warn',i:'🟠',t:'El precio ya se alejó de la entrada ('+fmt(rn,2)+' R a favor): ya no es buen momento para entrar. Espera otra señal.'};
+  else if(rn<-0.4)v={c:'warn',i:'🟠',t:'Va en contra ('+fmt(rn,2)+' R): se acerca al stop. Mejor no entrar.'};
   else v={c:'up',i:'✅',t:'Sigue viable: el precio está cerca del precio de entrada ('+sgn(rn,2)+' R).'};
-  if(age>=3&&v.c==='up')v={c:'warn',i:'🟠',t:'Señal con '+age+' velas: está caducando; el método pide actuar en el momento del gatillo.'};
+  if(age>=2&&v.c==='up')v={c:'warn',i:'🟠',t:'Señal con '+age+' velas: caducada; el método pide actuar en el momento del gatillo.'};
   v.px=px;v.rn=rn;v.rr=rr;v.age=age;return v}
 function viabLine(e,b){var v=viab(e,b);return '<span'+(v.c==='warn'?' style="color:#b26a00;font-weight:600"':' class="'+v.c+'"')+'>'+v.i+' '+v.t+'</span> <span class="note">Ahora '+fmt(v.px,2)+' · gatillo hace '+v.age+(v.age===1?' vela':' velas')+(v.rr!==null?' · ganancia/riesgo desde aquí '+fmt(v.rr,2)+' : 1':'')+'</span>'}
 function currentState(A){
-  var b=A.b,n=b.length,P=A.P,last=n-1,out={signals:[],pending:[],weak:[],near:[]};
+  var b=A.b,n=b.length,P=A.P,last=n-1,out={signals:[],late:[],pending:[],weak:[],near:[]};
   A.all.forEach(function(e){
     if(e.trig&&e.trig.k>=last-3&&!(e.trig.res.exit==='stop')){if((!P.needLow||e.low)&&(!P.needTr||e.aligned)&&(!P.needClx||e.clx))out.signals.push(e);else out.weak.push(e)}
     else if(e.pending&&!e.trig)out.pending.push(e)});
+  out.late=out.signals.filter(function(e){return viab(e,b).c!=='up'});out.signals=out.signals.filter(function(e){return viab(e,b).c==='up'});
   // niveles cercanos aunque no haya ruptura
   var s=Math.max(0,last-P.L+1),hi=-1,hr=-1,lo=1e18,lr=-1;
   for(var q=s;q<=last;q++){if(b[q][2]>=hi){hi=b[q][2];hr=q}if(b[q][3]<=lo){lo=b[q][3];lr=q}}
@@ -297,6 +298,8 @@ function render(){
 function stateLabel(A){
   var st=currentState(A),s=st.signals.slice().sort(function(a,b){return b.trig.k-a.trig.k})[0];
   if(s)return {t:(s.dir>0?'SEÑAL: trampa alcista':'SEÑAL: trampa bajista'),c:s.dir>0?'sell':'buy',e:s};
+  var lt=st.late.slice().sort(function(a,b){return b.trig.k-a.trig.k})[0];
+  if(lt)return {t:'SEÑAL PASADA (ya no a tiempo)',c:'wait',e:lt};
   var p=st.pending.sort(function(a,b){return b.j-a.j})[0];
   if(p)return {t:p.low?'VIGILAR: ruptura con volumen bajo':'Ruptura con volumen normal/alto',c:p.low?'wait':'wait',e:p};
   return {t:'Sin ruptura reciente',c:'wait'}}
@@ -332,6 +335,8 @@ function renderSignal(A){
   if(sigs.length){var s0=sigs[0],up0=s0.dir>0;
     h+='<div class="sig '+(up0?'sell':'buy')+'">'+(up0?'🔴 TRAMPA ALCISTA CONFIRMADA → vender / cerrar largos (simulación)':'🟢 TRAMPA BAJISTA CONFIRMADA → comprar')+'</div>'+setup(s0);
     sigs.slice(1).forEach(function(e){h+='<h4>Otra señal reciente</h4>'+setup(e)})}
+  else if(st.late.length&&!pend.length){var l0=st.late.slice().sort(function(a,c){return c.trig.k-a.trig.k})[0];
+    h+='<div class="sig wait">🟠 Hubo señal ('+(l0.dir>0?'trampa alcista':'trampa bajista')+' del '+fdate(l0.trig.date)+'), pero el precio ya pasó: NO entrar ahora.</div>'+setup(l0)}
   else if(st.weak.length&&!pend.length){var w0=st.weak[0];
     h+='<div class="sig wait">🟠 Ruptura fallida, pero NO cumple todo el patrón: '+(P.needLow&&!w0.low?'volumen no bajo ('+fmt(w0.ratio*100,0)+' %)':(P.needClx&&!w0.clx?'no hubo clímax de volumen en el nivel previo':'la tendencia previa no estaba a favor'))+'. No se opera.</div>'+setup(w0)+'<p class="note">Si quieres verla igualmente como señal, quita la casilla correspondiente (volumen bajo, tendencia o clímax).</p>'}
   else if(pend.length){var p0=pend[0];
@@ -487,8 +492,9 @@ function isExtra(k){return !!(DATA&&DATA.tickers[k]&&DATA.tickers[k].extra)}
 function goTo(k){CUR=k;$('#selK').value=k;render();if(window.tvReload)tvReload();$('#sigBox').scrollIntoView({behavior:'smooth',block:'start'})}
 
 function calcSetup(k){var A=AN[k];if(!A)return null;var b=A.b,n=b.length,P=A.P,st=currentState(A),px=b[n-1][4],at=A.ind.atr[n-1]||px*0.015,o={k:k,px:px,at:at,P:P};
-  var s0=st.signals.slice().sort(function(a,c){return c.trig.k-a.trig.k})[0];
-  if(s0){o.kind='Señal confirmada';o.dir=s0.dir;o.level=s0.level;o.peak=s0.peak;o.entry=s0.trig.entry;o.stopFix=s0.trig.stop;o.est=false;return o}
+  var s0=st.signals.slice().sort(function(a,c){return c.trig.k-a.trig.k})[0],lt0=st.late.slice().sort(function(a,c){return c.trig.k-a.trig.k})[0];
+  if(!s0&&lt0){s0=lt0;o.late=true}
+  if(s0){o.kind=o.late?'Señal pasada (ya no a tiempo)':'Señal confirmada';o.dir=s0.dir;o.level=s0.level;o.peak=s0.peak;o.entry=s0.trig.entry;o.stopFix=s0.trig.stop;o.est=false;return o}
   var p0=st.pending.slice().sort(function(a,c){return c.j-a.j})[0];
   if(p0){o.kind='En vigilancia (falta el cierre de vuelta)';o.dir=p0.dir;o.level=p0.level;o.peak=p0.peak;o.entry=p0.level;o.est=false;return o}
   var th=Math.max(1,at/px*100),cs=[];if(st.hi.dist<=th*3)cs.push({dir:1,dist:st.hi.dist,lv:st.hi.v});if(st.lo.dist<=th*3)cs.push({dir:-1,dist:st.lo.dist,lv:st.lo.v});
@@ -547,6 +553,7 @@ function renderRadar(){
   keys.forEach(function(k){var A=AN[k],b=A.b,n=b.length,P=A.P,st=currentState(A),px=b[n-1][4],atrp=A.ind.atr[n-1]?A.ind.atr[n-1]/px*100:2,th=Math.max(1,atrp),tn=trendAt(b,A.ind,n-1);
     var s0=st.signals.slice().sort(function(a,c){return c.trig.k-a.trig.k})[0];
     if(s0){rows.push({k:k,cat:0,e:s0,sc:-s0.trig.k,tn:tn,A:A});cnt[0]++;return}
+    var l0=st.late.slice().sort(function(a,c){return c.trig.k-a.trig.k})[0];if(l0){rows.push({k:k,cat:2,late:true,e:l0,sc:-5000-l0.trig.k,tn:tn,A:A});cnt[2]++;return}
     var p0=st.pending.filter(function(e){return e.low||!P.needLow}).sort(function(a,c){return c.j-a.j})[0];
     if(p0&&(!P.needClx||p0.clx)){rows.push({k:k,cat:1,e:p0,sc:-p0.j,tn:tn,A:A});cnt[1]++;return}
     var cs=[];if(st.hi.dist<=th)cs.push({dir:1,dist:st.hi.dist,lv:st.hi.v});if(st.lo.dist<=th)cs.push({dir:-1,dist:st.lo.dist,lv:st.lo.v});
@@ -560,6 +567,7 @@ function renderRadar(){
   function row(r){var k=r.k,A=r.A,P=A.P,n=A.b.length,st,d;
     if(r.cat===0){var e=r.e,T=e.trig;st=(e.dir>0?'🔴 Trampa alcista confirmada':'🟢 Trampa bajista confirmada')+' el '+fdate(T.date);d='Entrada '+fmt(T.entry,2)+' · stop '+fmt(T.stop,2)+' · objetivo '+fmt(T.target,2)+'<br>'+viabLine(e,A.b)}
     else if(r.cat===1){var e2=r.e;st='🟡 Vigilar: rompió el '+(e2.dir>0?'máximo':'mínimo')+' de '+fmt(e2.level,2)+(e2.ratio!==null?' con '+fmt(e2.ratio*100,0)+' % del volumen':'');d='Falta que cierre '+(e2.dir>0?'por debajo':'por encima')+' de '+fmt(e2.level,2)+' (quedan '+Math.max(0,e2.j+P.M-(n-1))+' velas)'}
+    else if(r.late){var e3=r.e;st='🟠 Señal pasada: ya no está a tiempo ('+(e3.dir>0?'trampa alcista':'trampa bajista')+' del '+fdate(e3.trig.date)+')';d=viabLine(e3,A.b)}
     else{var c=r.c;st='🟠 A '+fmt(c.dist,1)+' % del '+(c.dir>0?'máximo':'mínimo')+' de '+P.L+' velas';d='Tendencia '+TND[r.tn.d]+(r.al?' ✓ encaja':' ✗ menos favorable')}
     return '<tr data-k="'+k+'" style="cursor:pointer"><td style="text-align:left"><b>'+k+'</b> '+esc(name(k))+(isExtra(k)?' <span class="note">(rastreador)</span>':'')+'<br><button type="button" class="calcBtn" data-k="'+k+'">🧮 Calcular entrada</button></td><td style="text-align:left">'+st+'<br><span class="note">'+d+'</span></td><td style="text-align:left" class="note">'+histTxt(A)+'</td></tr>'}
   var head='<div class="scroll"><table><thead><tr><th style="text-align:left">Acción</th><th style="text-align:left">Situación</th><th style="text-align:left">Este método en 2 años</th></tr></thead><tbody>';
