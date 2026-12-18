@@ -56,6 +56,8 @@ NUEVOS = {  # estrategias de Cava (pagina estrategias-cava.html): indices, accio
 }
 COINBASE = {"BTC": "BTC-USD", "ETH": "ETH-USD", "SOL": "SOL-USD"}  # respaldo para criptos
 KEEP_BARS = 1000
+NUEVOS_GRP = {"DAX": "Índices", "IBEX": "Índices", "TEF": "Acciones España", "BBVA": "Acciones España", "SAN": "Acciones España",
+              "DXY": "Divisas", "EURUSD": "Divisas", "GBPUSD": "Divisas", "USDJPY": "Divisas", "ETH": "Criptos", "SOL": "Criptos"}
 KEEP_EXTRA = 640
 WAITS = [6, 15, 30, 60]
 LIVE = os.environ.get("LIVE") == "1"   # modo en vivo: solo las 20 principales, rango corto (incluye la vela de hoy en formacion)
@@ -144,8 +146,9 @@ def main():
     todo = [(k, v, False) for k, v in TICKERS.items()]
     if not LIVE:
         todo += [(k, v, True) for k, v in EXTRA.items()]
-        todo += [(k, v, True) for k, v in NUEVOS.items()]
-    for key, (name, ysym, ssym), extra in todo:
+        todo += [(k, v, "nuevo") for k, v in NUEVOS.items()]
+    for key, (name, ysym, ssym), flag in todo:
+        extra = flag is True
         new, src = None, None
         try:
             new, src = yahoo(ysym, "5d" if LIVE and tick.get(key, {}).get("bars") else "3y"), "Yahoo"
@@ -167,9 +170,31 @@ def main():
         if bars:
             ordered = [bars[d] for d in sorted(bars)][-(KEEP_EXTRA if extra else KEEP_BARS):]
             tick[key] = {"name": name, "src": src or tick.get(key, {}).get("src", ""), "bars": ordered}
+            if flag == "nuevo":
+                tick[key]["grp"] = NUEVOS_GRP[key]
             if extra:
                 tick[key]["extra"] = True
         time.sleep(1 if LIVE else 2)
+    # --- comprobar datos desactualizados: si una accion (no cripto/divisa) acaba antes que el resto, reintentar con Stooq ---
+    lasts = {k: v["bars"][-1][0] for k, v in tick.items() if v.get("bars")}
+    if lasts:
+        ref = max(set(lasts.values()), key=list(lasts.values()).count)  # fecha de ultima vela mas habitual
+        ref = max(ref, sorted(lasts.values())[len(lasts) // 2])
+        stale = [k for k, d in lasts.items() if d < ref and k not in COINBASE and k in {**TICKERS, **EXTRA}]
+        for k in stale:
+            ssym = {**TICKERS, **EXTRA}[k][2]
+            try:
+                extra_bars = stooq(ssym)
+                cur = {b[0]: b for b in tick[k]["bars"]}
+                cur.update({d: b for d, b in extra_bars.items() if d > lasts[k]})
+                tick[k]["bars"] = [cur[d] for d in sorted(cur)][-(KEEP_EXTRA if tick[k].get("extra") else KEEP_BARS):]
+                print(f"  {k}: estaba en {lasts[k]}, tras Stooq {tick[k]['bars'][-1][0]}")
+            except Exception as e:
+                print(f"  {k}: desactualizada ({lasts[k]} < {ref}) y Stooq fallo: {e}", file=sys.stderr)
+            if tick[k]["bars"][-1][0] < ref:
+                tick[k]["stale"] = ref
+            else:
+                tick[k].pop("stale", None)
     if not tick:
         sys.exit("No se pudo bajar ninguna accion")
     json.dump({"updated": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "live": LIVE, "tickers": tick},
