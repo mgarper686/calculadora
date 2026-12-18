@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#a02830"><title>Mi registro de señales</title>
+<style>
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1d2330;--mute:#5d6676;--line:#dcdfe6;--accent:#1f5fd6;--hl:#fff3cf;--bad:#b3261e;--good:#17693a;--soft:#eef1f7}
+@media (prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1d222b;--ink:#eceff5;--mute:#a1a9b8;--line:#323a48;--accent:#6ea0ff;--hl:#3a3320;--bad:#ff8a80;--good:#6fd39a;--soft:#262c37}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:920px;margin:0 auto;padding:14px}
+h1{font-size:24px;margin:8px 0}h2{font-size:19px;margin:0 0 8px}h3{font-size:16px;margin:14px 0 4px}h4{font-size:15px;margin:12px 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.note,.mute{color:var(--mute);font-size:14px}
+.warn{background:var(--hl);border-radius:10px;padding:10px;font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right}th:first-child,td:first-child{text-align:left}th{background:var(--soft);font-weight:600}
+.scroll{overflow-x:auto}
+.up{color:var(--good);font-weight:600}.down{color:var(--bad);font-weight:600}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}label{display:flex;flex-direction:column;font-size:14px;color:var(--mute)}
+input,select{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-width:110px}
+button{font:inherit;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
+button.big{font-size:17px;font-weight:600;background:var(--accent);color:#fff;border-color:var(--accent)}
+.sig{font-size:20px;font-weight:700;padding:10px 12px;border-radius:10px;margin:8px 0}
+.sig.buy{background:#1f9d5522;color:var(--good)}.sig.sell{background:#d1434322;color:var(--bad)}.sig.wait{background:var(--soft)}
+.leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;margin:8px 0;color:var(--mute,#666)}.leg span{display:inline-flex;align-items:center;gap:5px}.leg .sw{display:inline-block;width:18px;height:4px;border-radius:2px}.leg .bd{display:inline-flex;width:18px;height:18px;border-radius:50%;color:#fff;font-size:11px;align-items:center;justify-content:center}
+.card>h2.fold{cursor:pointer;user-select:none;display:flex;align-items:center;gap:8px;justify-content:space-between}.card>h2.fold::after{content:'▾';font-size:.9em;opacity:.7;flex:none;border:1px solid currentColor;border-radius:6px;padding:0 7px}.card.collapsed>h2.fold::after{content:'▸ Mostrar'}.card.collapsed>*:not(h2){display:none!important}.card.collapsed{padding-bottom:12px}
+.why{margin:8px 0;padding:10px 12px;border-left:4px solid #1f5fd6;background:var(--soft,#f2f5fb);border-radius:6px;font-size:.95rem;line-height:1.5}.why:empty{display:none}
+.cw{position:relative;width:100%;overflow-x:auto}.cw svg{width:100%;height:auto;display:block;touch-action:manipulation}
+.tip{position:absolute;pointer-events:none;display:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap;z-index:5}
+.chk{list-style:none;padding:0;margin:6px 0}.chk li{padding:3px 0}
+ol{padding-left:22px}li{margin:4px 0}
+a{color:var(--accent)}
+.v{padding:2px 8px;border-radius:8px;font-weight:600;font-size:13px}.v.L{background:#1f9d5528;color:var(--good)}.v.S{background:#d1434328;color:var(--bad)}.v.N,.v.P{background:var(--soft);color:var(--mute)}
+#topbar{position:sticky;top:0;z-index:20;background:var(--bg);padding:6px 0;display:flex;flex-wrap:wrap;gap:8px}
+.fbox.vfull{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:8px}
+.fbox.vfull .cw{width:100%}
+svg .lt{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+body.nohelp .help{display:none!important}
+.sig.buy,.sig.sell,.sig.wait{font-size:18px}
+.regBtn{margin-left:4px}
+</style>
+<link rel="icon" href="cava-favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="cava-favicon-32.png">
+<link rel="apple-touch-icon" href="cava-apple-touch-icon.png">
+<link rel="manifest" href="manifest-cava.webmanifest">
+</head><body><main>
+<p class="note"><a href="estrategias-cava.html">🧭 Otras estrategias</a> · <a href="trampa-cava.html">🪤 Trampa alcista y bajista</a> · <a href="index.html">Calculadora</a></p>
+<h1>📒 Mi registro de señales</h1>
+<p class="note">Las señales que pasas desde las otras páginas (botón «📒 Pasar al registro») se guardan aquí y se quedan <b>aunque desaparezcan del radar</b>. El resultado se comprueba solo con los precios guardados, y puedes poner tu entrada y tu salida reales. Práctica y simulación, no asesoramiento financiero.</p>
+<section class="card"><h2>Resumen por estrategia</h2><div id="sumBox"></div><p class="note" id="dInfo"></p></section>
+<section class="card"><h2>Mis señales</h2><div id="regBox"><p class="note">Cargando…</p></div></section>
+<section class="card"><h2>🔒 Que no se pierda, y llevarlo a otro navegador</h2>
+<p>El registro se guarda <b>en este navegador</b> de este dispositivo (una página web no tiene dónde guardar tus datos). Si borras los datos del navegador, cambias de móvil u ordenador, o abres otro navegador, <b>no lo verás</b>. Para conservarlo en cualquier navegador:</p>
+<ol class="help"><li><b>Descargar copia</b> (archivo): guárdala donde quieras, por ejemplo en tu correo o en la nube. En el otro navegador, pulsa <b>Cargar copia</b> y elige el archivo.</li><li><b>Copiar código</b>: copia un texto largo; en el otro navegador, pulsa <b>Pegar código</b> y pégalo. Sirve para pasarlo entre el móvil y el PC sin archivos.</li><li>Las copias <b>se unen</b> con lo que ya tengas: no se borra nada.</li></ol>
+<div class="bar" style="gap:6px;flex-wrap:wrap"><button type="button" id="bJson">💾 Descargar copia</button><button type="button" id="bLoad">📂 Cargar copia</button><button type="button" id="bCode">📋 Copiar código</button><button type="button" id="bPaste">📝 Pegar código</button><button type="button" id="bCsv">📄 Descargar para Excel (CSV)</button><input type="file" id="fLoad" accept=".json,application/json" style="display:none"></div>
+<div id="codeBox" style="display:none;margin-top:8px"><textarea id="codeTxt" rows="4" style="width:100%;box-sizing:border-box" placeholder="Pega aquí el código"></textarea><button type="button" id="codeOk">Cargar este código</button></div>
+<p class="note" id="bkInfo"></p></section>
+<section class="card"><h2>➕ Añadir una señal a mano</h2><div class="bar" style="flex-wrap:wrap;gap:6px"><label>Activo<input id="aK" placeholder="SAN" style="width:90px"></label><label>Fecha<input id="aD" type="date"></label><label>Estrategia<select id="aSt"></select></label><label>Tipo<select id="aDir"><option value="1">Compra</option><option value="-1">Venta</option></select></label><label>Entrada<input id="aE" inputmode="decimal" style="width:90px"></label><label>Stop<input id="aS" inputmode="decimal" style="width:90px"></label><label>Objetivo (opcional)<input id="aT" inputmode="decimal" style="width:90px"></label><label>Reglas cumplidas<input id="aR" placeholder="volumen bajo, tendencia a favor…" style="width:220px"></label><button type="button" id="aAdd">Añadir</button></div></section>
+</main><div id="toast" style="display:none;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1d2330;color:#fff;padding:10px 16px;border-radius:12px;z-index:99999;font-size:14px;max-width:90%;text-align:center"></div>
+<script>
+(function(){
+'use strict';
+function $(s){return document.querySelector(s)}
+function esc(t){return String(t==null?'':t).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function fmt(x,d){if(x===null||x===undefined||x===''||isNaN(x))return '–';return (+x).toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d})}
+function sgn(x,d){return (x>0?'+':'')+fmt(x,d)}
+function fdate(s){var p=String(s).split('-');return p.length===3?p[2]+'-'+p[1]+'-'+p[0]:s}
+function num(v){var x=parseFloat(String(v).replace(',','.'));return isFinite(x)?x:null}
+var KEY='cava-registro-v1',DATA=null,SEL={};
+var SNAMES=['Trampa alcista/bajista','ADX: de lateral a tendencia','Huecos de apertura (Bernstein)','Estocástico «pop» (Bernstein)','«Fallo» del MACD','Otra / a mano'];
+function load(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return []}}
+function save(a){try{localStorage.setItem(KEY,JSON.stringify(a));try{localStorage.setItem(KEY+'-t',String(Date.now()))}catch(e){}return true}catch(e){alert('Este navegador no deja guardar datos (¿modo privado?). Usa «Descargar copia» para no perderlos.');return false}}
+function toast(t){var d=$('#toast');d.textContent=t;d.style.display='block';clearTimeout(d._t);d._t=setTimeout(function(){d.style.display='none'},3000)}
+/* resultado automático con las velas guardadas: el stop gana si en la misma vela toca stop y objetivo */
+function auto(r){var b=DATA&&DATA.tickers[r.k]?DATA.tickers[r.k].bars:null;if(!b||!b.length)return {s:'?',x:null,why:'sin datos de este activo'};
+  var up=r.dir>0,E0=r.entry,S=r.stop,Tg=r.target,i=0;while(i<b.length&&b[i][0]<=r.date)i++;
+  for(;i<b.length;i++){var hi=b[i][2],lo=b[i][3];
+    if(up?lo<=S:hi>=S)return {s:'no',x:S,d:b[i][0],why:'saltó el stop'};
+    if(Tg&&(up?hi>=Tg:lo<=Tg))return {s:'ok',x:Tg,d:b[i][0],why:'llegó al objetivo'}}
+  var last=b[b.length-1];return {s:'run',x:last[4],d:last[0],why:Tg?'sigue en curso':'sin objetivo fijo: cierra tú la operación con tu salida'}}
+function calc(r){var a=auto(r),ex=num(r.xReal),en=num(r.eReal)||r.entry,dir=r.dir>0?1:-1,st=a.s,x=a.x,exitReal=ex!==null;
+  if(r.man==='ok')st='ok';else if(r.man==='no')st='no';else if(exitReal)st=((x=ex)-en)*dir>0?'ok':'no';
+  if(exitReal)x=ex;
+  var pct=(x===null||!en)?null:(x/en-1)*100*dir,risk=Math.abs(r.entry-r.stop),R=(x===null||!risk)?null:(x-en)*dir/risk;
+  return {st:st,pct:pct,R:R,x:x,a:a,exitReal:exitReal,closed:st==='ok'||st==='no'}}
+function stTxt(c){return c.st==='ok'?'<b class="up">✅ Se cumplió</b>':c.st==='no'?'<b class="down">❌ No se cumplió</b>':c.st==='run'?'<b>⏳ En curso</b>':'<span class="note">? Sin datos</span>'}
+function render(){var a=load();a.sort(function(x,y){return x.date<y.date?1:x.date>y.date?-1:0});
+  var h='',tot={};
+  if(!a.length){$('#regBox').innerHTML='<p class="note">Todavía no hay nada. En las páginas de señales (Trampa, ADX, Huecos, Pop, Fallo) pulsa <b>«📒 Pasar al registro»</b> en «Señal de hoy» o en el «Seguimiento». También puedes añadir una a mano más abajo.</p>';$('#sumBox').innerHTML='';return}
+  var rows=a.map(function(r){return {r:r,c:calc(r)}});
+  // resumen por estrategia
+  var by={};rows.forEach(function(o){var s=o.r.sname||'Otra / a mano';var t=by[s]=by[s]||{n:0,cl:0,w:0,sp:0,sR:0,nR:0,run:0};t.n++;if(o.c.closed){t.cl++;if(o.c.st==='ok')t.w++;if(o.c.pct!==null)t.sp+=o.c.pct;if(o.c.R!==null){t.sR+=o.c.R;t.nR++}}else if(o.c.st==='run')t.run++});
+  var s='<div class="scroll"><table><thead><tr><th style="text-align:left">Estrategia</th><th>Guardadas</th><th>Cerradas</th><th>Se cumplieron</th><th>% acierto</th><th>Resultado medio</th><th>Suma (R)</th></tr></thead><tbody>';
+  var T={n:0,cl:0,w:0,sp:0,sR:0};
+  Object.keys(by).forEach(function(k){var t=by[k];T.n+=t.n;T.cl+=t.cl;T.w+=t.w;T.sp+=t.sp;T.sR+=t.sR;s+='<tr><td style="text-align:left">'+esc(k)+'</td><td>'+t.n+(t.run?' <span class="note">('+t.run+' en curso)</span>':'')+'</td><td>'+t.cl+'</td><td>'+t.w+'</td><td>'+(t.cl?fmt(t.w/t.cl*100,0)+' %':'–')+'</td><td class="'+(t.sp>0?'up':'down')+'">'+(t.cl?sgn(t.sp/t.cl,2)+' %':'–')+'</td><td class="'+(t.sR>0?'up':'down')+'">'+(t.nR?sgn(t.sR,2):'–')+'</td></tr>'});
+  s+='<tr style="font-weight:700"><td style="text-align:left">TODAS</td><td>'+T.n+'</td><td>'+T.cl+'</td><td>'+T.w+'</td><td>'+(T.cl?fmt(T.w/T.cl*100,0)+' %':'–')+'</td><td class="'+(T.sp>0?'up':'down')+'">'+(T.cl?sgn(T.sp/T.cl,2)+' %':'–')+'</td><td class="'+(T.sR>0?'up':'down')+'">'+sgn(T.sR,2)+'</td></tr></tbody></table></div>'+(T.cl&&T.cl<20?'<p class="note">Con menos de 20 operaciones cerradas por estrategia, el % de acierto todavía no dice casi nada.</p>':'');
+  $('#sumBox').innerHTML=s;
+  h+='<div class="scroll"><table><thead><tr><th style="text-align:left">Señal y ¿se cumplió?</th><th style="text-align:left">Precios del plan</th><th style="text-align:left">Lo que hice yo</th></tr></thead><tbody>';
+  rows.forEach(function(o){var r=o.r,c=o.c,id=esc(r.id);
+    h+='<tr><td style="text-align:left"><b>'+esc(r.k)+'</b> '+(r.dir>0?'🟢 compra':'🔴 venta')+'<br>'+fdate(r.date)+'<br><span class="note">'+esc(r.sname)+(r.pass===false?' · incompleta':'')+'</span>'+(r.rules?'<details><summary class="note">Reglas</summary><span class="note">'+esc(r.rules)+'</span></details>':'')+'<br>'+stTxt(c)+'<br><span class="note">'+(c.exitReal?'Con tu salida':esc(c.a.why)+(c.a.d?' ('+fdate(c.a.d)+')':''))+'</span>'+(c.pct!==null?'<br><b class="'+(c.pct>0?'up':'down')+'">'+sgn(c.pct,2)+' %</b>'+(c.R!==null?' · '+sgn(c.R,2)+' R':'')+(c.st==='run'?' <span class="note">(ahora)</span>':''):'')
+     +'<br><button type="button" data-del="'+id+'" title="Borrar">🗑 Borrar</button></td>'
+     +'<td style="text-align:left;white-space:nowrap">Entrada '+fmt(r.entry,2)+'<br>Stop '+fmt(r.stop,2)+'<br>Objetivo '+(r.target?fmt(r.target,2):'–')+'</td>'
+     +'<td style="text-align:left"><label class="note">Mi entrada<input data-id="'+id+'" data-f="eReal" value="'+esc(r.eReal)+'" inputmode="decimal" placeholder="'+fmt(r.entry,2)+'" style="width:92px"></label> <label class="note">Mi salida<input data-id="'+id+'" data-f="xReal" value="'+esc(r.xReal)+'" inputmode="decimal" placeholder="precio" style="width:92px"></label><br><label class="note">Marcar<select data-id="'+id+'" data-f="man"><option value="">Automático</option><option value="ok"'+(r.man==='ok'?' selected':'')+'>✅ Se cumplió</option><option value="no"'+(r.man==='no'?' selected':'')+'>❌ No se cumplió</option></select></label><br><input data-id="'+id+'" data-f="note" value="'+esc(r.note)+'" placeholder="Notas" style="width:100%;box-sizing:border-box"></td>'+'</tr>'});
+  h+='</tbody></table></div>';$('#regBox').innerHTML=h;
+  Array.prototype.forEach.call($('#regBox').querySelectorAll('[data-f]'),function(el){el.addEventListener('change',function(){var a=load(),r=a.filter(function(x){return x.id===el.getAttribute('data-id')})[0];if(r){r[el.getAttribute('data-f')]=el.value;save(a);render()}})});
+  Array.prototype.forEach.call($('#regBox').querySelectorAll('[data-del]'),function(el){el.addEventListener('click',function(){if(!confirm('¿Borrar esta señal del registro?'))return;var id=el.getAttribute('data-del');save(load().filter(function(x){return x.id!==id}));render()})});
+  lastCopy()}
+function lastCopy(){var t=+localStorage.getItem(KEY+'-b')||0;$('#bkInfo').innerHTML=t?'Última copia de seguridad: <b>'+new Date(t).toLocaleString('es-ES')+'</b>.':'<b class="down">Todavía no has hecho ninguna copia de seguridad.</b>'}
+function stamp(){try{localStorage.setItem(KEY+'-b',String(Date.now()))}catch(e){}lastCopy()}
+function dl(name,mime,txt){var b=new Blob([txt],{type:mime}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},500)}
+function merge(inc){var a=load(),n=0,m={};a.forEach(function(x){m[x.id]=x});inc.forEach(function(x){if(x&&x.id&&x.k){if(!m[x.id]||(x.ts||0)>(m[x.id].ts||0)||(!m[x.id].xReal&&x.xReal)){if(!m[x.id])n++;m[x.id]=x}}});save(Object.keys(m).map(function(k){return m[k]}));render();return n}
+function enc(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o))))}
+function dec(t){return JSON.parse(decodeURIComponent(escape(atob(t.replace(/\s+/g,'')))))}
+function init(){
+  $('#bJson').onclick=function(){dl('registro-cava-'+new Date().toISOString().slice(0,10)+'.json','application/json',JSON.stringify(load(),null,1));stamp();toast('Copia descargada')};
+  $('#bCsv').onclick=function(){var rows=load(),q=function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'},h=['Fecha','Activo','Estrategia','Tipo','Entrada plan','Stop','Objetivo','Mi entrada','Mi salida','Estado','Resultado %','Resultado R','Reglas','Notas'];
+    var out=[h.map(q).join(';')];rows.forEach(function(r){var c=calc(r);out.push([r.date,r.k,r.sname,r.dir>0?'compra':'venta',r.entry,r.stop,r.target||'',r.eReal,r.xReal,c.st==='ok'?'se cumplió':c.st==='no'?'no se cumplió':'en curso',c.pct===null?'':c.pct.toFixed(2).replace('.',','),c.R===null?'':c.R.toFixed(2).replace('.',','),r.rules,r.note].map(q).join(';'))});
+    dl('registro-cava.csv','text/csv;charset=utf-8','\ufeff'+out.join('\n'));toast('CSV descargado (se abre con Excel)')};
+  $('#bLoad').onclick=function(){$('#fLoad').click()};
+  $('#fLoad').onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){try{var n=merge(JSON.parse(rd.result));toast('Copia cargada: '+n+' señales nuevas')}catch(e){alert('Ese archivo no es una copia válida del registro.')}};rd.readAsText(f);this.value=''};
+  $('#bCode').onclick=function(){var t=enc(load());(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){stamp();toast('Código copiado: pégalo en el otro navegador con «Pegar código»')},function(){$('#codeBox').style.display='block';$('#codeTxt').value=t;$('#codeTxt').select();stamp()})};
+  $('#bPaste').onclick=function(){$('#codeBox').style.display='block';$('#codeTxt').value='';$('#codeTxt').focus()};
+  $('#codeOk').onclick=function(){var t=$('#codeTxt').value.trim();if(!t)return;try{var n=merge(dec(t));toast('Código cargado: '+n+' señales nuevas');$('#codeBox').style.display='none'}catch(e){alert('El código no es válido. Cópialo entero, sin cortar.')}};
+  $('#aAdd').onclick=function(){var k=$('#aK').value.trim().toUpperCase(),d=$('#aD').value,en=num($('#aE').value),st=num($('#aS').value),tg=num($('#aT').value);
+    if(!k||!d||en===null||st===null){alert('Faltan datos: activo, fecha, entrada y stop.');return}
+    var dir=$('#aDir').value==='1'?1:-1;if((dir>0&&st>=en)||(dir<0&&st<=en)){alert('El stop debe estar '+(dir>0?'por debajo':'por encima')+' de la entrada.');return}
+    var a=load(),id=k+'|manual|'+d+'|'+dir;if(a.some(function(x){return x.id===id})){alert('Ya hay una igual.');return}
+    a.push({id:id,ts:Date.now(),k:k,name:(DATA&&DATA.tickers[k]?DATA.tickers[k].name:k),sid:'manual',sname:$('#aSt').value,dir:dir,date:d,entry:en,stop:st,target:tg,tf:'D',pass:true,rules:$('#aR').value,eReal:'',xReal:'',note:'',man:''});save(a);render();toast('Añadida');['aK','aE','aS','aT','aR'].forEach(function(i){$(('#'+i)).value=''})};
+  $('#aD').value=new Date().toISOString().slice(0,10);$('#aSt').innerHTML=SNAMES.map(function(s){return '<option>'+esc(s)+'</option>'}).join('');
+  fetch('acciones.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){DATA=j;$('#dInfo').innerHTML='Precios guardados el '+esc(String(j.updated).replace('T',' ').slice(0,16))+' (UTC): con ellos se comprueba solo si cada señal llegó al stop o al objetivo.';render()}).catch(function(){$('#dInfo').innerHTML='<span class="warn">No se pudieron leer los precios (acciones.json). Podrás marcar a mano cada señal.</span>';render()});
+  setInterval(function(){if(document.hidden)return;fetch('acciones.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&DATA&&j.updated!==DATA.updated){DATA=j;render()}}).catch(function(){})},300000)}
+init();window.__reg={render:render,calc:calc,auto:auto};
+})();
+</script></body></html>
