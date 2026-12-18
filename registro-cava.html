@@ -39,7 +39,7 @@ body.nohelp .help{display:none!important}
 <link rel="icon" type="image/png" sizes="32x32" href="cava-favicon-32.png">
 <link rel="apple-touch-icon" href="cava-apple-touch-icon.png">
 <link rel="manifest" href="manifest-cava.webmanifest">
-</head><body><main>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script></head><body><main>
 <p class="note"><a href="estrategias-cava.html">🧭 Otras estrategias</a> · <a href="trampa-cava.html">🪤 Trampa alcista y bajista</a> · <a href="index.html">Calculadora</a></p>
 <h1>📒 Mi registro de señales</h1>
 <p class="note">Las señales que pasas desde las otras páginas (botón «📒 Pasar al registro») se guardan aquí y se quedan <b>aunque desaparezcan del radar</b>. El resultado se comprueba solo con los precios guardados, y puedes poner tu entrada y tu salida reales. Práctica y simulación, no asesoramiento financiero.</p>
@@ -51,6 +51,11 @@ body.nohelp .help{display:none!important}
 <div class="bar" style="gap:6px;flex-wrap:wrap"><button type="button" id="bJson">💾 Descargar copia</button><button type="button" id="bLoad">📂 Cargar copia</button><button type="button" id="bCode">📋 Copiar código</button><button type="button" id="bPaste">📝 Pegar código</button><button type="button" id="bCsv">📄 Descargar para Excel (CSV)</button><input type="file" id="fLoad" accept=".json,application/json" style="display:none"></div>
 <div id="codeBox" style="display:none;margin-top:8px"><textarea id="codeTxt" rows="4" style="width:100%;box-sizing:border-box" placeholder="Pega aquí el código"></textarea><button type="button" id="codeOk">Cargar este código</button></div>
 <p class="note" id="bkInfo"></p></section>
+<section class="card"><h2>📄 Pasar el registro al PDF del diario</h2>
+<p>Rellena por ti las filas del <b>Diario de operaciones</b> (fecha, activo, estrategia, reglas, tipo, entrada, stop, objetivo y, si ya está cerrada, salida, resultado % y acierto). El PDF que obtienes <b>sigue siendo rellenable</b>: puedes completar o corregir lo que quieras a mano.</p>
+<ol class="help"><li>Si ya tienes un diario empezado, pulsa <b>Elegir mi PDF</b> y selecciónalo: se añadirán solo las señales nuevas en las filas vacías y se actualizarán las que ya estén (solo los huecos vacíos; lo que tú escribiste no se toca).</li><li>Si no, no elijas nada: se usa el PDF en blanco (hay que tener <code>Diario-de-operaciones-Cava.pdf</code> subido junto a esta página).</li><li>Pulsa <b>Crear PDF</b>. Se descarga con el nombre <i>Diario-rellenado.pdf</i>.</li></ol>
+<div class="bar" style="gap:6px;flex-wrap:wrap"><button type="button" id="pPick">📂 Elegir mi PDF (opcional)</button><button type="button" id="pGo">📄 Crear PDF</button><input type="file" id="fPdf" accept=".pdf,application/pdf" style="display:none"></div>
+<p class="note" id="pInfo"></p></section>
 <section class="card"><h2>➕ Añadir una señal a mano</h2><div class="bar" style="flex-wrap:wrap;gap:6px"><label>Activo<input id="aK" placeholder="SAN" style="width:90px"></label><label>Fecha<input id="aD" type="date"></label><label>Estrategia<select id="aSt"></select></label><label>Tipo<select id="aDir"><option value="1">Compra</option><option value="-1">Venta</option></select></label><label>Entrada<input id="aE" inputmode="decimal" style="width:90px"></label><label>Stop<input id="aS" inputmode="decimal" style="width:90px"></label><label>Objetivo (opcional)<input id="aT" inputmode="decimal" style="width:90px"></label><label>Reglas cumplidas<input id="aR" placeholder="volumen bajo, tendencia a favor…" style="width:220px"></label><button type="button" id="aAdd">Añadir</button></div></section>
 </main><div id="toast" style="display:none;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1d2330;color:#fff;padding:10px 16px;border-radius:12px;z-index:99999;font-size:14px;max-width:90%;text-align:center"></div>
 <script>
@@ -125,6 +130,51 @@ function init(){
   $('#aD').value=new Date().toISOString().slice(0,10);$('#aSt').innerHTML=SNAMES.map(function(s){return '<option>'+esc(s)+'</option>'}).join('');
   fetch('acciones.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){DATA=j;$('#dInfo').innerHTML='Precios guardados el '+esc(String(j.updated).replace('T',' ').slice(0,16))+' (UTC): con ellos se comprueba solo si cada señal llegó al stop o al objetivo.';render()}).catch(function(){$('#dInfo').innerHTML='<span class="warn">No se pudieron leer los precios (acciones.json). Podrás marcar a mano cada señal.</span>';render()});
   setInterval(function(){if(document.hidden)return;fetch('acciones.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&DATA&&j.updated!==DATA.updated){DATA=j;render()}}).catch(function(){})},300000)}
+
+/* ===== exportar al PDF del diario ===== */
+var PDFB=null;
+function lat(t){return String(t==null?'':t).replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d\u00ab\u00bb]/g,'"').replace(/[\u2013\u2014\u2212]/g,'-').replace(/\u2026/g,'...').replace(/[^\x20-\x7e\u00a1-\u00ff]/g,'')}
+function nf(x,d){return x===null||x===undefined||isNaN(x)?'':(+x).toFixed(d).replace('.',',')}
+function stratName(r){var n=(r.sname||'');if(/trampa/i.test(n))return r.dir<0?'Trampa alcista':'Trampa bajista';if(/adx/i.test(n))return 'ADX';if(/hueco/i.test(n))return 'Huecos';if(/pop/i.test(n))return 'Pop';if(/fallo/i.test(n))return 'Fallo MACD';return 'Otra'}
+async function toPdf(){
+  var info=$('#pInfo');
+  if(!window.PDFLib){info.innerHTML='<span class="warn">No se pudo cargar la herramienta de PDF (hace falta internet). Inténtalo de nuevo.</span>';return}
+  var recs=load().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
+  if(!recs.length){info.innerHTML='<span class="warn">El registro está vacío.</span>';return}
+  var bytes;
+  try{if(PDFB)bytes=PDFB;else{var r=await fetch('Diario-de-operaciones-Cava.pdf?t='+Date.now());if(!r.ok)throw 0;bytes=await r.arrayBuffer()}}
+  catch(e){info.innerHTML='<span class="warn">No encuentro el PDF en blanco. Elige tu PDF con «Elegir mi PDF» o sube <code>Diario-de-operaciones-Cava.pdf</code> al repositorio junto a esta página.</span>';return}
+  try{
+    var L=PDFLib,doc=await L.PDFDocument.load(bytes),form=doc.getForm(),N=48;
+    function tf(n){try{return form.getTextField(n)}catch(e){return null}}
+    function get(n){var f=tf(n);return f?(f.getText()||''):''}
+    function setT(n,v){var f=tf(n);if(f)f.setText(lat(v))}
+    function setC(n,v){try{var f=form.getDropdown(n);var o=f.getOptions();if(o.indexOf(v)>=0)f.select(v)}catch(e){}}
+    function getC(n){try{var s=form.getDropdown(n).getSelected();return (s&&s[0]||'').trim()}catch(e){return ''}}
+    function nd(t){t=String(t||'').trim();var m=t.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})$/);if(!m)return t;var y=m[3].length==2?'20'+m[3]:m[3];return ('0'+m[1]).slice(-2)+'-'+('0'+m[2]).slice(-2)+'-'+y}
+    function nn(t){if(typeof t==='number')return isFinite(t)?t.toFixed(2):'';var x=parseFloat(String(t||'').replace(/\./g,'').replace(',','.'));return isFinite(x)?x.toFixed(2):''}
+    var rows=[];for(var i=1;i<=N;i++)rows.push({i:i,d:nd(get('r'+i+'_1')),a:get('r'+i+'_2').trim().toUpperCase(),e:nn(get('r'+i+'_6')),any:[4,9,10,12].some(function(j){return get('r'+i+'_'+j).trim()})||!!getC('r'+i+'_3')||!!getC('r'+i+'_5')||!!getC('r'+i+'_11')});
+    var nuevo=0,act=0,sin=0;
+    recs.forEach(function(r){var c=calc(r),d=fdate(r.date),ent=nn(num(r.eReal)||r.entry),ent0=nn(r.entry),k=r.k.toUpperCase();
+      var row=rows.filter(function(x){return x.d===d&&x.a===k&&(x.e===ent||x.e===ent0)})[0],isNew=false;
+      if(!row){row=rows.filter(function(x){return !x.d&&!x.a&&!x.e&&!x.any})[0];isNew=true}
+      if(!row){sin++;return}
+      var i=row.i,p='r'+i+'_';
+      if(isNew){setT(p+'1',d);setT(p+'2',k);setC(p+'3',stratName(r));setT(p+'4',r.rules||'');setC(p+'5',r.dir>0?'Compra':'Venta');setT(p+'6',nf(num(r.eReal)||r.entry,2));setT(p+'7',nf(r.stop,2));setT(p+'8',r.target?nf(r.target,2):'');setT(p+'12',r.note||'');row.d=d;row.a=k;row.e=ent;row.any=true;nuevo++}else act++;
+      if(c.closed){if(!get(p+'9').trim())setT(p+'9',nf(c.x,2));if(!get(p+'10').trim()&&c.pct!==null)setT(p+'10',nf(c.pct,2)+' %');if(!getC(p+'11'))setC(p+'11',c.st==='ok'?'Sí':'No')}
+      if(!isNew&&r.note&&!get(p+'12').trim())setT(p+'12',r.note)});
+    /* resumen de la hoja 1: solo celdas vacías */
+    var S=['Trampa alcista','Trampa bajista','ADX','Huecos','Pop','Fallo MACD','Otra'],T={};S.forEach(function(x){T[x]={n:0,w:0,l:0,g:0,p:0}});
+    recs.forEach(function(r){var c=calc(r),t=T[stratName(r)];if(!c.closed)return;t.n++;if(c.st==='ok'){t.w++;if(c.pct>0)t.g+=c.pct}else{t.l++;if(c.pct<0)t.p+=c.pct}});
+    S.forEach(function(x,i){var t=T[x];if(!t.n)return;var v=[t.n,t.w,t.l,fmt(t.w/t.n*100,0)+' %',nf(t.g,2)+' %',nf(t.p,2)+' %'];v.forEach(function(y,j){var f='res_'+i+'_'+(j+1);setT(f,y)})});
+    var out=await doc.save(),blob=new Blob([out],{type:'application/pdf'}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='Diario-rellenado.pdf';document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove()},800);
+    info.innerHTML='Listo: <b>'+nuevo+'</b> señales nuevas'+(act?', '+act+' ya estaban (completadas si faltaba la salida)':'')+'.'+(sin?' <b class="down">'+sin+' no caben (el diario tiene 48 filas): empieza otro PDF en blanco.</b>':'')+' El resumen de la primera hoja se rellena con las operaciones cerradas del registro. Revisa el PDF y completa a mano lo que quieras.';
+    window.__pdfDone=true;
+  }catch(e){info.innerHTML='<span class="warn">No pude rellenar ese PDF ('+esc(e&&e.message||e)+'). Debe ser el diario de esta web.</span>'}
+}
+$('#pPick').onclick=function(){$('#fPdf').click()};
+$('#fPdf').onchange=function(){var f=this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){PDFB=rd.result;$('#pInfo').innerHTML='PDF elegido: <b>'+esc(f.name)+'</b>. Pulsa «Crear PDF».'};rd.readAsArrayBuffer(f);this.value=''};
+$('#pGo').onclick=toPdf;
 init();window.__reg={render:render,calc:calc,auto:auto};
 })();
 </script></body></html>
