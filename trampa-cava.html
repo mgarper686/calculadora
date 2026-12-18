@@ -286,7 +286,7 @@ function name(k){return DATA.tickers[k]?DATA.tickers[k].name:k}
 function run(){
   if(!DATA)return;
   var P=params();AN={};
-  Object.keys(DATA.tickers).forEach(function(k){var bs=DATA.tickers[k].bars;if(P.tf==='W')bs=toWeekly(bs);if(bs.length>P.L+40)AN[k]=analyze(bs,P)});
+  Object.keys(DATA.tickers).forEach(function(k){if(DATA.tickers[k].grp)return;var bs=DATA.tickers[k].bars;if(P.tf==='W')bs=toWeekly(bs);if(bs.length>P.L+40)AN[k]=analyze(bs,P)});
   render();renderRadar();renderScreen()}
 
 function render(){
@@ -606,7 +606,7 @@ function init(){
     this.textContent='✕ Cerrar TradingView';tvLoad();box.scrollIntoView({behavior:'smooth',block:'nearest'})});
   fetch('acciones.json?t='+Date.now(),{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){DATA=j;
     var age=(Date.now()-new Date(j.updated).getTime())/86400000;
-    $('#dataInfo').innerHTML='Datos guardados el <b>'+esc(j.updated.replace('T',' ').slice(0,16))+' (UTC)</b>'+(age>4?' — <b class="down">tienen '+Math.floor(age)+' días: lanza «Guardar acciones» en GitHub</b>':'')+'.'+liveNote(j);(function(){var ex=Object.keys(j.tickers).filter(function(k){return j.tickers[k].extra});if(ex.length){$('#selK').insertAdjacentHTML('beforeend','<optgroup label="Rastreador (otras acciones)">'+ex.map(function(k){return '<option value="'+k+'">'+k+' · '+esc(j.tickers[k].name)+'</option>'}).join('')+'</optgroup>');$('#selK').value=CUR}})();run()})
+    $('#dataInfo').innerHTML='Datos guardados el <b>'+esc(j.updated.replace('T',' ').slice(0,16))+' (UTC)</b>'+(age>4?' — <b class="down">tienen '+Math.floor(age)+' días: lanza «Guardar acciones» en GitHub</b>':'')+'.'+liveNote(j);(function(){var ex=Object.keys(j.tickers).filter(function(k){return j.tickers[k].extra&&!j.tickers[k].grp});if(ex.length){$('#selK').insertAdjacentHTML('beforeend','<optgroup label="Rastreador (otras acciones)">'+ex.map(function(k){return '<option value="'+k+'">'+k+' · '+esc(j.tickers[k].name)+'</option>'}).join('')+'</optgroup>');$('#selK').value=CUR}})();run()})
    .catch(function(){$('#radarBox').innerHTML='<p class="note">Cuando haya datos, aquí saldrán las acciones que están cerca de la señal.</p>';$('#scrBox').innerHTML='<p class="note">Cuando haya datos, aquí saldrá el rastreador.</p>';$('#dataInfo').innerHTML='<span class="warn">Todavía no hay datos (falta <b>acciones.json</b>). Sube el programa y la tarea, y lanza en GitHub «Actions» → «Guardar acciones (método Cava)» → «Run workflow».</span>'})}
 function liveNote(j){var u=new Date(j.updated),d=u.getUTCDay(),m=u.getUTCHours()*60+u.getUTCMinutes();
   var open=d>=1&&d<=5&&m>=13*60+30&&m<=21*60+15,age=(Date.now()-u.getTime())/60000;
