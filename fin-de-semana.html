@@ -16,8 +16,6 @@
 main{max-width:920px;margin:0 auto;padding:14px}
 h1{font-size:24px;margin:8px 0}h2{font-size:19px;margin:0 0 8px}h3{font-size:16px;margin:14px 0 4px}h4{font-size:15px;margin:12px 0 4px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
-.card>h2.fold{cursor:pointer;user-select:none;display:flex;align-items:center;gap:8px;justify-content:space-between}.card>h2.fold::after{content:'▾';font-size:.9em;opacity:.7;flex:none;border:1px solid currentColor;border-radius:6px;padding:0 7px}.card.collapsed>h2.fold::after{content:'▸ Mostrar'}.card.collapsed>*:not(h2){display:none!important}.card.collapsed{padding-bottom:12px}
-
 .note,.mute{color:var(--mute);font-size:14px}
 .warn{background:var(--hl);border-radius:10px;padding:10px;font-size:15px}
 table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right}th:first-child,td:first-child{text-align:left}th{background:var(--soft);font-weight:600}
@@ -29,7 +27,7 @@ button{font:inherit;padding:9px 14px;border-radius:10px;border:1px solid var(--l
 button.big{font-size:17px;font-weight:600;background:var(--accent);color:#fff;border-color:var(--accent)}
 .sig{font-size:20px;font-weight:700;padding:10px 12px;border-radius:10px;margin:8px 0}
 .sig.buy{background:#1f9d5522;color:var(--good)}.sig.sell{background:#d1434322;color:var(--bad)}.sig.wait{background:var(--soft)}
-.cw{position:relative;width:100%;overflow-x:auto}.cw svg{width:100%;height:auto;display:block;touch-action:manipulation}
+.cw{position:relative;width:100%}.cw svg{width:100%;height:auto;display:block;touch-action:manipulation}
 .tip{position:absolute;pointer-events:none;display:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:14px;box-shadow:0 2px 8px rgba(0,0,0,.25);white-space:nowrap;z-index:5}
 .chk{list-style:none;padding:0;margin:6px 0}.chk li{padding:3px 0}
 ol{padding-left:22px}li{margin:4px 0}
@@ -37,14 +35,14 @@ a{color:var(--accent)}
 .v{padding:2px 8px;border-radius:8px;font-weight:600;font-size:13px}.v.L{background:#1f9d5528;color:var(--good)}.v.S{background:#d1434328;color:var(--bad)}.v.N,.v.P{background:var(--soft);color:var(--mute)}
 #topbar{position:sticky;top:0;z-index:20;background:var(--bg);padding:6px 0;display:flex;flex-wrap:wrap;gap:8px}
 .fbox.vfull{position:fixed;inset:0;z-index:60;background:var(--bg);overflow:auto;padding:8px}
-.fbox.vfull .cw{width:100%}
+.fbox.vfull .cw{width:100%!important;max-width:1200px}.fbox.vfull .cw svg{max-height:calc(100vh - 70px)}
 svg .lt{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
 body.nohelp .help{display:none!important}
 </style>
 </head>
 <body>
 <main>
-<div id="topbar"><button id="btnReload" type="button">🔄 Recargar</button><button id="btnHelp" type="button">📖 Ocultar instrucciones</button><button id="btnFold" type="button">▴ Recoger todos los cuadros</button></div>
+<div id="topbar"><button id="btnReload" type="button">🔄 Recargar</button><button id="btnHelp" type="button">📖 Ocultar instrucciones</button></div>
 <h1>Bitcoin en fin de semana</h1>
 <p class="note">Solo para practicar y simular. No es consejo financiero. <a href="registro.html">Registro diario</a> · <a href="index.html">Calculadora</a></p>
 
@@ -67,6 +65,9 @@ body.nohelp .help{display:none!important}
     <li><b>Entras</b> porque es fin de semana (menos movimiento) y el precio está en un extremo: arriesgas poco (0,6 %) a que vuelva hacia el centro.</li>
     <li><b>No entras</b> si es lunes a viernes, si el precio está en el medio de la banda o si ya tienes una operación abierta: ahí no hay ninguna razón para apostar.</li>
   </ul>
+  <div class="card" style="margin:10px 0;background:#f3ecff;border-color:#d9c8f5"><b>¿Qué banda usa la estrategia?</b>
+   <div class="bar" style="margin-top:6px"><label>Banda <select id="selBand"><option value="24h">Últimas 24 h (deslizante)</option><option value="fds">Rango del fin de semana (desde el sábado 00:00)</option></select></label></div>
+   <p class="note" id="bandTxt" style="margin:6px 0 0"></p></div>
   <div class="warn" id="verdictBox">Cargando el veredicto con los datos de 3 años… (pulsa «Calcular» más abajo para ver los números).</div>
 </section>
 
@@ -134,49 +135,15 @@ body.nohelp .help{display:none!important}
 </main>
 
 <script>
-/* marca de la vela elegida: banda + linea vertical + linea y etiqueta del cierre */
-function cvMark(svg,o){var NS='http://www.w3.org/2000/svg',g=svg.querySelector('#cvG');if(g)g.remove();g=document.createElementNS(NS,'g');g.setAttribute('id','cvG');g.setAttribute('pointer-events','none');
-  g.innerHTML='<rect x="'+(o.x-o.w/2)+'" y="'+o.y1+'" width="'+o.w+'" height="'+(o.y2-o.y1)+'" fill="#f7931a" opacity="0.18"/>'
-   +'<line x1="'+o.x+'" x2="'+o.x+'" y1="'+o.y1+'" y2="'+o.y2+'" stroke="#f7931a" stroke-width="2"/>'
-   +'<line x1="'+o.L+'" x2="'+o.R+'" y1="'+o.yc+'" y2="'+o.yc+'" stroke="#f7931a" stroke-width="1.2" stroke-dasharray="4 3"/>'
-   +'<circle cx="'+o.x+'" cy="'+o.yc+'" r="5" fill="#f7931a" stroke="#fff" stroke-width="2"/>'
-   +'<rect x="2" y="'+(o.yc-10)+'" width="'+(o.L-5)+'" height="20" rx="4" fill="#f7931a"/>'
-   +'<text x="'+((o.L-3)/2+1)+'" y="'+(o.yc+4)+'" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">'+o.lab+'</text>';
-  svg.appendChild(g)}
-function cvClear(svg){var g=svg.querySelector('#cvG');if(g)g.remove()}
-/* zoom del grafico: lupas, pellizco con dos dedos y pantalla completa (la seleccion de vela se pausa mientras se pellizca) */
-var CV_Z=[0.5,0.65,0.8,1,1.5,2,3,4];
-function cvZoom(o){
-  var wrap=o.wrap,svg=o.svg,box=o.box,zv=1,full=false,ptrs={},pinned=false,pin=null;
-  svg.style.margin='0 auto';svg.style.touchAction='pan-y';
-  function ap(){svg.style.width=(zv*100)+'%';svg.style.maxHeight=(full&&zv<=1)?'calc(100vh - 80px)':'none'}
-  function step(dir){var cx=(wrap.scrollLeft+wrap.clientWidth/2)/(wrap.scrollWidth||1),nz=zv;
-    if(dir>0){for(var i=0;i<CV_Z.length;i++)if(CV_Z[i]>zv+0.01){nz=CV_Z[i];break}}else{for(var j=CV_Z.length-1;j>=0;j--)if(CV_Z[j]<zv-0.01){nz=CV_Z[j];break}}
-    zv=nz;ap();wrap.scrollLeft=cx*wrap.scrollWidth-wrap.clientWidth/2}
-  o.bIn.addEventListener('click',function(){step(1)});o.bOut.addEventListener('click',function(){step(-1)});
-  function tgF(){full=!box.classList.contains('vfull');box.classList.toggle('vfull',full);document.body.style.overflow=full?'hidden':'';o.bFull.textContent=full?'✕ Salir de pantalla completa':'⛶ Pantalla completa';if(full)box.scrollTop=0;ap()}
-  o.bFull.addEventListener('click',tgF);
-  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&box.classList.contains('vfull'))tgF()});
-  function two(){var k=Object.keys(ptrs);return k.length>=2?[ptrs[k[0]],ptrs[k[1]]]:null}
-  wrap.addEventListener('pointerdown',function(e){if(e.pointerType==='mouse')return;ptrs[e.pointerId]={x:e.clientX,y:e.clientY};
-    if(Object.keys(ptrs).length>=2){var p=two(),r=wrap.getBoundingClientRect(),mx=(p[0].x+p[1].x)/2-r.left;pinned=true;
-      pin={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1,z0:zv,ratio:(wrap.scrollLeft+mx)/(wrap.scrollWidth||1)};try{svg.dispatchEvent(new PointerEvent('pointercancel',{bubbles:false}))}catch(_){}try{if(window.cvClear)cvClear(svg)}catch(_){}if(o.onPinch)o.onPinch()}
-    if(pinned)e.stopPropagation()},true);
-  wrap.addEventListener('pointermove',function(e){if(!ptrs[e.pointerId])return;ptrs[e.pointerId]={x:e.clientX,y:e.clientY};
-    if(!pinned)return;e.stopPropagation();var p=two();if(!p||!pin)return;var r=wrap.getBoundingClientRect(),mx=(p[0].x+p[1].x)/2-r.left,d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)||1;
-    zv=Math.max(0.5,Math.min(4,pin.z0*d/pin.d));ap();wrap.scrollLeft=pin.ratio*wrap.scrollWidth-mx;if(o.onPinch)o.onPinch()},true);
-  function end(e){var was=pinned;delete ptrs[e.pointerId];if(was)e.stopPropagation();if(!Object.keys(ptrs).length){pinned=false;pin=null}}
-  wrap.addEventListener('pointerup',end,true);wrap.addEventListener('pointercancel',end,true);
-  return {setFull:tgF}}
-</script>
-<script>
 (function(){
 'use strict';
 var $=function(s){return document.querySelector(s)};
 function fmt(x,d){return new Intl.NumberFormat('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d}).format(x)}
 function sgn(x,d){return (x>0?'+':'')+fmt(x,d)}
 var LAST=null,H1=[],HISTOK=false,LIVE15=null,WK=[],SHOWAFTER=false,CUR=null;
-var BAND=0.15,HOLD=12;
+var BAND=0.15,HOLD=12,MINH=6,MODE=(function(){try{return localStorage.getItem('fds-banda')==='fds'?'fds':'24h'}catch(e){return '24h'}})();
+function bandTxt(){return MODE==='fds'?'<b>Rango del fin de semana:</b> la banda es el máximo y el mínimo desde el <b>sábado a las 00:00</b>. Hasta que no pasan '+MINH+' horas no hay rango y <b>no se opera</b>. El máximo y el mínimo del viernes se dibujan aparte (líneas moradas): son <b>puntos de liquidez</b>, no el rango.':'<b>Últimas 24 h:</b> la banda es el máximo y el mínimo de las 24 horas anteriores, y se desliza cada hora. A las 00:00 del sábado coincide con el rango del viernes, que es un punto de liquidez.'}
+function bandName(){return MODE==='fds'?'banda del fin de semana':'banda de 24 h'}
 
 /* ---------- datos ---------- */
 function madParts(ms){var p={};new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',weekday:'short',hour12:false}).formatToParts(new Date(ms)).forEach(function(x){p[x.type]=x.value});p.hour=String((+p.hour)%24).padStart(2,'0');return p}
@@ -209,7 +176,7 @@ function chart(wrap,cs,o){
   var svg=wrap.querySelector('svg'),tip=wrap.querySelector('.tip'),W=800,Hh=560,L=70,R=20,T=14,PB=392,VT=452,VB=548;
   var n=cs.length;if(!n){svg.innerHTML='';return}
   var hi=o.hi,lo=o.lo;
-  var mx=Math.max(hi,Math.max.apply(null,cs.map(function(x){return x.h}))),mn=Math.min(lo,Math.min.apply(null,cs.map(function(x){return x.l})));
+  var lq=(o.liq||[]).map(function(q){return q.v}),mx=Math.max.apply(null,[hi].concat(lq,cs.map(function(x){return x.h}))),mn=Math.min.apply(null,[lo].concat(lq,cs.map(function(x){return x.l})));
   var pad=(mx-mn)*0.05;mx+=pad;mn-=pad;
   function Y(v){return T+(PB-T)*(1-(v-mn)/(mx-mn))}
   var pw=W-L-R,step=pw/n,cw=Math.max(2,step*0.68);function X(i){return L+step*(i+0.5)}
@@ -234,20 +201,15 @@ function chart(wrap,cs,o){
     h+=tr.side>0?'<path d="M'+xi+' '+(yi+4)+' l-8 14 l16 0 z" fill="'+col+'" stroke="#fff" stroke-width="1.5"/>':'<path d="M'+xi+' '+(yi-4)+' l-8 -14 l16 0 z" fill="'+col+'" stroke="#fff" stroke-width="1.5"/>';
     h+='<circle cx="'+xe+'" cy="'+ye+'" r="5" fill="'+rc+'" stroke="#fff" stroke-width="1.5"/><text x="'+xe+'" y="'+(ye+(tr.res>0?-9:18))+'" text-anchor="middle" font-size="12" font-weight="700" fill="'+rc+'">'+sgn(tr.res,2)+' %</text>';
   });
+  (o.liq||[]).forEach(function(q){h+='<line x1="'+L+'" x2="'+(W-4)+'" y1="'+Y(q.v)+'" y2="'+Y(q.v)+'" stroke="#7a3fd1" stroke-width="2" stroke-dasharray="2 5"/><text class="lt" x="'+(L+4)+'" y="'+(Y(q.v)+(q.up?-5:15))+'" font-size="12" font-weight="700" fill="#7a3fd1">'+q.t+' '+fmt(q.v,0)+'</text>'});
   var lts=h.match(/<text class="lt"[^>]*>[^<]*<\/text>/g)||[];h=h.replace(/<text class="lt"[^>]*>[^<]*<\/text>/g,'')+lts.join('');
   svg.innerHTML=h;
-  (function(){
-    function show(i){var x=cs[i];tip.innerHTML='<b>'+lbl(x.t)+'</b><br>Abre '+fmt(x.o,2)+' · cierra '+fmt(x.c,2)+'<br>Máx '+fmt(x.h,2)+' · Mín '+fmt(x.l,2)+'<br>Volumen '+fmt(x.v||0,1)+' BTC · '+sgn((x.c/x.o-1)*100,2)+' %';
-      var sr=svg.getBoundingClientRect(),k=sr.width/W;tip.style.display='block';tip.style.left=Math.min(Math.max(X(i)*k-70,0),sr.width-tip.offsetWidth)+'px';tip.style.top=Math.max(Y(x.h)*k-86,0)+'px';
-    cvMark(svg,{x:X(i),w:step,y1:T,y2:VB,yc:Y(x.c),L:L,R:L+pw,lab:fmt(x.c,0)})}
-    function idxAt(e){var el=document.elementFromPoint(e.clientX,e.clientY);return (el&&el.classList&&el.classList.contains('hit'))?+el.getAttribute('data-i'):-1}
-    function hide(){tip.style.display='none';cvClear(svg)}
-    svg.style.touchAction='pan-y';
-    svg.onpointerdown=function(e){var i=idxAt(e);if(i>=0)show(i);else hide()};
-    svg.onpointermove=function(e){if(e.pointerType==='mouse'||e.buttons||e.pointerType==='touch'){var i=idxAt(e);if(i>=0)show(i);else hide()}};
-    svg.onpointerup=function(e){if(e.pointerType!=='mouse')hide()};
-    svg.onpointercancel=hide;svg.onpointerleave=hide;
-  })();
+  Array.prototype.forEach.call(svg.querySelectorAll('.hit'),function(el){
+    function show(){var i=+el.getAttribute('data-i'),x=cs[i];tip.innerHTML='<b>'+lbl(x.t)+'</b><br>Abre '+fmt(x.o,2)+' · cierra '+fmt(x.c,2)+'<br>Máx '+fmt(x.h,2)+' · Mín '+fmt(x.l,2)+'<br>Volumen '+fmt(x.v||0,1)+' BTC · '+sgn((x.c/x.o-1)*100,2)+' %';
+      var sr=svg.getBoundingClientRect(),k=sr.width/W;tip.style.display='block';tip.style.left=Math.min(Math.max(X(i)*k-70,0),sr.width-tip.offsetWidth)+'px';tip.style.top=Math.max(Y(x.h)*k-86,0)+'px'}
+    ['mouseenter','touchstart'].forEach(function(ev){el.addEventListener(ev,show)});el.addEventListener('touchend',function(){tip.style.display='none'});el.addEventListener('touchcancel',function(){tip.style.display='none'});
+    el.addEventListener('mouseleave',function(){tip.style.display='none'});
+  });
 }
 
 /* ---------- en vivo ---------- */
@@ -257,9 +219,20 @@ async function live(){
   d.sort(function(a,b){return a.t-b.t});LIVE15=d;
   var c=d.slice(-96),cur=c[c.length-1];LAST=cur.c;
   var hi=Math.max.apply(null,c.map(function(x){return x.h})),lo=Math.min.apply(null,c.map(function(x){return x.l}));
-  var pos=(cur.c-lo)/(hi-lo),p=madParts(Date.now()),we=(p.weekday==='Sat'||p.weekday==='Sun');
+  var p=madParts(Date.now()),we=(p.weekday==='Sat'||p.weekday==='Sun'),liq=[],waitH=0,ready=true,t0=null;
+  for(var q=d.length-1;q>=0;q--){var pq=madParts(d[q].t*1000);if(pq.weekday==='Sat'&&pq.hour==='00'&&pq.minute==='00'&&d[q].t>=cur.t-3*86400){t0=d[q].t;break}}
+  if(MODE==='fds'){
+    var fr=t0?d.filter(function(x){return x.t>=t0-86400&&x.t<t0}):[];
+    if(fr.length){liq=[{v:Math.max.apply(null,fr.map(function(x){return x.h})),t:'Máx viernes',up:1},{v:Math.min.apply(null,fr.map(function(x){return x.l})),t:'Mín viernes'}]}
+    var wb=t0?d.filter(function(x){return x.t>=t0&&x.t<cur.t}):[];
+    if(wb.length){hi=Math.max.apply(null,wb.map(function(x){return x.h}));lo=Math.min.apply(null,wb.map(function(x){return x.l}))}
+    waitH=t0?Math.max(0,MINH-(cur.t-t0)/3600):MINH;ready=we&&t0&&waitH<=0&&wb.length>0&&hi>lo;
+    if(!wb.length&&fr.length){hi=liq[0].v;lo=liq[1].v}
+    c=d.slice(-96)}
+  var pos=(cur.c-lo)/(hi-lo);
   var s=$('#sig'),edge=pos<=BAND||pos>=1-BAND;
-  if(we&&pos<=BAND){s.className='sig buy';s.textContent='ENTRAR: COMPRAR · precio en el '+fmt(pos*100,0)+' % bajo de la banda'}
+  if(MODE==='fds'&&we&&!ready){s.className='sig wait';s.textContent='NO ENTRAR · todavía no hay rango de fin de semana (faltan '+fmt(waitH,1)+' h)'}
+  else if(we&&pos<=BAND){s.className='sig buy';s.textContent='ENTRAR: COMPRAR · precio en el '+fmt(pos*100,0)+' % bajo de la banda'}
   else if(we&&pos>=1-BAND){s.className='sig sell';s.textContent='ENTRAR: VENDER (simulación) · precio en el '+fmt(pos*100,0)+' % de la banda'}
   else{s.className='sig wait';s.textContent='NO ENTRAR · '+(!we?'no es fin de semana':'el precio está en la zona media ('+fmt(pos*100,0)+' % de la banda)')}
   var sl=parseFloat($('#sl').value)||0.6;
@@ -267,9 +240,9 @@ async function live(){
    '<li>'+(we?'✅':'❌')+' Es fin de semana en España (sáb 00:00 – dom 24:00): hoy es '+DOWES[p.weekday]+' '+p.hour+':'+p.minute+'.</li>'+
    '<li>'+(edge?'✅':'❌')+' El precio está en un borde de la banda (15 % de abajo o de arriba): está al '+fmt(pos*100,0)+' %.</li>'+
    '<li>⚠️ Comprueba tú que no tienes ya otra operación abierta (solo se permite una).</li>'+
-   '<li>Banda de las últimas 24 h: '+fmt(lo,0)+' – '+fmt(hi,0)+' ('+fmt((hi/lo-1)*100,2)+' %). Stop y objetivo: '+fmt(sl,1)+' %.</li>';
+   '<li>'+(MODE==='fds'?'Rango del fin de semana (desde el sáb 00:00): ':'Banda de las últimas 24 h: ')+fmt(lo,0)+' – '+fmt(hi,0)+' ('+fmt((hi/lo-1)*100,2)+' %). Stop y objetivo: '+fmt(sl,1)+' %.</li>'+(MODE==='fds'&&liq.length?'<li>Liquidez del viernes (líneas moradas): máx '+fmt(liq[0].v,0)+' ('+sgn((liq[0].v/cur.c-1)*100,2)+' % desde el precio) · mín '+fmt(liq[1].v,0)+' ('+sgn((liq[1].v/cur.c-1)*100,2)+' %).</li>':'')+(MODE==='fds'&&we&&!ready?'<li>⏳ Hasta que no haya '+MINH+' horas de rango no se opera.</li>':'');
   $('#liveInfo').innerHTML='Precio: <b>'+fmt(cur.c,2)+'</b> · fuente '+d.src+' · actualizado '+new Date().toLocaleTimeString('es-ES');
-  chart($('#liveW'),c,{hi:hi,lo:lo,last:true,tick:function(x,i){return (i%12===0)?lbl(x.t):''}});
+  chart($('#liveW'),c,{hi:hi,lo:lo,liq:liq,last:true,tick:function(x,i){return (i%12===0)?lbl(x.t):''}});
   calc();buildWeekends();
 }
 
@@ -308,7 +281,7 @@ function simWeekend(H,idx,t0,sl,band,hold){
   var end=Math.min(H.length-1,i0+47);
   var i=i0;
   while(i<=end){
-    var a=i-24;if(a<0||H[i].t-H[a].t!==24*3600){i++;continue}
+    var a=MODE==='fds'?i0:i-24;if(a<0||(MODE==='fds'?i-i0<MINH:H[i].t-H[a].t!==24*3600)){i++;continue}
     var hi=-1e18,lo=1e18;for(var k=a;k<i;k++){if(H[k].h>hi)hi=H[k].h;if(H[k].l<lo)lo=H[k].l}
     var pos=(H[i-1].c-lo)/(hi-lo),side=pos<=band?1:pos>=1-band?-1:0;
     if(!side||!(hi>lo)){i++;continue}
@@ -331,6 +304,8 @@ function showWeekend(){
   var i0=idx[t0],sl=parseFloat($('#sl').value)||0.6;
   var cs=[];for(var k=-24;k<48;k++){var j0=idx[t0+k*3600];if(j0!==undefined)cs.push(H[j0])}
   var before=cs.filter(function(x){return x.t<t0}),hi=Math.max.apply(null,before.map(function(x){return x.h})),lo=Math.min.apply(null,before.map(function(x){return x.l}));
+  var fHi=hi,fLo=lo,wkc=cs.filter(function(x){return x.t>=t0&&x.t<t0+48*3600}),liq=[{v:fHi,t:'Máx viernes',up:1},{v:fLo,t:'Mín viernes'}];
+  if(MODE==='fds'&&wkc.length){hi=Math.max.apply(null,wkc.map(function(x){return x.h}));lo=Math.min.apply(null,wkc.map(function(x){return x.l}))}
   var trades=simWeekend(H,idx,t0,sl,BAND,HOLD);
   // reindexar trades a la posicion en cs
   var pos={};cs.forEach(function(x,i){pos[x.t]=i});
@@ -339,17 +314,18 @@ function showWeekend(){
   var si=cs.findIndex(function(x){return x.t>=t0}),di=cs.findIndex(function(x){return x.t>=t0+24*3600}),mi=cs.findIndex(function(x){return x.t>=t0+48*3600});
   var vl=[{i:si,color:'#1f5fd6',text:'sáb 00:00',w:2.5}];if(di>=0)vl.push({i:di,color:'#888',text:'dom 00:00',dash:true});
   if(mi>=0)vl.push({i:mi,color:'#888',text:'lun 00:00',dash:true});
-  chart($('#wW'),cs,{hi:hi,lo:lo,trades:tr2,vlines:vl,tick:function(x,i){var p=madParts(x.t*1000);return (+p.hour%6===0)?(DOWES[p.weekday]+' '+p.hour):''}});
+  chart($('#wW'),cs,{hi:hi,lo:lo,liq:MODE==='fds'?liq:[],trades:tr2,vlines:vl,tick:function(x,i){var p=madParts(x.t*1000);return (+p.hour%6===0)?(DOWES[p.weekday]+' '+p.hour):''}});
   var a=cs.filter(function(x){return x.t>=t0}),lastc=a[a.length-1];
   var sat=a.filter(function(x){return x.t<t0+24*3600}),sun=a.filter(function(x){return x.t>=t0+24*3600});
-  var inf='<b>Fin de semana del '+dstr(t0)+'.</b> Banda de las 24 h anteriores: '+fmt(lo,0)+' – '+fmt(hi,0)+' ('+fmt((hi/lo-1)*100,2)+' %). ';
+  var inf='<b>Fin de semana del '+dstr(t0)+'.</b> '+(MODE==='fds'?'Rango del fin de semana (todo el periodo): '+fmt(lo,0)+' – '+fmt(hi,0)+' ('+fmt((hi/lo-1)*100,2)+' %). Viernes (liquidez): máx '+fmt(fHi,0)+' · mín '+fmt(fLo,0)+'. ':'Banda de las 24 h anteriores: '+fmt(lo,0)+' – '+fmt(hi,0)+' ('+fmt((hi/lo-1)*100,2)+' %). ');
   if(sat.length)inf+='Sábado: <b>'+sgn((sat[sat.length-1].c/sat[0].o-1)*100,2)+' %</b>. ';
   if(sun.length)inf+='Domingo: <b>'+sgn((sun[sun.length-1].c/sun[0].o-1)*100,2)+' %</b>. ';
   if(a.length)inf+='Todo el fin de semana: <b>'+sgn((lastc.c/a[0].o-1)*100,2)+' %</b>. ';
   var vol=a.reduce(function(s,x){return s+(x.v||0)},0);if(vol>0)inf+='Volumen: '+fmt(vol,0)+' BTC. ';
   var f=trades[0];
   if(f&&f.t===t0)inf+='A las 00:00 del sábado la regla decía <b>'+(f.side>0?'COMPRAR':'VENDER')+'</b>. ';
-  else{var pos0=(H[i0-1]?(H[i0-1].c-lo)/(hi-lo):0.5);inf+='A las 00:00 del sábado el precio estaba al '+fmt(pos0*100,0)+' % de la banda: '+(pos0<=BAND?'COMPRAR':pos0>=1-BAND?'VENDER':'NO OPERAR')+'. '}
+  else if(MODE==='fds')inf+='En este modo no se opera hasta que el fin de semana tenga '+MINH+' horas de rango. ';
+  else{var pos0=(H[i0-1]?(H[i0-1].c-fLo)/(fHi-fLo):0.5);inf+='A las 00:00 del sábado el precio estaba al '+fmt(pos0*100,0)+' % de la banda: '+(pos0<=BAND?'COMPRAR':pos0>=1-BAND?'VENDER':'NO OPERAR')+'. '}
   $('#wInfo').innerHTML=inf;
   renderAfter();
 }
@@ -358,12 +334,13 @@ function renderAfter(){
   var b=$('#wAfterBtn'),box=$('#wAfter');b.textContent=SHOWAFTER?'Ocultar «qué pasó después»':'¿Qué pasó después?';
   if(!SHOWAFTER){box.innerHTML='';return}
   var tr=CUR_TRADES,sl=parseFloat($('#sl').value)||0.6;
-  if(!tr.length){box.innerHTML='<p><b>Este fin de semana la estrategia no habría entrado nunca</b>: el precio no tocó ni el 15 % de abajo ni el de arriba de la banda de las 24 h anteriores (con la banda moviéndose cada hora).</p>';return}
+  if(!tr.length){box.innerHTML='<p><b>Este fin de semana la estrategia no habría entrado nunca</b>: el precio no tocó ni el 15 % de abajo ni el de arriba del '+bandName()+(MODE==='fds'?' (con al menos '+MINH+' horas de rango)':' (con la banda moviéndose cada hora)')+'.</p>';return}
   var sum=tr.reduce(function(s,t){return s+t.res},0),w=tr.filter(function(t){return t.res>0}).length;
   var h='<p><b>Operaciones que habría marcado la regla:</b> '+tr.length+' ('+w+' ganadas). Suma: <b class="'+(sum>0?'up':'down')+'">'+sgn(sum,2)+' %</b> (stop y objetivo '+fmt(sl,1)+' %, sin costes).</p><div class="scroll"><table><thead><tr><th>Entrada</th><th>Qué</th><th>Precio de entrada</th><th>Dónde estaba en la banda</th><th>Cómo acabó</th><th>Resultado</th></tr></thead><tbody>';
   tr.forEach(function(t){h+='<tr><td>'+lbl(t.t)+'</td><td>'+(t.side>0?'Comprar':'Vender')+'</td><td>'+fmt(t.entry,2)+'</td><td>'+fmt(t.pos*100,0)+' %</td><td>'+(t.why==='stop'?'Saltó el stop':t.why==='objetivo'?'Objetivo alcanzado':'Cerrada: '+t.why)+' · '+lbl(t.tExit)+'</td><td class="'+(t.res>0?'up':'down')+'">'+sgn(t.res,2)+' %</td></tr>'});
   box.innerHTML=h+'</tbody></table></div><p class="note">Una operación a la vez. Los triángulos del gráfico son estas entradas: verde = compra, rojo = venta; el punto final muestra el resultado.</p>';
 }
+(function(){var sb=$('#selBand');sb.value=MODE;$('#bandTxt').innerHTML=bandTxt();sb.addEventListener('change',function(){MODE=this.value;try{localStorage.setItem('fds-banda',MODE)}catch(e){}$('#bandTxt').innerHTML=bandTxt();if(LIVE15&&LIVE15.length)live();try{showWeekend()}catch(e){}try{if($('#wStats').innerHTML.trim())runStats()}catch(e){}})})();
 $('#wAfterBtn').addEventListener('click',function(){SHOWAFTER=!SHOWAFTER;renderAfter()});
 $('#wSel').addEventListener('change',function(){CUR=+this.value;showWeekend()});
 function wStep(n){var s=$('#wSel'),i=s.selectedIndex-n;if(i>=0&&i<s.options.length){s.selectedIndex=i;CUR=+s.value;showWeekend()}}
@@ -391,7 +368,10 @@ function runStats(){
   if(!S){box.innerHTML='<p class="warn">La estrategia no habría hecho ninguna operación con estos datos.</p>';return}
   function row(l,a){var x=summ(a);if(!x)return '<tr><td>'+l+'</td><td colspan="6" class="mute">sin operaciones</td></tr>';
     return '<tr><td>'+l+'</td><td>'+x.n+'</td><td>'+fmt(x.w/x.n*100,0)+' %</td><td class="'+(x.m>0?'up':'down')+'">'+sgn(x.m,3)+' %</td><td class="'+(x.m-cost>0?'up':'down')+'">'+sgn(x.m-cost,3)+' %</td><td class="'+(x.s>0?'up':'down')+'">'+sgn(x.s,1)+' %</td><td>'+fmt(x.t,1)+'</td></tr>'}
-  var h='<h3>Lo que habría pasado en '+done.length+' fines de semana ('+dstr(done[0].t0)+' a '+dstr(done[done.length-1].t0)+')</h3><p>Estrategia: borde del '+fmt(BAND*100,0)+' % de la banda de 24 h, stop y objetivo '+fmt(sl,1)+' %, cierre a las '+HOLD+' horas, una operación a la vez. «Media neta» = la media menos un coste supuesto de 0,05 % por operación (spread del bróker). «t» mide si el resultado se distingue del azar: por debajo de 2, no.</p>';
+  function quick(m){var keep=MODE;MODE=m;var r=[];done.forEach(function(w){simWeekend(H,idx,w.t0,sl,BAND,HOLD).forEach(function(t){r.push(t.res)})});MODE=keep;var x=summ(r);return x}
+  function qrow(l,m){var x=quick(m);if(!x)return '<tr><td>'+l+'</td><td colspan="4" class="mute">sin operaciones</td></tr>';return '<tr'+(m===MODE?' style="font-weight:700"':'')+'><td>'+l+'</td><td>'+x.n+'</td><td>'+fmt(x.w/x.n*100,0)+' %</td><td class="'+(x.m-cost>0?'up':'down')+'">'+sgn(x.m-cost,3)+' %</td><td>'+fmt(x.t,1)+'</td></tr>'}
+  var cmp='<h3>Las dos bandas, lado a lado</h3><div class="scroll"><table><thead><tr><th>Banda</th><th>Operaciones</th><th>Aciertos</th><th>Media neta</th><th>t</th></tr></thead><tbody>'+qrow('Últimas 24 h','24h')+qrow('Rango del fin de semana','fds')+'</tbody></table></div><p class="note">En negrita, la que tienes elegida. Mismas reglas de stop, objetivo y salida; solo cambia de dónde sale la banda.</p>';
+  var h=cmp+'<h3>Lo que habría pasado en '+done.length+' fines de semana ('+dstr(done[0].t0)+' a '+dstr(done[done.length-1].t0)+')</h3><p>Estrategia: borde del '+fmt(BAND*100,0)+' % de la '+bandName()+', stop y objetivo '+fmt(sl,1)+' %, cierre a las '+HOLD+' horas, una operación a la vez. «Media neta» = la media menos un coste supuesto de 0,05 % por operación (spread del bróker). «t» mide si el resultado se distingue del azar: por debajo de 2, no.</p>';
   h+='<div class="scroll"><table><thead><tr><th>Grupo</th><th>Operaciones</th><th>Aciertos</th><th>Media por operación</th><th>Media neta</th><th>Suma</th><th>t</th></tr></thead><tbody>'+row('<b>Todas</b>',all)+row('Comprar (borde de abajo)',buy)+row('Vender (borde de arriba)',sell)
    +row('Volumen de la hora anterior ALTO',hiV)+row('Volumen de la hora anterior BAJO',loV)+row('Primera mitad del periodo',halves[0])+row('Segunda mitad del periodo',halves[1])
    +Object.keys(byYear).sort().map(function(y){return row('Año '+y,byYear[y])}).join('')+'</tbody></table></div>';
@@ -429,26 +409,13 @@ loadHist().then(function(){buildWeekends();live();setInterval(live,15000)});
     var bar=document.createElement('div');bar.className='bar';bar.style.cssText='margin:4px 0;gap:6px';
     bar.innerHTML='<span class="note">Gráfico:</span><button type="button" class="zo" aria-label="Reducir gráfico">🔍 −</button><button type="button" class="zi" aria-label="Ampliar gráfico">🔍 +</button><button type="button" class="fu">⛶ Pantalla completa</button>';
     box.appendChild(bar);box.appendChild(cw);cw.style.margin='0 auto';
-    cvZoom({wrap:cw,svg:cw.querySelector('svg'),box:box,bIn:bar.querySelector('.zi'),bOut:bar.querySelector('.zo'),bFull:bar.querySelector('.fu'),onPinch:function(){cvClear(cw.querySelector('svg'));var t=cw.querySelector('.tip');if(t)t.style.display='none'}});
+    var z=3;function ap(){cw.style.width=VZ[z]+'%'}
+    bar.querySelector('.zo').onclick=function(){if(z>0){z--;ap()}};bar.querySelector('.zi').onclick=function(){if(z<3){z++;ap()}};
+    function tg(){var on=!box.classList.contains('vfull');box.classList.toggle('vfull',on);document.body.style.overflow=on?'hidden':'';bar.querySelector('.fu').textContent=on?'✕ Salir de pantalla completa':'⛶ Pantalla completa';if(on)box.scrollTop=0}
+    bar.querySelector('.fu').onclick=tg;
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&box.classList.contains('vfull'))tg()});
   });
   document.addEventListener('touchstart',function(e){if(!e.target.closest||!e.target.closest('.cw svg'))Array.prototype.forEach.call(document.querySelectorAll('.tip'),function(t){t.style.display='none'})},{passive:true});
-})();
-</script>
-<script>
-(function(){
-  var cards=Array.prototype.slice.call(document.querySelectorAll('section.card')).filter(function(c){return c.querySelector(':scope>h2')});
-  var KEY='fds-plegados',saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
-  var fb=document.getElementById('btnFold');
-  function keyOf(c){return c.querySelector(':scope>h2').textContent.trim().slice(0,40)}
-  function save(){var o={};cards.forEach(function(c){if(c.classList.contains('collapsed'))o[keyOf(c)]=1});try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}
-  function setC(c,on){c.classList.toggle('collapsed',on);c.querySelector(':scope>h2').setAttribute('aria-expanded',on?'false':'true')}
-  function btn(){var anyOpen=cards.some(function(c){return !c.classList.contains('collapsed')});if(fb)fb.textContent=anyOpen?'▴ Recoger todos los cuadros':'▾ Mostrar todos los cuadros'}
-  cards.forEach(function(c){var h=c.querySelector(':scope>h2');h.classList.add('fold');h.setAttribute('role','button');h.setAttribute('tabindex','0');
-    h.addEventListener('click',function(){setC(c,!c.classList.contains('collapsed'));save();btn()});
-    h.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();h.click()}});
-    setC(c,!!saved[keyOf(c)])});
-  if(fb)fb.addEventListener('click',function(){var anyOpen=cards.some(function(c){return !c.classList.contains('collapsed')});cards.forEach(function(c){setC(c,anyOpen)});save();btn()});
-  btn();
 })();
 </script>
 </body>
