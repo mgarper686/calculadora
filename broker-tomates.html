@@ -12,7 +12,7 @@ h1{font-size:19px;margin:4px 0}h2{font-size:15px;margin:0 0 6px}
 .live{font-size:12px;color:var(--up)}.live.p{color:var(--gold)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;margin:10px 0}
 button,select{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 11px;cursor:pointer}
-#chartwrap{display:flex;gap:6px;align-items:stretch}
+#chartwrap{max-width:470px;margin:0 auto;display:flex;gap:6px;align-items:stretch}
 #btns{flex:0 0 86px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
 #btns button{font-weight:800;font-size:15px;border:0;padding:12px 4px;border-radius:12px}
 #bBuy{background:var(--up);color:#fff}#bSell{background:var(--down);color:#fff}
@@ -28,9 +28,9 @@ button,select{font:inherit;color:var(--ink);background:var(--panel2);border:1px 
 #flash{display:none;margin:6px 0;padding:8px 10px;border-radius:10px;background:#2d2358;border:1px solid #5a47c9;font-size:13.5px}
 table{width:100%;border-collapse:collapse;font-size:12.5px}td,th{padding:3px 4px;text-align:right;border-bottom:1px solid #222b3b}th{color:var(--mut);font-weight:600}td:first-child,th:first-child{text-align:left}
 details summary{cursor:pointer;font-weight:700}
-</style></head><body><div style="position:sticky;top:0;z-index:50;display:flex;gap:6px;justify-content:center;padding:6px;background:#0b0f16;border-bottom:1px solid #2a3447;font:600 13px -apple-system,system-ui,sans-serif"><a href="mercado-tomates.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🍅 Tomates</a><a href="mercado-monedas.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🪙 Monedas</a><a href="broker-tomates.html" style="background:#7c5cff;color:#fff;padding:7px 12px;border-radius:10px;text-decoration:none">📈 Broker en vivo</a></div><main>
+</style></head><body><div style="position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:6px;background:#0b0f16;border-bottom:1px solid #2a3447;font:600 13px -apple-system,system-ui,sans-serif"><a href="mercado-tomates.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🍅 Tomates</a><a href="mercado-monedas.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🪙 Monedas</a><a href="broker-tomates.html" style="background:#7c5cff;color:#fff;padding:7px 12px;border-radius:10px;text-decoration:none">📈 Broker en vivo</a><a href="broker-bitcoin.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">₿ Bitcoin real</a></div><main>
 <div class="top"><div><h1>📈 Mi broker de práctica <span class="note">(tomates)</span></h1><div class="price" id="px">3,00 €</div> <span class="chg" id="chg"></span></div>
-<div style="text-align:right"><div class="live" id="live">● EN VIVO</div><div id="clock" style="font-size:12px;color:#8b97ab;margin-bottom:3px"></div><button id="pause">⏸ Pausa</button> <select id="spd"><option value="0.5">Lento</option><option value="0.75" selected>Normal</option><option value="1.5">Rápido</option><option value="3">Muy rápido</option></select></div></div>
+<div style="text-align:right"><div class="live" id="live">● EN VIVO</div><div id="clock" style="font-size:12px;color:#8b97ab;margin-bottom:3px"></div><button id="pause">⏸ Pausa</button> <select id="spd"><option value="0.15">Muy lento</option><option value="0.3" selected>Lento</option><option value="0.75">Normal</option><option value="1.5">Rápido</option></select></div></div>
 <div id="flash"></div>
 <div class="card" id="modeCard"><h2>🎚️ Modo de práctica</h2>
 <label><input type="radio" name="modo" id="mS" checked> <b>Sencillo</b> <span class="note">· comprar, vender a mercado y un stop</span></label><br>
@@ -40,8 +40,8 @@ details summary{cursor:pointer;font-weight:700}
 
 <div class="card"><div id="lastTr" style="font-size:12.5px;margin-bottom:6px;line-height:1.5"></div><div id="chartwrap">
  <div id="btns"><button id="bBuy">🟢<br>COMPRAR</button><div id="kgbox"><span class="note">kilos</span><b id="kgv">5</b><div><button id="kgm">−</button><button id="kgp">+</button></div></div><button id="bSell">🔴<br>VENDER</button></div>
- <div id="svgbox"><svg id="chart" viewBox="0 0 280 400"></svg></div></div>
- <div class="note" id="sellPrev" style="margin:6px 0;color:#e8edf6"></div><p class="note" style="margin:6px 0 0">Izquierda: velas del precio (cada vela = 15 minutos simulados, unos 25 segundos de verdad en «Normal»). Derecha: <b>el libro</b>: quién vende (rojo, arriba) y quién compra (verde, abajo), con su nombre y sus kilos, a cada precio. Tus botones compran o venden <b>a mercado</b>, al instante.</p></div>
+ <div id="svgbox"><svg id="chart" viewBox="0 0 280 272"></svg></div></div>
+ <div class="note" id="sellPrev" style="margin:6px 0;color:#e8edf6"></div><p class="note" style="margin:6px 0 0">Izquierda: velas del precio (cada vela = 15 minutos simulados, en «Lento» unos 60 segundos de verdad). Derecha: <b>el libro</b>: quién vende (rojo, arriba) y quién compra (verde, abajo), con su nombre y sus kilos, a cada precio. Tus botones compran o venden <b>a mercado</b>, al instante.</p></div>
 
 <div class="card"><h2>⚖️ ¿Quién empuja el precio ahora?</h2><div class="bar" id="press"><i style="width:50%;background:var(--up)"></i><i style="width:50%;background:var(--down)"></i></div>
 <div class="note" id="presst" style="margin-top:4px"></div></div>
@@ -96,7 +96,7 @@ var $=function(s){return document.querySelector(s)};
 function eur(c,d){return (c/100).toLocaleString('es-ES',{minimumFractionDigits:d===0?0:2,maximumFractionDigits:2})+' €'}
 function kg(x){return x.toLocaleString('es-ES',{maximumFractionDigits:1})+' kg'}
 var SN=['Ana','Luis','Rosa','Pepe','Marta','Iván','Elena','Hugo','Nora','Teo'],BN=['Carmen','Sofía','Pablo','Lucía','Dani','Jaime','Inés','Raúl'],TK=['Cliente','Tendero','Turista','Cocinero','Vecino'];
-var S,id=0,timer=null,paused=false,KG=5,speed=0.75,NC=20,TICKS_PER_CANDLE=40,TSIZE=0.45,PBIG=.012,PNEWS=.004,NEWSDUR=90;
+var S,id=0,timer=null,paused=false,KG=5,speed=0.3,NC=12,TICKS_PER_CANDLE=40,TSIZE=0.45,PBIG=.012,PNEWS=.004,NEWSDUR=90;
 function R(a,b){return a+Math.random()*(b-a)}function pick(a){return a[Math.floor(Math.random()*a.length)]}
 function mk(p,q,who,side){return {id:++id,p:p,q:q,who:who,side:side}}
 function init(){id=0;
@@ -168,10 +168,10 @@ function press(){var b=0,s=0;S.fills.forEach(function(f){if(f.k==='buy')b+=f.q;e
 function render(){stopX();
  var px=S.price,ch=(px/S.start-1)*100;$('#px').textContent=eur(px);$('#px').className='price '+(px>=S.start?'up':'down');$('#chg').innerHTML='<span class="'+(ch>=0?'up':'down')+'">'+(ch>=0?'+':'')+ch.toFixed(1).replace('.',',')+' %</span> <span class="note">desde que empezaste</span>';
  draw();press();stats();hist();revUi();prevUi();lastTr();drawRsi()}
-function draw(){var W=280,H=400,rows=25,rh=H/rows,step=5,mid=Math.round(S.price/5)*5,hi=mid+12*step,lo=mid-12*step;
+function draw(){var W=280,H=272,rows=17,rh=H/rows,step=5,mid=Math.round(S.price/5)*5,hi=mid+8*step,lo=mid-8*step;
  var Y=function(p){return (hi-p)/step*rh+rh/2};var s='';
  for(var i=0;i<rows;i++){var p=hi-i*step;if(i%2===0)s+='<line x1="0" x2="152" y1="'+(i*rh+rh/2)+'" y2="'+(i*rh+rh/2)+'" stroke="#1d2535"/>';s+='<text x="137" y="'+(i*rh+rh/2+3.5)+'" font-size="8.5" fill="#6d7a90" text-anchor="end">'+(i%2===0?(p/100).toFixed(2).replace('.',','):'')+'</text>'}
- var cs=S.candles.concat([S.cur]),n=cs.length,cw=Math.min(6,120/n);
+ var cs=S.candles.concat([S.cur]),n=cs.length,cw=Math.min(9,120/n);
  cs.forEach(function(c,i){var x=2+i*(120/NC),up=c[3]>=c[0],col=up?'#26b36b':'#e5534b',last=i===cs.length-1;
   s+='<line x1="'+(x+cw/2)+'" x2="'+(x+cw/2)+'" y1="'+Y(c[1])+'" y2="'+Y(c[2])+'" stroke="'+col+'" stroke-width="'+(last?1.8:1)+'"/><rect x="'+x+'" width="'+(cw-1)+'" y="'+Math.min(Y(c[0]),Y(c[3]))+'" height="'+Math.max(1.6,Math.abs(Y(c[0])-Y(c[3])))+'" fill="'+col+'" rx="1"/>'});
  var base=S.cn-S.candles.length;
@@ -187,7 +187,7 @@ function draw(){var W=280,H=400,rows=25,rh=H/rows,step=5,mid=Math.round(S.price/
  for(var p=hi;p>=lo;p-=step){var e=by[p];if(!e)continue;var ya=Y(p),isA=e.a>0,q=isA?e.a:e.b,w=Math.min(1,q/14)*100,col=isA?'#e5534b':'#26b36b',nm='',mx=0;for(var k in e.w){if(e.w[k]>mx){mx=e.w[k];nm=k}}if(e.pl)nm='Tú 🧔';
   s+='<rect x="154" y="'+(ya-rh/2+1.5)+'" width="'+w+'" height="'+(rh-3)+'" fill="'+col+'" opacity=".55" rx="2"'+(e.pl?' stroke="#fff" stroke-width="1.5"':'')+'/><text x="157" y="'+(ya+3.5)+'" font-size="8.8" fill="#fff">'+nm+' '+q.toFixed(1).replace('.',',')+'</text>'}
  if(S.pl.bstop){s+='<line x1="0" x2="152" y1="'+Y(S.pl.bstop.p)+'" y2="'+Y(S.pl.bstop.p)+'" stroke="#b48cff" stroke-dasharray="2 3"/><text x="2" y="'+(Y(S.pl.bstop.p)-3)+'" font-size="8.5" fill="#b48cff">🟣 mi stop de compra</text>'}
- s+='<text x="217" y="9" font-size="8" fill="#8b97ab" text-anchor="middle">vendedores ▲</text><text x="217" y="397" font-size="8" fill="#8b97ab" text-anchor="middle">compradores ▼</text>';
+ s+='<text x="217" y="9" font-size="8" fill="#8b97ab" text-anchor="middle">vendedores ▲</text><text x="217" y="269" font-size="8" fill="#8b97ab" text-anchor="middle">compradores ▼</text>';
  $('#chart').innerHTML=s}
 function stats(){var P=S.pl,val=P.kg*S.price/100,pl=P.kg>0?val-P.cost:0,RS=resv(),tot=P.cash+val+RS.b+RS.k*S.price/100;
  $('#stats').innerHTML=((RS.b>0.001||RS.k>0.001)?'<div class="stat">🔒 Reservado<b>'+eur(RS.b*100)+(RS.k>0.001?' + '+kg(RS.k):'')+'</b></div>':'')+'<div class="stat">💶 Dinero<b>'+eur(P.cash*100)+'</b></div><div class="stat">🍅 Tomates<b>'+kg(P.kg)+'</b></div><div class="stat">Precio medio<b>'+(P.kg>0?eur(P.cost/P.kg*100):'—')+'</b></div><div class="stat">Ahora<b class="'+(pl>=0?'up':'down')+'">'+(P.kg>0?(pl>=0?'+':'')+eur(pl*100):'—')+'</b></div><div class="stat">Cobrado<b class="'+(P.real>=0?'up':'down')+'">'+(P.real>=0?'+':'')+eur(P.real*100)+'</b></div><div class="stat">Total<b>'+eur(tot*100)+'</b></div>';
@@ -299,7 +299,7 @@ function drawRsi(){var el=$('#rsi');if(!el)return;var R_=rsiSeries().slice(-40);
 function clockUi(){var e=$('#clock');if(!e)return;var m=Math.floor(9*60+(S.min||0)),hh=Math.floor(m/60)%24,mm=m%60,pc=Math.round((S.tk%TICKS_PER_CANDLE)/TICKS_PER_CANDLE*100);e.innerHTML='🕒 '+(hh<10?'0':'')+hh+':'+(mm<10?'0':'')+mm+' · vela de 15 min ('+pc+' %)'}
 
 /* ===== ventanitas de explicación ===== */
-function bkGeom(){var mid=Math.round(S.price/5)*5,hi=mid+60,rh=16;return {hi:hi,rh:rh,Y:function(p){return (hi-p)/5*rh+rh/2},P:function(y){return hi-Math.round((y-rh/2)/rh)*5}}}
+function bkGeom(){var mid=Math.round(S.price/5)*5,hi=mid+40,rh=16;return {hi:hi,rh:rh,Y:function(p){return (hi-p)/5*rh+rh/2},P:function(y){return hi-Math.round((y-rh/2)/rh)*5}}}
 function bkPct(p){var x=(p/S.price-1)*100;return (x>=0?'+':'')+x.toFixed(1).replace('.',',')+' % sobre el precio de ahora'}
 function bkBook(p){var A=S.asks.filter(function(o){return o.p===p&&o.q>0.001}),B=S.bids.filter(function(o){return o.p===p&&o.q>0.001}),nm=function(L){var m={};L.forEach(function(o){m[o.pl?'Tú 🧔':o.who]=(m[o.pl?'Tú 🧔':o.who]||0)+o.q});return Object.keys(m).map(function(k){return k+' '+kg(m[k])}).join(', ')},sa=A.reduce(function(a,o){return a+o.q},0),sb=B.reduce(function(a,o){return a+o.q},0),mine=A.concat(B).some(function(o){return o.pl});
  if(A.length)return '🔴 <b>Oferta a '+eur(p)+'</b> ('+bkPct(p)+')<br>'+nm(A)+' · total <b>'+kg(sa)+'</b>.<br>📊 Es <b>oferta</b>: gente que quiere vender aquí. Para que el precio suba más allá de '+eur(p)+', alguien tiene que comprar con prisa todo esto. Mientras tanto <b>frena las subidas</b> (resistencia).'+(mine?'<br>🧔 Incluye una orden tuya. Puedes quitarla en «Órdenes con precio».':'');
@@ -308,7 +308,7 @@ function bkBook(p){var A=S.asks.filter(function(o){return o.p===p&&o.q>0.001}),B
 function bkCandle(i,cs){var c=cs[i],n=cs.length,age=n-1-i,last=age===0,up=c[3]>=c[0],top=Math.max(c[0],c[3]),bot=Math.min(c[0],c[3]),wu=c[1]-top,wd=bot-c[2];
  return '🕯️ <b>Vela de 15 minutos '+(last?'(en curso)':'(hace '+age*15+' min)')+'</b><br>Abrió '+eur(c[0])+' · máx. '+eur(c[1])+' · mín. '+eur(c[2])+' · '+(last?'ahora':'cerró')+' '+eur(c[3])+'.<br>'+(up?'🟢 <b>Verde</b>: cerró más alto de lo que abrió: ganó la <b>demanda</b> (compradores con prisa).':'🔴 <b>Roja</b>: cerró más bajo de lo que abrió: ganó la <b>oferta</b> (vendedores con prisa).')+(wu>=10?'<br>⬆️ <b>Mecha arriba</b> ('+eur(wu)+'): llegó a '+eur(c[1])+' pero no pudo quedarse: se acabó la compra con prisa y aparecieron vendedores.':'')+(wd>=10?'<br>⬇️ <b>Mecha abajo</b> ('+eur(wd)+'): llegó a '+eur(c[2])+' pero los compradores que esperaban lo devolvieron arriba.':'')+(wu<10&&wd<10?'<br>Casi sin mechas: se movió sin que nadie lo frenara.':'')}
 function bkTrade(t){var up=t.k==='buy';return (t.big?'🐋 <b>Ballena</b>':'<b>'+(t.pl?'TÚ 🧔':t.who)+'</b>')+(up?' <b>compró</b> ':' <b>vendió</b> ')+kg(t.q)+' <b>a mercado</b> a '+eur(t.p)+'.<br>📊 Tuvo <b>prisa</b>: no esperó un precio mejor, aceptó el que había. '+(up?'Se comió a los vendedores baratos: es <b>demanda con prisa</b> y empuja el precio arriba.':'Se comió a los compradores que más pagaban: es <b>oferta con prisa</b> y empuja el precio abajo.')}
-function bkChart(cx,cy){var el=$('#chart'),r=el.getBoundingClientRect(),sx=(cx-r.left)/r.width*280,sy=(cy-r.top)/r.height*400,g=bkGeom(),P=S.pl,cs=S.candles.concat([S.cur]),n=cs.length,cw=Math.min(6,120/n),base=S.cn-S.candles.length,best=null;
+function bkChart(cx,cy){var el=$('#chart'),r=el.getBoundingClientRect(),sx=(cx-r.left)/r.width*280,sy=(cy-r.top)/r.height*272,g=bkGeom(),P=S.pl,cs=S.candles.concat([S.cur]),n=cs.length,cw=Math.min(6,120/n),base=S.cn-S.candles.length,best=null;
  S.marks.forEach(function(m){var i=m.c-base;if(i<0||i>S.candles.length)return;var x=2+i*(120/NC)+cw/2,y=g.Y(m.p);if(Math.abs(sx-x)<8&&Math.abs(sy-y)<11)best='🧔 <b>Tú '+(m.t==='b'?'compraste':'vendiste')+'</b> aquí, a '+eur(m.p)+' de media.<br>📊 Tu operación a mercado fue '+(m.t==='b'?'<b>demanda con prisa</b>: te comiste a los vendedores':'<b>oferta con prisa</b>: te comiste a los compradores')+' de ese momento.'});
  if(best)return best;
  var tr=S.trades.filter(function(t){return S.tk-t.tk<40&&!t.pl}).slice(-8);for(var j=0;j<tr.length;j++){var x2=128+(j%4)*6,y2=g.Y(tr[j].p);if(Math.abs(sx-x2)<6&&Math.abs(sy-y2)<8)return bkTrade(tr[j])}

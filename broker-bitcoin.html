@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Broker Bitcoin de práctica (datos reales)</title>
+<style>
+:root{--bg:#0f141d;--panel:#171e2b;--panel2:#1e2736;--ink:#e8edf6;--mut:#8b97ab;--line:#2a3447;--up:#26b36b;--down:#e5534b;--acc:#7c5cff;--gold:#f0b429;--liq:#4dd4ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:600px;margin:0 auto;padding:10px 10px 40px}
+h1{font-size:19px;margin:4px 0}h2{font-size:15px;margin:0 0 6px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.price{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.chg{font-size:14px;font-weight:700}.up{color:var(--up)}.down{color:var(--down)}
+.live{font-size:12px;color:var(--up)}.live.p{color:var(--gold)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;margin:10px 0}
+button,select,input[type=number]{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 11px;cursor:pointer}
+input[type=number]{cursor:text;width:100%;margin-top:3px}
+#chartwrap{max-width:480px;margin:0 auto;display:flex;gap:6px;align-items:stretch}
+#btns{flex:0 0 86px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+#btns button{font-weight:800;font-size:15px;border:0;padding:12px 4px;border-radius:12px}
+#bBuy{background:var(--up);color:#fff}#bSell{background:var(--down);color:#fff}
+#kgbox{text-align:center;background:var(--panel2);border-radius:10px;padding:6px 2px}
+#kgbox b{font-size:15px;display:block}#kgbox div{display:flex;justify-content:center;gap:6px;margin-top:4px}#kgbox button{padding:4px 12px;font-size:18px;font-weight:700;background:#2b3750}
+#svgbox{flex:1;min-width:0}svg{width:100%;height:auto;display:block;background:#10161f;border-radius:10px}
+.bar{height:14px;border-radius:7px;overflow:hidden;display:flex;background:#2a3447}.bar i{display:block;height:100%;transition:width .5s}
+#tape{font-size:12.5px;max-height:190px;overflow:hidden}#tape div{padding:2px 0;border-bottom:1px solid #222b3b;animation:in .4s}
+@keyframes in{from{background:#2f3d5a}to{background:transparent}}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.stat{background:var(--panel2);border-radius:10px;padding:6px 8px;font-size:11.5px;color:var(--mut)}.stat b{display:block;font-size:14px;color:var(--ink)}
+.coach{background:#2a2410;border:1px solid #6b5a1c;border-radius:12px;padding:9px 11px}
+.note{font-size:12px;color:var(--mut)}
+#flash{display:none;margin:6px 0;padding:8px 10px;border-radius:10px;background:#2d2358;border:1px solid #5a47c9;font-size:13.5px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}td,th{padding:3px 4px;text-align:right;border-bottom:1px solid #222b3b}th{color:var(--mut);font-weight:600}td:first-child,th:first-child{text-align:left}
+details summary{cursor:pointer;font-weight:700}
+.badge{display:inline-block;padding:3px 10px;border-radius:8px;font-weight:800;font-size:13px;color:#fff}
+.badge.w{background:#8a6d12}.badge.b{background:var(--up)}.badge.s{background:var(--down)}
+.liq{color:var(--liq)}
+.stopbox{font-size:12.5px;line-height:1.45;background:#fff7e0;color:#3b2f0b;border:1px solid #efd58a;border-radius:10px;padding:8px;margin-top:6px;max-height:34vh;overflow:auto}
+#tipbox{position:fixed;z-index:99;max-width:300px;background:#0b0f16;color:#e8edf6;border:1px solid #5a47c9;border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.4;box-shadow:0 6px 24px #000a;pointer-events:none;display:none}
+select.w{width:100%;margin-top:3px}
+</style></head><body><div style="position:sticky;top:0;z-index:50;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px;background:#0b0f16;border-bottom:1px solid #2a3447;font:600 13px -apple-system,system-ui,sans-serif"><a href="mercado-tomates.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🍅 Tomates</a><a href="mercado-monedas.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🪙 Monedas</a><a href="broker-tomates.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">📈 Broker en vivo</a><a href="broker-bitcoin.html" style="background:#7c5cff;color:#fff;padding:7px 12px;border-radius:10px;text-decoration:none">₿ Bitcoin real</a></div><main>
+<div class="top"><div><h1>₿ Broker Bitcoin <span class="note">(práctica con datos reales)</span></h1><div class="price" id="px">—</div> <span class="chg" id="chg"></span></div>
+<div style="text-align:right"><div class="live" id="live">● EN VIVO</div><div id="clock" style="font-size:12px;color:#8b97ab;margin-bottom:3px"></div><button id="pause" data-tip="⏸ Para el tiempo para que puedas leer con calma. Con la simulación en pausa puedes pasar el ratón por cualquier cosa del gráfico (ballenas, velas, liquidez) y leer la explicación.">⏸ Pausa</button> <select id="spd" data-tip="⏱️ Velocidad. Cada vela del gráfico es <b>1 hora real</b>. En «Lento» una vela dura 1 minuto de verdad; «Muy lento» unos 2 minutos."><option value="0.15">Muy lento</option><option value="0.3" selected>Lento</option><option value="0.75">Normal</option><option value="1.5">Rápido</option><option value="4">Muy rápido</option></select></div></div>
+<div id="flash"></div>
+
+<div class="card" id="modeCard"><h2>🎚️ Modo de práctica</h2>
+<label><input type="radio" name="modo" id="mS" checked> <b>Sencillo</b> <span class="note">· comprar, vender a mercado y una notita (stop)</span></label><br>
+<label><input type="radio" name="modo" id="mA"> <b>Avanzado</b> <span class="note">· además: órdenes con precio (límite, stop de compra y stop de venta)</span></label></div>
+
+<div class="card"><div id="lastTr" style="font-size:12.5px;margin-bottom:6px;line-height:1.5"></div><div id="chartwrap">
+ <div id="btns"><button id="bBuy" data-tip="🟢 <b>Comprar a mercado</b>: compras ya, a los vendedores que haya, del más barato al más caro. Eres demanda con prisa: si compras mucho de golpe, el precio sube mientras compras (deslizamiento).">🟢<br>COMPRAR</button><div id="kgbox" data-tip="⚖️ Cantidad de Bitcoin que compras o vendes con los botones. 1 BTC es mucho dinero: empieza con 0,01–0,05."><span class="note">cantidad</span><b id="kgv">0,05 BTC</b><div><button id="kgm">−</button><button id="kgp">+</button></div></div><button id="bSell" data-tip="🔴 <b>Vender a mercado</b>: vendes ya a los compradores que haya, del más caro al más barato. Eres oferta con prisa: empujas el precio hacia abajo.">🔴<br>VENDER</button></div>
+ <div id="svgbox"><svg id="chart" viewBox="0 0 300 289"></svg></div></div>
+ <div class="note" id="sellPrev" style="margin:6px 0;color:#e8edf6"></div>
+ <div style="margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:12.5px"><label><input type="checkbox" id="liqChk" checked> <span class="liq">💧 Mostrar liquidez</span></label><span class="note">🐋 ballena · 🧔 tú · ▲▼ tratos con prisa</span></div>
+ <p class="note" style="margin:6px 0 0">Izquierda: velas (<b>cada vela = 1 hora real</b>). Derecha: <b>el libro</b>: quién vende (rojo, arriba) y quién compra (verde, abajo). Pasa el ratón (o toca) cualquier cosa para ver qué es. Los precios de cada franja de 6 horas son reales; <b>quién compra o vende, el libro y las ballenas son inventados</b> para practicar.</p>
+ <div style="margin-top:8px;border-top:1px solid #2a3447;padding-top:8px"><b>📝 Mi notita (stop):</b> <select id="pstop" data-tip="📝 Tu stop de venta en porcentaje: si el precio cae esa cantidad por debajo de tu precio medio, vendes todo. Es <b>oferta escondida</b>."><option value="0">Sin notita</option><option value="1">−1 % de mi precio medio</option><option value="2">−2 %</option><option value="3">−3 %</option><option value="5">−5 %</option><option value="10">−10 %</option></select> <button id="stopQ" style="padding:3px 9px">❓ ¿Qué es?</button><div id="stopLine" style="font-size:12px;margin-top:4px"></div><div id="stopX" class="stopbox" style="display:none"></div></div></div>
+
+<div class="card" id="advC"><h2>🧭 Consejo según la última vela</h2><div id="advBox" style="font-size:13.5px">Esperando a que se cierre la primera vela…</div>
+<details style="margin-top:8px"><summary>Guía de velas: mechas, cuerpo, rojas y verdes</summary>
+<div class="note" style="color:var(--ink);line-height:1.5;margin-top:6px">
+<p><b>🟩 Verde</b> = cerró más arriba de donde abrió (ganaron los compradores). <b>🟥 Roja</b> = cerró más abajo (ganaron los vendedores).</p>
+<p><b>Solo cuerpo, sin mechas</b>: un bando dominó toda la hora y el otro casi no apareció. Es fuerza, pero también <b>prisa</b>: perseguirla suele salir caro. → <b>Esperar</b> un retroceso, o entrar pequeño con stop.</p>
+<p><b>Mecha larga abajo (martillo)</b>: el precio cayó mucho y los compradores lo devolvieron arriba. Ahí había <b>demanda</b>. Tras una bajada puede marcar suelo. → <b>Esperar confirmación</b> (siguiente vela verde) y, si compras, con stop bajo la mecha.</p>
+<p><b>Mecha larga arriba (estrella fugaz)</b>: el precio subió y los vendedores lo devolvieron abajo. Tras una subida puede marcar techo. → <b>No comprar</b>; si tienes, proteger (subir tu stop o vender parte).</p>
+<p><b>Cuerpo pequeño con mechas a los dos lados (peonza / doji)</b>: nadie ganó, hay duda. → <b>Esperar</b>.</p>
+<p><b>Mecha por barrida de liquidez 💧</b>: el precio pasó un instante por un máximo o mínimo (activando stops) y volvió. Suele ser una trampa para los que entraron en la rotura. → <b>Esperar</b> a ver si el precio se queda fuera o vuelve.</p>
+<p class="note">Son reglas generales de lectura, no predicen nada: la siguiente vela puede hacer lo contrario. Por eso siempre con pocas cantidades y un stop.</p></div></details></div>
+
+<div class="card" id="mapCard"><h2>📅 Lo que pasó de verdad (últimas 2 semanas)</h2>
+<svg id="mini" viewBox="0 0 300 74"></svg>
+<div class="note" id="realTxt" style="margin-top:4px"></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center"><label class="note">Empezar en <select id="startSel"><option value="0">4 dic · antes del desplome</option><option value="3">5 dic · rebote tras el desplome</option><option value="19">9 dic · hacia el máximo de 51.000 $</option><option value="47">16 dic · el mínimo de 42.450 $</option><option value="56">Las últimas horas</option></select></label><button id="skip6" data-tip="⏭️ Salta 6 horas reales de golpe (1 vela de las del mapa). Tus stops y tus órdenes siguen funcionando mientras se salta.">⏭ +6 h</button><button id="skip24" data-tip="⏭️ Salta 1 día entero de golpe. Tus stops y órdenes siguen funcionando mientras se salta.">⏭ +1 día</button><button id="bReset" data-tip="↺ Vuelve a empezar desde el punto elegido con tu dinero de práctica intacto (10.000 $).">↺ Reiniciar</button></div></div>
+
+<div class="card"><h2 class="liq">💧 ¿Dónde está la liquidez?</h2>
+<div style="font-size:13.5px;line-height:1.5">
+<p style="margin:0 0 6px"><b>Liquidez</b> = sitios del gráfico donde <b>hay mucha gente esperando para comprar o vender</b>. Un comprador o vendedor grande (ballena) <b>necesita esa gente</b> para poder operar sin que el precio se le escape. Por eso el precio tiende a ir hacia esas zonas.</p>
+<p style="margin:0 0 6px">La marcamos en cian 💧:</p>
+<ul style="margin:0 0 6px;padding-left:18px"><li><b>Rectángulo punteado arriba</b>: justo encima de un máximo reciente. Ahí están los <b>stops escondidos</b> de los que apostaron a la baja y las compras de «rotura». Cuando el precio llega, todos esos stops saltan como <b>compras a mercado</b> y empujan el precio arriba un momento.</li><li><b>Rectángulo punteado abajo</b>: justo debajo de un mínimo reciente. Ahí están los <b>stops de los compradores</b>. Al saltar son <b>ventas a mercado</b> y empujan el precio abajo.</li><li><b>Óvalo en el libro</b>: un <b>muro</b>, un precio con mucha cantidad esperando (por ejemplo 3 BTC o más). Frena el precio o sirve de «suelo/techo».</li></ul>
+<p class="note" style="margin:0">Pasa el ratón por encima para leer cada marca. En este simulador los stops escondidos están inventados, pero colocados donde en el mercado real suelen estar: sobre máximos y bajo mínimos.</p></div></div>
+
+<div class="card"><h2>⚖️ ¿Quién empuja el precio ahora?</h2><div class="bar" id="press" data-tip="⚖️ Cuánto se ha comprado a mercado (verde) frente a cuánto se ha vendido a mercado (rojo) en los últimos segundos. Quien opera con prisa es quien mueve el precio."><i style="width:50%;background:var(--up)"></i><i style="width:50%;background:var(--down)"></i></div>
+<div class="note" id="presst" style="margin-top:4px"></div></div>
+
+<div class="card"><h2>📉 RSI: ¿hay agotamiento?</h2>
+<svg id="rsi" viewBox="0 0 300 90"></svg>
+<div id="rsit" style="font-size:13px;margin-top:6px"></div>
+<details style="margin-top:8px"><summary>¿Por qué ocurre el agotamiento?</summary>
+<p><b>1. Subir cuesta cada vez más.</b> Cada escalón se come a los vendedores de ese precio y el siguiente es más caro.</p>
+<p><b>2. Los compradores se van acabando.</b> Los que querían comprar barato ya compraron.</p>
+<p><b>3. Aparecen vendedores.</b> Los que compraron antes ahora ganan y recogen beneficios.</p>
+<p><b>4. Se acaba la prisa.</b> Cuando termina la compra con prisa, nadie empuja.</p>
+<p>El <b>RSI</b> mide eso de 0 a 100. <b>Más de 70</b>: casi todo ha sido subida (sobrecompra). <b>Menos de 30</b>: casi todo bajada (sobreventa). Es un termómetro, no una predicción: en una tendencia fuerte puede quedarse en 70 mucho tiempo.</p></details></div>
+
+<div class="card"><h2>🧾 Cinta: quién compra y quién vende</h2><div id="tape"></div></div>
+
+<div class="card"><h2>👤 Mi cuenta de práctica</h2><div class="stats" id="stats"></div>
+<div style="margin-top:8px"><button id="bAll">Vender todo</button></div></div>
+
+<div class="card" id="advCard"><h2>📋 Órdenes con precio</h2>
+<p class="note" style="margin:0 0 6px">En vez de comprar o vender <b>ya</b>, dejas una orden y <b>esperas</b> a que el precio llegue. Aparecerás en el libro con 🧔.</p>
+<label>Tipo de orden <select id="oType" class="w"><option value="buyL">🟢 Comprar más barato (orden límite)</option><option value="sellL">🔴 Vender más caro (orden límite)</option><option value="stopL">🛑 Vender si baja (stop de venta, mi notita)</option><option value="buyS">🟣 Comprar si sube (stop de compra, escondida)</option></select></label>
+<div class="coach" id="oHelp" style="margin:8px 0;font-size:13px"></div>
+<div class="stats" style="grid-template-columns:1fr 1fr"><label class="stat">Precio ($)<input id="oPrice" type="number" step="10"></label><label class="stat">Cantidad (BTC)<input id="oQty" type="number" step="0.01" min="0" value="0.05"></label></div>
+<div style="margin-top:8px"><button id="oPlace" style="background:#7c5cff;border:0;font-weight:700">Dejar la orden</button></div>
+<div class="note" id="oMsg" style="margin-top:6px"></div>
+<h2 style="margin-top:10px;font-size:14px">Mis órdenes abiertas</h2><div id="oList"></div></div>
+<div class="card coach" id="coach"><b>💡 Consejos del entrenador</b><div id="tips">Mira unos segundos antes de operar: ¿quién compra y quién vende?</div></div>
+
+<div class="card"><h2>🔎 Revisión de mis ventas</h2><div id="revList" class="note" style="color:inherit">Todavía no has vendido.</div></div>
+<div class="card"><h2>Mis operaciones</h2><div id="hist" class="note">Todavía no has operado.</div></div>
+
+<div class="card"><details><summary>Cómo leer el broker</summary>
+<p><b>La vela</b> es una hora: abre, sube hasta el máximo, baja hasta el mínimo y cierra. Verde = cerró más arriba de donde abrió.</p>
+<p><b>El libro (derecha)</b>: cada barra es un precio. Rojas = gente que <i>quiere vender</i> (oferta). Verdes = gente que <i>quiere comprar</i> (demanda). Los precios del libro se agrupan según el zoom (se ajusta solo).</p>
+<p><b>«Con prisa»</b> = comprar o vender <b>a mercado</b>: aceptas el precio que haya ya. Eso se come las órdenes del libro y <b>mueve</b> el precio.</p>
+<p><b>La ballena 🐋</b> es alguien con mucho dinero (una compra o venta enorme de golpe). Pasa el ratón por su marca en el gráfico para ver por qué actúa ahí.</p>
+<p class="note">Datos reales: velas de 6 horas de BTC-USD en Coinbase (4–19 dic 2026). Todo lo demás es una simulación con reglas simples y no hay estrategia que gane siempre. Solo práctica, no es consejo financiero.</p></details></div>
+</main><div id="tipbox"></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s)};
+var DATA=[[1796385600,51029,52750,50015,50078],[1796407200,50078,50180,41602,45429],[1796428800,45429,45871,42965,44230],[1796450400,44230,45350,41900,43397],[1796472000,43398,44940,40788,44344],[1796493600,44344,44611,42462,43021],[1796515200,43021,44536,42884,43927],[1796536800,43927,45347,43371,44936],[1796558400,44936,47406,44807,46424],[1796580000,46424,46929,45516,46391],[1796601600,46391,47970,45829,47811],[1796623200,47811,48750,47229,47567],[1796644800,47567,48090,46044,47303],[1796666400,47304,48279,47285,47399],[1796688000,47400,47724,46507,47519],[1796709600,47519,48000,47233,47852],[1796731200,47852,48148,46158,46884],[1796752800,46884,47850,46851,47284],[1796774400,47284,47800,46800,47521],[1796796000,47521,49200,47415,48575],[1796817600,48575,51134,48512,50798],[1796839200,50798,51081,48788,50439],[1796860800,50437,50437,48509,48638],[1796882400,48638,48862,47462,48217],[1796904000,48216,48847,47133,47470],[1796925600,47470,47691,46651,46884],[1796947200,46883,47432,46293,46578],[1796968800,46578,47118,46160,46914],[1796990400,46914,47026,45617,46946],[1797012000,46946,47011,46365,46935],[1797033600,46935,47713,46884,47453],[1797055200,47453,47832,47359,47646],[1797076800,47646,48291,47538,47872],[1797098400,47872,48148,47387,47606],[1797120000,47606,48721,47578,48416],[1797141600,48416,48662,47535,47659],[1797163200,47659,48070,47372,47974],[1797184800,47974,48126,47559,47568],[1797206400,47568,48002,47096,47434],[1797228000,47434,47630,46660,46859],[1797249600,46859,47262,46470,46505],[1797271200,46505,46840,45000,45703],[1797292800,45703,45872,44314,44407],[1797314400,44407,45544,43629,45307],[1797336000,45307,46130,44582,44974],[1797357600,44974,45814,44102,44238],[1797379200,44238,45192,44061,44699],[1797400800,44699,44762,43360,43915],[1797422400,43915,44394,42492,42641],[1797444000,42642,44232,42450,43982],[1797465600,43982,45332,43811,45040],[1797487200,45040,45800,44753,45706],[1797508800,45706,46350,45023,46232],[1797530400,46232,46444,44453,44771],[1797552000,44771,45456,44257,44780],[1797573600,44780,45046,44142,44477],[1797595200,44477,45886,43774,45616],[1797616800,45616,46178,45412,45697],[1797638400,45697,47240,45667,47012],[1797660000,47012,47438,46821,46995]]; /* [tiempo(s), apertura, máximo, mínimo, cierre] velas reales de 6 h */
+var STEP_T=240,TPC=40,NC=14,ZS=[10,20,50,100,200,500,1000,2000],ROWS=17,RH=17,CW0=2,CW1=128,BK0=156;
+function fmtN(x,d){return x.toLocaleString('es-ES',{minimumFractionDigits:d,maximumFractionDigits:d})}
+function usd(x,d){if(d===undefined)d=Math.abs(x)>=100?0:2;return (x<0?'−':'')+'$'+fmtN(Math.abs(x),d)}
+function usdS(x,d){return (x>=0?'+':'−')+usd(Math.abs(x),d)}
+function btc(x){return x.toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:x>=1?2:4})+' BTC'}
+function pct(x,d){return (x>=0?'+':'−')+fmtN(Math.abs(x),d===undefined?1:d)+' %'}
+function R(a,b){return a+Math.random()*(b-a)}function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function r10(x){return Math.round(x/10)*10}
+function mul(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){var u=0,v=0;while(u===0)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+var SN=['Minorista','Market maker','Fondo','Minero','Trader'],BN=['Minorista','Market maker','Fondo','Ahorrador','Trader'],TK=['Minorista','Trader','Bot','Minorista'];
+var KGS=[0.01,0.02,0.05,0.1,0.25,0.5,1],KI=2,S,id=0,timer=null,paused=false,speed=.3,SHOWLIQ=true,MODE='s',HOW='a mercado',PATHS={};
+function KG(){return KGS[KI]}
+function mk(p,q,who,side){return {id:++id,p:p,q:q,who:who,side:side}}
+
+/* ===== ruta objetivo: sale de los datos reales ===== */
+function bridge(n,r){var w=[0],i;for(i=1;i<=n;i++)w.push(w[i-1]+gauss(r));var e=w[n],o=[];for(i=0;i<=n;i++)o.push(w[i]-e*i/n);var m=0;for(i=0;i<=n;i++)m=Math.max(m,Math.abs(o[i]));return o.map(function(x){return m?x/m:0})}
+function path(idx){if(PATHS[idx])return PATHS[idx];var arr=[],i;
+ if(idx<0||idx>=DATA.length){var o=DATA[Math.max(0,Math.min(DATA.length-1,idx<0?0:DATA.length-1))][idx<0?1:4],r=mul(777+idx*13),b=bridge(STEP_T,r);for(i=0;i<STEP_T;i++)arr.push(o*(1+0.0035*b[i]));return PATHS[idx]=arr}
+ var c=DATA[idx],o=c[1],h=c[2],l=c[3],cl=c[4],r=mul(c[0]),up=cl>=o,rg=Math.max(1,h-l),e1=up?l:h,e2=up?h:l,t1=.12+r()*.28,t2=.55+r()*.27;
+ if(Math.abs(o-e1)<.08*rg)t1=.03;if(Math.abs(cl-e2)<.08*rg)t2=.97;if(t2<=t1+.1)t2=Math.min(.98,t1+.2);
+ var K=[[0,o],[Math.round(t1*(STEP_T-1)),e1],[Math.round(t2*(STEP_T-1)),e2],[STEP_T-1,cl]];
+ for(var s=0;s<3;s++){var a=K[s],b2=K[s+1],n=Math.max(1,b2[0]-a[0]),br=bridge(n,r),amp=Math.min(.14*rg,Math.abs(b2[1]-a[1])*.35+.03*rg);
+  for(i=a[0];i<(s===2?b2[0]+1:b2[0]);i++){var u=(i-a[0])/n,v=a[1]+(b2[1]-a[1])*u+br[i-a[0]]*amp;arr[i]=Math.max(l,Math.min(h,v))}}
+ return PATHS[idx]=arr}
+function tgtAt(T){var idx=S.i0+Math.floor(T/STEP_T),j=((T%STEP_T)+STEP_T)%STEP_T;return path(idx)[j]}
+function target(){var idx=S.i0+Math.floor(S.T/STEP_T);if(idx>=DATA.length){if(S.free===null)S.free=S.price;S.free*=1+gauss(Math.random)*0.00035;return S.free}return tgtAt(S.T)}
+function realMs(T){return DATA[S.i0][0]*1000+T/STEP_T*21600*1000}
+var FMT=new Intl.DateTimeFormat('es-ES',{weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'});
+var FMTD=new Intl.DateTimeFormat('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Madrid'});
+function dateStr(ms){return FMT.format(new Date(ms))}
+
+/* ===== inicio ===== */
+function init(){id=0;var i0=+$('#startSel').value;PATHS={};
+ S={i0:i0,T:0,tk:0,free:null,price:0,start:0,asks:[],bids:[],candles:[],cur:null,cn:0,trades:[],fills:[],whales:[],sweeps:[],pools:[],marks:[],hist:[],sales:[],quiet:false,hold:0,Z:100,V:400,tg:0,adv:null,
+  pl:{cash:10000,btc:0,cost:0,real:0,stop:null,stopFix:null,bstop:null}};
+ var pre=[],n,j,vals,o,cl,h,l,rr=mul(5+i0);
+ for(n=-30;n<0;n++){vals=[];for(j=0;j<=TPC;j++)vals.push(tgtAt(n*TPC+j));o=vals[0];cl=vals[TPC];h=Math.max.apply(null,vals);l=Math.min.apply(null,vals);var jit=Math.abs(h-l)*.12+o*.0004;pre.push([Math.round(o),Math.round(h+jit*rr()),Math.round(l-jit*rr()),Math.round(cl),[]])}
+ S.closes=pre.map(function(c){return c[3]});S.candles=pre.slice(-(NC-1));
+ S.price=r10(tgtAt(0));S.start=S.price;S.cur=[S.price,S.price,S.price,S.price,[]];
+ calcV();S.Z=pickZ();seedBook();calcPools();
+ $('#tape').innerHTML='';$('#hist').innerHTML='Todavía no has operado.';$('#revList').innerHTML='Todavía no has vendido.';$('#pstop').value='0';$('#oMsg').textContent='';
+ say('Mira unos segundos antes de operar: ¿quién compra y quién vende? Pasa el ratón por el gráfico para entender cada cosa.');
+ S.adv=null;$('#advBox').innerHTML='Esperando a que se cierre la primera vela… (mientras, pasa el ratón por una vela para ver su consejo)';
+ ordList();render();mapUi()}
+function calcV(){var cs=S.candles.slice(-6),s=0;cs.forEach(function(c){s+=c[1]-c[2]});S.V=Math.max(150,s/Math.max(1,cs.length))}
+function spanNow(){var cs=S.candles.slice(-10).concat([S.cur]),hi=S.price,lo=S.price;cs.forEach(function(c){hi=Math.max(hi,c[1]);lo=Math.min(lo,c[2])});return {hi:hi,lo:lo,span:Math.max(hi-lo,S.V*1.2)}}
+function pickZ(){var need=spanNow().span*1.06/(ROWS-2);for(var i=0;i<ZS.length;i++)if(ZS[i]>=need)return ZS[i];return ZS[ZS.length-1]}
+function rQ(){return Math.random()<.06?R(2.5,7):Math.exp(R(Math.log(.05),Math.log(.9)))}
+function VB(){return Math.max(S.V,S.Z*2.2)}
+function dist(){var V=VB();return Math.max(10,Math.min(2.6*V,10-Math.log(1-Math.random())*.38*V))}
+function seedBook(){S.asks=[];S.bids=[];for(var i=0;i<75;i++){S.asks.push(mk(r10(S.price+dist()+10),rQ(),pick(SN),'a'));S.bids.push(mk(r10(S.price-dist()-10),rQ(),pick(BN),'b'))}}
+function best(side){var arr=side==='a'?S.asks:S.bids,b=null;arr.forEach(function(o){if(o.q>1e-6&&(b===null||(side==='a'?o.p<b:o.p>b)))b=o.p});return b}
+function lvlSum(side,lo,hi){var s=0;(side==='a'?S.asks:S.bids).forEach(function(o){if(o.p>=lo&&o.p<=hi)s+=o.q});return s}
+function topUp(){var span=.7*S.V;
+ var tries=0;while(lvlSum('a',S.price+1,S.price+span)<5&&tries++<40)S.asks.push(mk(r10(S.price+10+R(0,span)),rQ(),pick(SN),'a'));
+ tries=0;while(lvlSum('b',S.price-span,S.price-1)<5&&tries++<40)S.bids.push(mk(r10(S.price-10-R(0,span)),rQ(),pick(BN),'b'))}
+function limitAdd(){var a=lvlSum('a',S.price,S.price+S.V),b=lvlSum('b',S.price-S.V,S.price),side=a<b*.9?'a':(b<a*.9?'b':(Math.random()<.5?'a':'b'));
+ if(side==='a')S.asks.push(mk(r10(S.price+10+dist()),rQ(),pick(SN),'a'));else S.bids.push(mk(r10(S.price-10-dist()),rQ(),pick(BN),'b'))}
+function cancelSome(){var a=Math.random()<.5?S.asks:S.bids;if(a.length>40){var i=Math.floor(Math.random()*a.length);if(!a[i].pl)a.splice(i,1)}}
+function trim(){[S.asks,S.bids].forEach(function(a){var g=0;while(a.length>110&&g++<200){var i=Math.floor(Math.random()*a.length);if(!a[i].pl)a.splice(i,1)}});var lim=3*VB()+200;S.asks=S.asks.filter(function(o){return o.pl||o.p<=S.price+lim});S.bids=S.bids.filter(function(o){return o.pl||o.p>=S.price-lim})}
+
+/* ===== avisos ===== */
+function logTape(h){if(S.quiet)return;var d=document.createElement('div');d.innerHTML=h;var t=$('#tape');t.insertBefore(d,t.firstChild);while(t.children.length>9)t.removeChild(t.lastChild)}
+function flash(h,ms){if(S.quiet)return;var f=$('#flash');f.innerHTML=h;f.style.display='block';clearTimeout(flash.t);flash.t=setTimeout(function(){f.style.display='none'},ms||5500)}
+function say(h){$('#tips').innerHTML=h}
+function hold(L){if(S.quiet)return;S.hold=S.tk+40;say(L.join('<br>'))}
+
+/* ===== ejecución a mercado ===== */
+function exec(side,amt,taker,me,tag){var left=amt,got=0,cost=0,list=[],evs=[],p0=S.price,lv={},nl=0;
+ while(left>1e-6){var arr=side==='buy'?S.asks:S.bids,o=null;
+  arr.forEach(function(x){if(x.q>1e-6&&!(me&&x.pl)&&(o===null||(side==='buy'?x.p<o.p||(x.p===o.p&&x.id<o.id):x.p>o.p||(x.p===o.p&&x.id<o.id))))o=x});
+  if(!o)break;var t=Math.min(o.q,left);
+  if(me&&side==='buy'){t=Math.min(t,Math.floor(S.pl.cash/o.p*1e4)/1e4);if(t<1e-4){flash('💸 Te quedas sin dinero de práctica para comprar más.');break}}
+  o.q-=t;left-=t;got+=t;cost+=t*o.p;S.price=o.p;S.cur[1]=Math.max(S.cur[1],o.p);S.cur[2]=Math.min(S.cur[2],o.p);S.cur[3]=o.p;if(!lv[o.p]){lv[o.p]=1;nl++}
+  if(o.pl){if(o.sd==='b'){S.pl.btc+=t;S.pl.cost+=t*o.p}else{S.pl.cash+=t*o.p;S.pl.real+=t*(o.p-o.avg);recSale(t,o.p,o.avg,'orden límite')}evs.push({o:o,t:t})}
+  S.fills.push({k:side,q:t,tk:S.tk});S.trades.push({tk:S.tk,k:side,q:t,p:o.p,who:me?'TÚ':taker,pl:!!me,big:/Ballena/.test(taker),sw:/Stops/.test(taker)});S.trades=S.trades.slice(-16);list.push([o.who,t,o.p])}
+ S.asks=S.asks.filter(function(o){return o.q>1e-6});S.bids=S.bids.filter(function(o){return o.q>1e-6});
+ evs.forEach(myFill);
+ if(got>1e-6){var avg=cost/got;
+  if(!me&&/Ballena/.test(taker))addWhale(side,got,p0,S.price,nl,cost);
+  logTape((side==='buy'?'<span class="up">🟢 Compra a mercado</span>':'<span class="down">🔴 Venta a mercado</span>')+' · <b>'+(me?'TÚ':taker)+'</b>'+(tag?' '+tag:'')+' · '+btc(got)+' a '+usd(avg)+(nl>3?' <span class="note">(se comió '+nl+' niveles)</span>':''))}
+ return {got:got,cost:cost,avg:got?cost/got:0,p0:p0,p1:S.price}}
+function simFill(side,amt){var arr=(side==='buy'?S.asks:S.bids).filter(function(o){return o.q>1e-6&&!o.pl}).sort(function(a,b){return side==='buy'?a.p-b.p||a.id-b.id:b.p-a.p||a.id-b.id}),left=amt,got=0,cost=0,last=null;
+ for(var i=0;i<arr.length&&left>1e-6;i++){var t=Math.min(arr[i].q,left);if(side==='buy')t=Math.min(t,Math.floor((S.pl.cash-cost)/arr[i].p*1e4)/1e4);if(t<=0)break;left-=t;got+=t;cost+=t*arr[i].p;last=arr[i].p}
+ return {got:got,cost:cost,avg:got?cost/got:0,last:last}}
+
+/* ===== ballenas ===== */
+function ctx24(){var cs=S.candles.slice(-24),hi=-1,lo=1e12;cs.forEach(function(c){hi=Math.max(hi,c[1]);lo=Math.min(lo,c[2])});var n=S.closes.length,ref=S.closes[Math.max(0,n-7)];return {hi:hi,lo:lo,tr6:(S.price/ref-1)*100}}
+function addWhale(side,q,p0,p1,nl,cost){var last=S.whales[S.whales.length-1];
+ if(last&&last.side===side&&S.tk-last.tk<=4&&last.c===S.cn){last.q+=q;last.p1=p1;last.nl+=nl;last.cost+=cost;last.tk=S.tk;return}
+ var c=ctx24();S.whales.push({side:side,q:q,p0:p0,p1:p1,nl:nl,cost:cost,tk:S.tk,c:S.cn,T:S.T,hi:c.hi,lo:c.lo,tr6:c.tr6,rsi:curRsi()});
+ flash('🐋 <b>¡Ballena!</b> '+(side==='buy'?'Compra':'Vende')+' a mercado '+btc(q)+' de golpe. <span class="note">Pasa el ratón por su marca 🐋 en el gráfico para ver por qué.</span>',6500)}
+function whaleTipHtml(w){var buy=w.side==='buy',usdv=w.cost,mv=w.p1-w.p0,pos=(w.p1-w.lo)/Math.max(1,w.hi-w.lo),brokeHi=w.p1>w.hi,brokeLo=w.p1<w.lo,why;
+ if(buy&&brokeHi)why='💥 <b>Ruptura al alza.</b> El precio superó el máximo de las últimas 24 horas ('+usd(w.hi)+'). Justo encima de un máximo hay <b>liquidez</b>: stops escondidos de los que apostaban a la baja (que al saltar son compras forzadas) y órdenes de «rotura». La ballena compra ahí porque encuentra mucha gente con quien operar y, de paso, arrastra al resto.';
+ else if(buy&&(pos<.3||w.tr6<-1.2))why='🛒 <b>Compra la caída.</b> El precio llevaba '+pct(w.tr6)+' en 6 horas y está cerca de su zona baja. Una ballena no puede comprar tanto sin mover el precio, así que aprovecha cuando hay muchos <b>vendedores con prisa</b> (pánico): ellos son su contrapartida, la <b>liquidez</b> que necesita para llenar su compra.';
+ else if(buy)why='📈 <b>Compra con prisa.</b> Quiere entrar ya y paga lo que pidan los vendedores. Se comió '+w.nl+' niveles de oferta seguidos, por eso el precio sube de golpe. Suele ser alguien que cree que viene una subida o que debe cubrir una posición.';
+ else if(brokeLo)why='💥 <b>Ruptura a la baja.</b> El precio perdió el mínimo de las últimas 24 horas ('+usd(w.lo)+'). Debajo de un mínimo hay <b>liquidez</b>: stops de compradores que al saltar son ventas forzadas. La ballena vende ahí porque encuentra compradores y la caída se acelera.';
+ else if(pos>.7||w.tr6>1.2)why='💰 <b>Toma beneficios.</b> El precio llevaba '+pct(w.tr6)+' en 6 horas y está cerca de su zona alta. Vender mucho en la parte alta, donde hay compradores con prisa (liquidez), le permite salir sin hundir el precio ella sola.';
+ else why='📉 <b>Venta con prisa.</b> Quiere salir ya y acepta lo que paguen los compradores. Se comió '+w.nl+' niveles de demanda seguidos, por eso el precio cae de golpe.';
+ return '🐋 <b>Ballena '+(buy?'compradora':'vendedora')+'</b> · '+btc(w.q)+' ≈ '+usd(usdv)+'<br>Recorrió '+usd(w.p0)+' → '+usd(w.p1)+' ('+usdS(mv)+', '+w.nl+' niveles).<br>'+why+'<br><span class="note" style="color:#cfd6e4">📊 Oferta y demanda: '+(buy?'se comió oferta (vendedores) y por eso subió.':'se comió demanda (compradores) y por eso bajó.')+' <b>Para ti:</b> '+(buy?'perseguirla suele salir mal: ella ya compró y tú comprarías a los vendedores que quedan, más caros. Espera a ver si el precio aguanta.':'no es una señal de «vende tú también» sin más: mira si el precio se queda abajo o rebota. Si estás dentro, respeta tu stop.')+'</span>'}
+
+/* ===== liquidez: stops escondidos ===== */
+function calcPools(){var cs=S.candles.slice(-24),hi=-1,lo=1e12;cs.forEach(function(c){hi=Math.max(hi,c[1]);lo=Math.min(lo,c[2])});
+ var old=S.pools,np=[];function keep(side,p,lab){var q=null;old.forEach(function(o){if(o.side===side&&Math.abs(o.p-p)<60)q=o.q});np.push({side:side,p:p,q:q||(5+R(0,12)),lab:lab})}
+ if(cs.length>5){keep('up',r10(hi*1.0008),'máximo de 24 h');keep('dn',r10(lo*.9992),'mínimo de 24 h')}
+ var c8=S.candles.slice(-8),h8=-1,l8=1e12;c8.forEach(function(c){h8=Math.max(h8,c[1]);l8=Math.min(l8,c[2])});
+ if(h8<hi*.9985)keep('up',r10(h8*1.0006),'máximo de 8 h');if(l8>lo*1.0015)keep('dn',r10(l8*.9994),'mínimo de 8 h');
+ S.pools=np.filter(function(p){return p.side==='up'?p.p>S.price+5:p.p<S.price-5})}
+function sweep(pl){S.pools=S.pools.filter(function(x){return x!==pl});var buy=pl.side==='up';S.cur.sw=pl.side;
+ S.sweeps.push({c:S.cn,p:pl.p,side:pl.side,q:pl.q,tk:S.tk});
+ flash('💧 <b>Barrida de liquidez.</b> El precio llegó a '+usd(pl.p)+' ('+(buy?'sobre el':'bajo el')+' '+pl.lab+') y saltaron stops escondidos: '+btc(pl.q)+' de '+(buy?'compras':'ventas')+' forzadas a mercado.',7000);
+ exec(buy?'buy':'sell',pl.q,'💧 Stops en cadena',false,'💧')}
+
+/* ===== mercado ===== */
+function actor(q){return q>=12?'🐋 Ballena':q>=3?'Fondo':q>=.6?'Trader':pick(TK)}
+function drive(gap){var buy=gap>0,tp=S.price+gap*.65,arr=buy?S.asks:S.bids,s=0;arr.forEach(function(o){if(!o.pl&&(buy?(o.p<=tp):(o.p>=tp)))s+=o.q});var amt=Math.min(s,60);if(amt<.02)amt=.02;exec(buy?'buy':'sell',amt,actor(amt),false)}
+function tick(){S.tk++;S.T++;var tg=target();S.tg=tg;var gap=tg-S.price,rel=gap/S.price;
+ if(S.T%STEP_T===0)announceReal();
+ var pb=.5+Math.max(-.35,Math.min(.35,rel/.0016));
+ if(Math.random()<.6){var q=Math.exp(R(Math.log(.02),Math.log(.5)));exec(Math.random()<pb?'buy':'sell',q,pick(TK),false)}
+ if(Math.abs(rel)>.0006){var pr=Math.min(1,.25+Math.abs(rel)/.004);if(Math.random()<pr)drive(gap)}
+ if(Math.random()<.004)exec(Math.random()<pb?'buy':'sell',R(12,24),'🐋 Ballena',false);
+ limitAdd();limitAdd();if(Math.random()<.4)cancelSome();topUp();
+ var bA=best('a'),bB=best('b');if(bA!==null&&bB!==null&&bA<=bB)S.asks=S.asks.filter(function(o){return o.pl||o.p>bB});
+ S.pools.slice().forEach(function(pl){if((pl.side==='up'&&S.price>=pl.p)||(pl.side==='dn'&&S.price<=pl.p))sweep(pl)});
+ var P=S.pl;
+ if(P.stop&&P.btc>1e-9&&S.price<=P.stop){var n=P.btc;P.stop=null;P.stopFix=null;$('#pstop').value='0';flash('📝💥 <b>Se activa TU notita</b>: el precio llegó a '+usd(S.price)+'. Vendes todo a mercado.',6500);HOW='tu stop';var res=doSell(n);coach('stop',res)}
+ if(P.bstop&&S.price>=P.bstop.p){var bs=P.bstop;P.bstop=null;var nb=Math.min(bs.q,Math.floor(P.cash/S.price*1e4)/1e4);flash('🟣💥 <b>Se activa TU stop de compra.</b> El precio subió hasta '+usd(S.price)+' y compras <b>a mercado</b>.',6500);
+  if(nb>=1e-3){var rb=doBuy(nb);hold(['Tu stop de compra te metió <b>con la subida ya hecha</b>: compraste '+btc(rb.got)+' a una media de '+usd(rb.avg)+' (tu precio era '+usd(bs.p)+').','Ya estás dentro: <b>pon un stop de venta</b> por debajo, por si la subida era falsa.'])}else hold(['Tu stop de compra se activó, pero <b>no tenías dinero libre</b>. El stop de compra no reserva dinero.']);ordList()}
+ trim();S.fills=S.fills.filter(function(f){return S.tk-f.tk<40});
+ if(S.tk%TPC===0)closeCandle();
+ if(!S.quiet){clockUi();if(S.tk%24===0&&S.tk>=S.hold)coach('auto')}}
+function closeCandle(){var c=S.cur;S.cn++;S.closes.push(c[3]);if(S.closes.length>200)S.closes.shift();S.candles.push(c);if(S.candles.length>NC-1)S.candles.shift();
+ S.whales=S.whales.slice(-24);S.sweeps=S.sweeps.slice(-30);S.cur=[S.price,S.price,S.price,S.price,[]];calcV();S.Z=pickZ();calcPools();
+ S.adv=analyze(c,S.candles.length-1,S.candles,false);if(!S.quiet){advUi(c);mapUi()}}
+function announceReal(){var idx=S.i0+S.T/STEP_T;if(idx>=DATA.length){if(idx===DATA.length)flash('🏁 <b>Fin de los datos reales</b> (último dato: 19 dic 2026). A partir de aquí el precio se mueve al azar.',9000);return}
+ var c=DATA[idx],ch=(c[4]/c[1]-1)*100,rg=(c[2]-c[3])/c[1]*100;
+ if(rg>3.5||Math.abs(ch)>2)flash('📅 <b>Esto pasó de verdad</b> ('+FMTD.format(new Date(c[0]*1000))+', hora de Madrid): en estas 6 horas el precio real '+(ch>=0?'subió ':'bajó ')+fmtN(Math.abs(ch),1)+' %, con máximo '+usd(c[2])+' y mínimo '+usd(c[3])+'. Un rango de '+fmtN(rg,1)+' %: <b>mucha prisa</b> en el mercado.',9000);
+ mapUi()}
+function skip(n){var was=S.quiet;S.quiet=true;for(var i=0;i<n;i++)tick();S.quiet=was;S.hold=0;logTape('⏭ Saltaste '+Math.round(n/TPC)+' h de mercado.');coach('auto');render();mapUi();clockUi();if(S.adv)advUi(S.candles[S.candles.length-1])}
+
+/* ===== mi cuenta ===== */
+function recSale(q,p,ac,how){S.sales.unshift({tk:S.tk,q:q,p:p,ac:ac,how:how||'a mercado',cn:S.cn});S.sales=S.sales.slice(0,6)}
+function doBuy(n){var r=exec('buy',n,'Tú',true);if(r.got>0){var P=S.pl;P.cash-=r.cost;P.btc+=r.got;P.cost+=r.cost;S.cur[4].push('b');S.marks.push({c:S.cn,t:'b',p:r.avg});S.hist.unshift({s:'Compra',q:r.got,p:r.avg,t:S.tk});setStop()}return r}
+function doSell(n){var P=S.pl;n=Math.min(n,P.btc);if(n<=1e-6)return {got:0,avg:0,p0:S.price};var r=exec('sell',n,'Tú',true);
+ if(r.got>0){var avg=P.cost/P.btc;recSale(r.got,r.avg,avg,HOW);HOW='a mercado';P.cash+=r.cost;P.real+=r.cost-avg*r.got;P.cost-=avg*r.got;P.btc-=r.got;if(P.btc<1e-6){P.btc=0;P.cost=0;P.stop=null;P.stopFix=null}
+  S.marks.push({c:S.cn,t:'s',p:r.avg});S.hist.unshift({s:'Venta',q:r.got,p:r.avg,t:S.tk,g:r.cost-avg*r.got})}return r}
+function setStop(){var v=+$('#pstop').value,P=S.pl;if(P.stopFix){P.stop=P.stopFix;return}if(!v||P.btc<=1e-9){P.stop=null;return}P.stop=r10(P.cost/P.btc*(1-v/100))}
+function resv(){var b=0,k=0;S.bids.forEach(function(o){if(o.pl&&o.q>1e-6)b+=o.q*o.p});S.asks.forEach(function(o){if(o.pl&&o.q>1e-6)k+=o.q});return {b:b,k:k}}
+function myOrds(){return S.bids.concat(S.asks).filter(function(o){return o.pl&&o.q>1e-6})}
+function stopInfo(){var v=+$('#pstop').value,P=S.pl,hold=P.btc>1e-9,ref=hold?P.cost/P.btc:S.price,u=hold?P.btc:KG(),sp=P.stop?P.stop:(v>0?r10(ref*(1-v/100)):null),loss=sp===null?0:Math.max(0,(ref-sp)*u);return {v:v,hold:hold,ref:ref,u:u,sp:sp,loss:loss}}
+function stopX(){var i=stopInfo(),P=S.pl;
+ $('#stopLine').innerHTML=i.sp===null?'📝 <b>Sin notita</b>: nadie te saca si el precio baja. Elige una ▾ o pulsa ❓.':'📝 Saltaría en ≈ <b>'+usd(i.sp)+'</b> · pérdida máx. ≈ <b>'+usd(i.loss)+'</b>'+(i.hold||P.stop?'':' · se pone sola al comprar');
+ $('#stopX').innerHTML='<b>📝 ¿Qué es la notita (stop)?</b> Es dejarle escrito a un ayudante: «si el precio baja hasta aquí, <b>vende todo por mí</b>». Así una pérdida no crece mientras no miras. En Bitcoin se mueve mucho en una hora: un stop muy pegado salta por el ruido normal.<br>'+
+ '<b>Paso 1 · Cuándo se pone:</b> eliges un % sobre lo que <b>pagaste de media</b>. '+(i.hold?'Ya tienes Bitcoin: se pone <b>ahora</b>.':'Aún no has comprado: se pondrá <b>sola</b> cuando compres, a mercado o con orden límite.')+'<br>'+
+ '<b>Paso 2 · Cuándo salta:</b> '+(i.sp!==null?'en ≈ <b>'+usd(i.sp)+'</b>. Con '+btc(i.u)+' perderías como máximo ≈ <b>'+usd(i.loss)+'</b> (más, si el precio se salta tu número).':'elige un % y te digo el precio exacto y lo máximo que perderías.')+'<br>'+
+ '<b>Paso 3 · Qué pasa:</b> se vende todo a mercado, a lo que paguen los compradores en ese momento.<br>'+
+ '📊 <b>Oferta y demanda:</b> tu notita es <b>oferta escondida</b>: nadie la ve en el libro, pero al llegar el precio aparece de golpe una venta, se come a los compradores y empuja el precio <b>hacia abajo</b>. Con pocos compradores vendes peor que tu número: limita la pérdida, no garantiza el precio. <span class="liq">💧 Ojo: justo bajo un mínimo reciente hay muchos stops juntos; ahí el precio suele «barrer» antes de girar.</span>'}
+
+/* ===== RSI ===== */
+function rsiAll(cl){var n=14,out=[],g=0,l=0,i;if(cl.length<=n)return out;for(i=1;i<=n;i++){var d=cl[i]-cl[i-1];if(d>=0)g+=d;else l-=d}g/=n;l/=n;out.push(l===0?100:100-100/(1+g/l));
+ for(i=n+1;i<cl.length;i++){var d2=cl[i]-cl[i-1];g=(g*(n-1)+(d2>0?d2:0))/n;l=(l*(n-1)+(d2<0?-d2:0))/n;out.push(l===0?100:100-100/(1+g/l))}return out}
+function curRsi(){var a=rsiAll(S.closes.concat([S.cur[3]]));return a.length?a[a.length-1]:50}
+function drawRsi(){var a=rsiAll(S.closes.concat([S.cur[3]])).slice(-48),W=300,H=90,s='',i,y=function(v){return 8+(100-v)/100*(H-16)};
+ s+='<rect x="0" y="'+y(100)+'" width="300" height="'+(y(70)-y(100))+'" fill="#e5534b" opacity=".08"/><rect x="0" y="'+y(30)+'" width="300" height="'+(y(0)-y(30))+'" fill="#26b36b" opacity=".08"/>';
+ [30,50,70].forEach(function(v){s+='<line x1="0" x2="300" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#2a3447" stroke-dasharray="3 3"/><text x="298" y="'+(y(v)-2)+'" font-size="8" fill="#6d7a90" text-anchor="end">'+v+'</text>'});
+ var d='';a.forEach(function(v,k){d+=(k?'L':'M')+(k/(a.length-1||1)*296+2).toFixed(1)+' '+y(v).toFixed(1)});s+='<path d="'+d+'" fill="none" stroke="#b48cff" stroke-width="1.6"/>';$('#rsi').innerHTML=s;
+ var v=a.length?a[a.length-1]:50;$('#rsit').innerHTML='RSI ahora: <b>'+Math.round(v)+'</b> · '+(v>=70?'🔥 <b>Sobrecompra</b>: casi todo ha sido subida. Posible agotamiento de compradores: <b>no es buen momento para perseguir</b>.':v<=30?'🧊 <b>Sobreventa</b>: casi todo ha sido bajada. Posible agotamiento de vendedores, pero <b>no es una señal de compra por sí sola</b>.':'Zona normal: no hay agotamiento claro.')}
+
+/* ===== análisis de velas: mechas, cuerpo, color, consejo ===== */
+function analyze(c,i,cs,forming){var o=c[0],h=c[1],l=c[2],cl=c[3],rg=Math.max(1,h-l),body=Math.abs(cl-o),b=body/rg,up=(h-Math.max(o,cl))/rg,dn=(Math.min(o,cl)-l)/rg,green=cl>=o,
+  win=cs.slice(Math.max(0,i-23),i+1),hi=-1,lo=1e12;win.forEach(function(x){hi=Math.max(hi,x[1]);lo=Math.min(lo,x[2])});
+  var pos=(cl-lo)/Math.max(1,hi-lo),ref=cs[Math.max(0,i-6)][3],tr=(cl/ref-1)*100,downT=tr<-1.0||pos<.3,upT=tr>1.0||pos>.7,nearTop=pos>.8,nearBot=pos<.2,rs=curRsi(),has=S.pl.btc>1e-9,
+  A={name:'',emo:green?'🟩':'🟥',act:'w',what:'',do_:'',sw:c.sw||null,pct:(cl/o-1)*100,rg:rg},kind;
+ if(rg<=1||b<.12&&up<.3&&dn<.3)kind='doji-plano';else if(b<.12)kind='doji';else if(dn>=.5&&up<=.18&&b<=.45)kind='martillo';else if(up>=.5&&dn<=.18&&b<=.45)kind='estrella';else if(b>=.72&&up<=.14&&dn<=.14)kind='maru';else if(b<=.33&&up>=.25&&dn>=.25)kind='peonza';else kind='normal';
+ if(kind==='doji-plano'){A.name='Vela casi plana';A.what='Casi no se movió: poca actividad y ningún bando se impuso.';A.act='w';A.do_='<b>ESPERAR.</b> No hay información; operar por aburrimiento es el error típico.'}
+ else if(kind==='doji'){A.name='Doji (cuerpo casi nulo)';A.emo='⚖️';A.what='Abrió y cerró casi igual. El precio subió y bajó, pero <b>nadie ganó</b>: compradores y vendedores empataron.';A.act='w';A.do_='<b>ESPERAR.</b> Es una vela de duda. Mira la siguiente: si rompe hacia un lado con fuerza, ahí está la pista.'}
+ else if(kind==='martillo'){A.name=(green?'Martillo verde':'Martillo rojo')+' (mecha larga abajo)';A.what='El precio <b>cayó hasta '+usd(l)+'</b> pero los compradores lo devolvieron arriba y cerró cerca del máximo. En ese suelo había <b>demanda</b> (liquidez compradora) y los vendedores con prisa se agotaron.';
+  if(downT){A.act='b';A.do_='<b>COMPRAR con cautela, o esperar confirmación.</b> Tras una bajada puede marcar un suelo. Lo prudente: esperar a que la <b>siguiente vela cierre verde</b> y, si compras, poco y con stop justo bajo la mecha ('+usd(l)+').'}
+  else{A.act='w';A.do_='<b>ESPERAR.</b> Los compradores defendieron un nivel, pero venías de subida: no hay un suelo claro que aprovechar.'}}
+ else if(kind==='estrella'){A.name=(green?'Estrella fugaz verde':'Estrella fugaz roja')+' (mecha larga arriba)';A.what='El precio <b>subió hasta '+usd(h)+'</b> pero los vendedores lo devolvieron abajo. Arriba había <b>oferta</b> (liquidez vendedora) y los compradores con prisa se agotaron.';
+  if(upT||nearTop){A.act='s';A.do_='<b>'+(has?'VENDER parte o subir tu stop.':'NO COMPRAR; si tienes, proteger.')+'</b> Tras una subida puede marcar un techo. '+(has?'Asegura parte de la ganancia.':'Comprar aquí es comprar justo donde otros vendieron.')}
+  else{A.act='w';A.do_='<b>ESPERAR.</b> Rechazo arriba, pero sin una subida previa que agotar: no es señal clara.'}}
+ else if(kind==='maru'){A.name=(green?'Vela verde solo cuerpo':'Vela roja solo cuerpo')+' (sin mechas)';
+  if(green){A.what='Casi <b>sin mechas</b>: los compradores con prisa dominaron toda la hora, se comieron a los vendedores sin dejar que el precio volviera. Es fuerza, y también prisa.';
+   if(rs>=68||nearTop){A.act='w';A.do_='<b>ESPERAR (no perseguir).</b> Ya está caro y el RSI/posición indican posible agotamiento: comprar aquí es llegar tarde. '+(has?'Si estás dentro, sube tu stop.':'Espera un retroceso.')}
+   else{A.act='b';A.do_='<b>COMPRAR pequeño, con stop</b> bajo el mínimo de la vela ('+usd(l)+'), o esperar un retroceso. La fuerza suele continuar, pero perseguir sale caro si se agota.'}}
+  else{A.what='Casi <b>sin mechas</b>: los vendedores con prisa dominaron toda la hora y se comieron a los compradores. Es fuerza vendedora, y también prisa.';
+   if(rs<=32||nearBot){A.act='w';A.do_='<b>ESPERAR.</b> Ya cayó mucho: vender ahora es vender barato y comprar «porque está bajo» es adivinar. '+(has?'Respeta tu stop; no lo bajes.':'Espera a ver rebote y confirmación.')}
+   else{A.act='s';A.do_='<b>'+(has?'VENDER o respetar tu stop.':'NO COMPRAR.')+'</b> La fuerza vendedora suele continuar un rato. Intentar «pillar el suelo» ahora es adivinar.'}}}
+ else if(kind==='peonza'){A.name='Peonza (cuerpo pequeño y mechas a los dos lados)';A.emo='🌀';A.what='El precio subió y bajó con fuerza pero cerró cerca de donde abrió: <b>lucha sin ganador</b>. Los dos bandos tuvieron prisa y se anularon.';A.act='w';A.do_='<b>ESPERAR.</b> Mucha agitación y ninguna dirección. Es cuando más gente se equivoca por entrar pronto.'}
+ else{A.name=(green?'Vela verde normal':'Vela roja normal');A.what=(green?'Ganaron los compradores':'Ganaron los vendedores')+' con algo de resistencia del otro bando (mechas pequeñas). Movimiento ordenado, sin sorpresa.';
+  if(green&&!nearTop&&rs<65&&upT){A.act='w';A.do_='<b>ESPERAR / MANTENER.</b> Tendencia suave al alza. Si estás dentro, sube tu stop poco a poco; si no, mejor entrar en un retroceso que perseguir.'}
+  else if(!green&&!nearBot&&rs>35&&downT){A.act='w';A.do_='<b>ESPERAR.</b> Tendencia suave a la baja. No intentes comprar «porque ya bajó»; '+(has?'respeta tu stop.':'espera señales de cambio.')}
+  else{A.act='w';A.do_='<b>ESPERAR.</b> Sin señal clara; el movimiento es normal.'}}
+ if(c.sw){var sw=c.sw==='up';A.sw=c.sw;
+  A.what+=' <span class="liq">💧 En esta vela hubo una <b>barrida de liquidez</b> '+(sw?'por arriba':'por abajo')+': el precio tocó un '+(sw?'máximo':'mínimo')+' y saltaron stops escondidos.</span>';
+  if(sw&&cl<h-.5*rg){A.act=has?'s':'w';A.do_='<b>'+(has?'PROTEGER / vender parte.':'ESPERAR.')+'</b> Subió para barrer stops y volvió: típica <b>trampa alcista</b>. No compres la rotura sin confirmación.'}
+  else if(!sw&&cl>l+.5*rg){A.act='b';A.do_='<b>COMPRAR con mucha cautela, solo si la siguiente vela confirma.</b> Bajó a barrer los stops de los compradores y recuperó: típica <b>trampa bajista</b>. Stop bajo '+usd(l)+'.'}
+  else A.do_+=' Si se queda fuera del rango, la rotura es real; si vuelve dentro, era una barrida.'}
+ if(forming)A.do_='<i>(Vela aún formándose: puede cambiar.)</i> '+A.do_;
+ A.extra='Contexto: '+(rs>=70?'RSI alto ('+Math.round(rs)+'). ':rs<=30?'RSI bajo ('+Math.round(rs)+'). ':'')+(nearTop?'Cerca del máximo de 24 h. ':nearBot?'Cerca del mínimo de 24 h. ':'')+'Tendencia 6 h: '+pct(tr)+'.';
+ return A}
+function badge(a){return '<span class="badge '+a.act+'">'+(a.act==='b'?'🟢 COMPRAR':a.act==='s'?'🔴 VENDER / PROTEGER':'🟡 ESPERAR')+'</span>'}
+function advUi(c){var a=S.adv;if(!a)return;$('#advBox').innerHTML=badge(a)+' <b>'+a.emo+' '+a.name+'</b> <span class="note">('+pct(a.pct,2)+', rango '+usd(a.rg)+')</span><p style="margin:6px 0">'+a.what+'</p><p style="margin:6px 0">'+a.do_+'</p><div class="note">'+a.extra+' Es una regla general de lectura, no una predicción: pocas cantidades y siempre con stop.</div>'}
+
+/* ===== interfaz ===== */
+function press(){var b=0,s=0;S.fills.forEach(function(f){if(f.k==='buy')b+=f.q;else s+=f.q});var t=b+s||1,pb=b/t*100;
+ $('#press').innerHTML='<i style="width:'+pb+'%;background:var(--up)"></i><i style="width:'+(100-pb)+'%;background:var(--down)"></i>';
+ $('#presst').innerHTML='Últimos segundos: <b class="up">'+btc(b)+' comprados ya</b> vs <b class="down">'+btc(s)+' vendidos ya</b>. '+(t<.3?'Todavía poca actividad.':pb>60?'Hay <b>más gente comprando con prisa</b>: se comen a los vendedores baratos y el precio <b>tiende a subir</b>.':pb<40?'Hay <b>más gente vendiendo con prisa</b>: se comen a los compradores y el precio <b>tiende a bajar</b>.':'Compras y ventas parecidas: el precio se mueve poco.')}
+function lastTr(){var T=S.trades.filter(function(t){return !t.pl&&S.tk-t.tk<60}).slice(-4).reverse();$('#lastTr').innerHTML=T.length?T.map(function(t){var b=t.k==='buy';return '<div style="opacity:'+(1-.2*T.indexOf(t))+'">'+(b?'<span class="up">▲ COMPRA con prisa</span>':'<span class="down">▼ VENDE con prisa</span>')+' · <b>'+t.who+'</b> · '+btc(t.q)+' a '+usd(t.p)+'</div>'}).join(''):'<span class="note">Esperando operaciones…</span>'}
+function clockUi(){var e=$('#clock');if(!e)return;var pc=Math.round((S.tk%TPC)/TPC*100);e.innerHTML='🕒 '+dateStr(realMs(S.T))+' · vela '+pc+' %'}
+function render(){var px=S.price,ch=(px/S.start-1)*100;$('#px').textContent=usd(px);$('#px').className='price '+(px>=S.start?'up':'down');$('#chg').innerHTML='<span class="'+(ch>=0?'up':'down')+'">'+pct(ch,2)+'</span> <span class="note">desde que empezaste</span>';
+ draw();press();stats();lastTr();drawRsi();stopX();sellPrev();revUi();clockUi()}
+function sellPrev(){var P=S.pl,q=KG(),b=simFill('buy',q),h='';if(b.got>0)h+='🟢 Comprar '+btc(q)+' ahora: ≈ <b>'+usd(b.cost)+'</b> (media '+usd(b.avg)+(b.avg>S.price?', +'+fmtN((b.avg/S.price-1)*100,2)+' % de deslizamiento':'')+'). ';
+ if(P.btc>1e-6){var s=simFill('sell',P.btc),g=s.cost-P.cost;h+='<br>🔴 Vender todo ahora: ≈ <b>'+usd(s.cost)+'</b> · '+(g>=0?'ganarías ':'perderías ')+'<b>'+usd(Math.abs(g))+'</b>.'}
+ $('#sellPrev').innerHTML=h}
+function stats(){var P=S.pl,val=P.btc*S.price,pl=P.btc>0?val-P.cost:0,RS=resv(),tot=P.cash+val+RS.b+RS.k*S.price;
+ var T=function(tip,l,v,cls){return '<div class="stat" data-tip="'+tip+'">'+l+'<b'+(cls?' class="'+cls+'"':'')+'>'+v+'</b></div>'};
+ $('#stats').innerHTML=((RS.b>1e-6||RS.k>1e-6)?T('🔒 Dinero o bitcoin que tienes metido en órdenes que esperan. No puedes usarlo hasta que se ejecuten o las canceles.','🔒 Reservado',usd(RS.b)+(RS.k>1e-6?' + '+btc(RS.k):'')):'')+
+ T('💵 Dinero de práctica libre para comprar.','💵 Dinero',usd(P.cash))+T('₿ Bitcoin que tienes ahora.','₿ Bitcoin',btc(P.btc))+T('Lo que pagaste de media por cada Bitcoin (con deslizamiento).','Precio medio',P.btc>0?usd(P.cost/P.btc):'—')+
+ T('Ganancia o pérdida si vendieras ahora al precio actual (sin contar deslizamiento).','Ahora',P.btc>0?usdS(pl):'—',pl>=0?'up':'down')+T('Lo que ya has cobrado de ventas cerradas (ganancia o pérdida realizada).','Cobrado',usdS(P.real),P.real>=0?'up':'down')+T('Dinero + valor de tu Bitcoin + lo reservado. Empezaste con 10.000 $.','Total',usd(tot));
+ $('#stopv')&&0}
+function hist(){if(!S.hist.length)return;$('#hist').innerHTML='<table><tr><th>Operación</th><th>Cantidad</th><th>Precio medio</th><th>Resultado</th></tr>'+S.hist.slice(0,8).map(function(h){return '<tr><td>'+(h.s==='Compra'?'🟢 ':'🔴 ')+h.s+'</td><td>'+btc(h.q)+'</td><td>'+usd(h.p)+'</td><td class="'+(h.g>=0?'up':'down')+'">'+(h.g===undefined?'—':usdS(h.g))+'</td></tr>'}).join('')+'</table>'}
+function revUi(){if(!S.sales.length)return;$('#revList').innerHTML=S.sales.slice(0,4).map(function(s){var g=(s.p-s.ac)*s.q,d=(S.price/s.p-1)*100;return '<div style="padding:6px 0;border-bottom:1px solid #222b3b;color:var(--ink)">🔴 Vendiste <b>'+btc(s.q)+'</b> a <b>'+usd(s.p)+'</b> ('+s.how+'): <b class="'+(g>=0?'up':'down')+'">'+(g>=0?'ganaste ':'perdiste ')+usd(Math.abs(g))+'</b>. Ahora el precio está en '+usd(S.price)+' (<b>'+pct(d)+'</b> desde tu venta): '+(d>.3?'habrías ganado ≈ '+usd((S.price-s.p)*s.q)+' más esperando.':d<-.3?'<b>acertaste</b>: evitaste perder ≈ '+usd((s.p-S.price)*s.q)+' más.':'sigue casi igual.')+'</div>'}).join('')+'<div class="note" style="margin-top:6px">Una venta no es buena o mala por lo que pasa después: lo que importa es si respetaste tu plan.</div>'}
+function coach(ctx,r){var T=[],P=S.pl,val=P.btc*S.price,pl=P.btc>0?(val-P.cost)/P.cost*100:0,nearA=lvlSum('a',S.price,S.price+S.V*.25),nearB=lvlSum('b',S.price-S.V*.25,S.price),b=0,s=0;S.fills.forEach(function(f){f.k==='buy'?b+=f.q:s+=f.q});
+ if(ctx==='buy'&&r){if(!r.got)T.push('No pudiste comprar: no tienes dinero suficiente o no hay vendedores.');else{var sl=(r.avg/r.p0-1)*100;T.push('El precio que veías era '+usd(r.p0)+' y de media pagaste <b>'+usd(r.avg)+'</b> ('+pct(sl,3)+'): eso es el <b>deslizamiento</b>.');if(sl>.15)T.push('⚠️ Compraste mucho de golpe: en trozos más pequeños pagas menos.');
+  T.push(P.stop?'📝 Tu notita está en <b>'+usd(P.stop)+'</b>: si el precio baja hasta ahí, se vende todo. Es oferta escondida: nadie la ve, pero aparecerá de golpe si el precio llega.':'📝 Todavía no tienes <b>notita</b>. Elígela justo debajo del gráfico para saber dónde saldrías <b>antes</b> de que baje.');if(P.cash<5000)T.push('💶 Usaste más de la mitad de tu dinero en una sola operación. Es mucho riesgo.')}}
+ else if(ctx==='sell'&&r){if(!r.got)T.push('No tienes Bitcoin para vender.');else{var sl2=S.sales[0],gg=sl2?(sl2.p-sl2.ac)*sl2.q:0;T.push('Vendiste a una media de <b>'+usd(r.avg)+'</b>'+(sl2?': <b>'+(gg>=0?'ganaste ':'perdiste ')+usd(Math.abs(gg))+'</b> frente a lo que pagaste ('+usd(sl2.ac)+').':'.')+' Mira abajo la «Revisión de mis ventas».')}}
+ else if(ctx==='stop'){T.push('Tu notita te sacó antes de perder más. Un stop <b>limita la pérdida</b>, pero no garantiza el precio de salida'+(r&&r.got<1e-6?': ahora mismo no había compradores':'')+'.')}
+ else{var tot=b+s;if(myOrds().length){var o1=myOrds()[0];T.push('📋 Tienes '+myOrds().length+' orden(es) esperando. La más cercana: '+(o1.sd==='b'?'compra':'venta')+' a '+usd(o1.p)+' (el precio está en '+usd(S.price)+'). Si el precio no va hacia ella, <b>no pasa nada</b>: puedes cancelarla.')}
+  if(P.btc>0){if(!P.stop)T.push('📝 Tienes Bitcoin y <b>ninguna notita</b>. ¿Hasta dónde dejarías bajar el precio?');if(pl<-3)T.push('📉 Vas perdiendo '+fmtN(Math.abs(pl),1)+' %. No compres más para «bajar tu precio medio». Respeta tu notita.');else if(pl>3)T.push('📈 Vas ganando '+fmtN(pl,1)+' %. Puedes subir tu notita para proteger parte de esa ganancia.')}
+  if(S.whales.length&&S.tk-S.whales[S.whales.length-1].tk<30)T.push('🐋 Acaba de actuar una ballena. Si compras ahora, <b>compras a los vendedores que quedan, más caros</b>; muchas veces llegar tarde sale mal. Pasa el ratón por su marca para ver por qué actuó.');
+  if(S.pools.length){var up=S.pools.filter(function(p){return p.side==='up'}).sort(function(a,b){return a.p-b.p})[0],dn=S.pools.filter(function(p){return p.side==='dn'}).sort(function(a,b){return b.p-a.p})[0];
+   if(up&&up.p-S.price<S.V*.6)T.push('<span class="liq">💧 El precio está cerca de la liquidez de arriba ('+usd(up.p)+'): si llega, saltarán stops de compra y puede haber un pico rápido que luego se devuelve. No compres justo ahí.</span>');
+   if(dn&&S.price-dn.p<S.V*.6)T.push('<span class="liq">💧 El precio está cerca de la liquidez de abajo ('+usd(dn.p)+'): si llega, saltarán stops de venta y puede haber una caída rápida y luego rebote. Cuidado con los stops muy pegados.</span>')}
+  if(nearA+nearB<5)T.push('🪶 Hay <b>poca gente cerca del precio</b> ('+btc(nearA)+' vendiendo y '+btc(nearB)+' comprando). Si operas ahora, tu orden moverá el precio.');
+  if(tot>=1.5&&b/tot>.65&&P.btc<=0)T.push('Hay mucha compra con prisa. Puede seguir subiendo, pero <b>no persigas</b>: el que compra caro necesita que otro pague todavía más.');
+  if(tot>=1.5&&s/tot>.65&&P.btc<=0)T.push('Hay mucha venta con prisa. Intentar comprar «porque ya está barato» es adivinar: puede seguir bajando.');
+  if(!T.length)T.push(P.btc>0?'Estás dentro. Tu trabajo ahora es esperar tranquilo, mirar tu notita y no operar por aburrimiento.':'Sin ventaja clara, lo mejor muchas veces es <b>no hacer nada</b>. Practica con 0,01–0,05 BTC y observa cómo cambia el libro.')}
+ say(T.join('<br>'))}
+function myFill(e){var o=e.o,t=e.t;
+ if(o.sd==='b'){flash('🎉 <b>Se ejecuta TU orden de compra.</b> Alguien con prisa por vender bajó hasta '+usd(o.p)+' y te vendió '+btc(t)+'. 📊 Tu <b>demanda</b> absorbió su oferta.',7000);logTape('🧔 <b>TU compra límite</b> · '+btc(t)+' a '+usd(o.p));setStop();
+  hold(['🎉 Tu compra límite se cumplió: pagaste justo <b>'+usd(o.p)+'</b>, sin deslizamiento, porque el mercado vino a ti.','Pero se ejecutó <b>porque el precio estaba bajando</b>. Si sigue bajando, ya estás dentro y vas perdiendo.',S.pl.stop?'📝 Tu notita ya está puesta en <b>'+usd(S.pl.stop)+'</b>.':'Pon ahora tu <b>notita (stop)</b> debajo del gráfico para saber dónde saldrías.'])}
+ else{var g=t*(o.p-o.avg);flash('🎉 <b>Se ejecuta TU orden de venta.</b> Alguien con prisa por comprar subió hasta '+usd(o.p)+' y te compró '+btc(t)+'. 📊 Tu <b>oferta</b> absorbió su demanda.',7000);logTape('🧔 <b>TU venta límite</b> · '+btc(t)+' a '+usd(o.p));
+  hold(['🎉 Tu venta límite se cumplió: cobraste justo <b>'+usd(o.p)+'</b> ('+(g>=0?'ganancia ':'pérdida ')+usd(Math.abs(g))+').','Ahora decide: ¿vuelves a entrar más abajo o te quedas fuera? Quedarte fuera también es una decisión válida.'])}
+ ordList()}
+function ordList(){if(!$('#oList'))return;var h='',P=S.pl;
+ myOrds().forEach(function(o){h+='<div style="padding:5px 0;border-bottom:1px solid #222b3b">'+(o.sd==='b'?'🟢 Compra límite':'🔴 Venta límite')+' · <b>'+btc(o.q)+'</b> a <b>'+usd(o.p)+'</b>'+(o.q<o.q0-1e-6?' <span class="note">(se ejecutó parte)</span>':'')+' <button data-c="'+o.id+'" style="padding:3px 8px">Cancelar</button></div>'});
+ if(P.stopFix)h+='<div style="padding:5px 0">🛑 Stop de venta (mi notita) si baja a <b>'+usd(P.stopFix)+'</b> <span class="note">(escondida)</span> <button data-c="st" style="padding:3px 8px">Cancelar</button></div>';
+ if(P.bstop)h+='<div style="padding:5px 0">🟣 Stop de compra · <b>'+btc(P.bstop.q)+'</b> si llega a <b>'+usd(P.bstop.p)+'</b> <span class="note">(escondida)</span> <button data-c="bs" style="padding:3px 8px">Cancelar</button></div>';
+ $('#oList').innerHTML=h||'<span class="note">No tienes órdenes abiertas.</span>';
+ Array.prototype.forEach.call($('#oList').querySelectorAll('button'),function(b){b.onclick=function(){cancelOrd(b.getAttribute('data-c'))}})}
+function oHelp(){var t=$('#oType').value,pr=S.price,Z=Math.max(30,r10(S.V*.35)),
+ x={buyL:['🟢 <b>Orden límite de compra.</b>','1 · Qué haces: «compro, pero solo si baja a mi precio».','2 · Tu precio: pon uno <b>por debajo</b> del actual. Mientras llega, tu dinero queda <b>reservado</b>.','3 · Riesgo: pagas menos y sin deslizamiento, pero <b>quizá nunca se ejecute</b>.','📊 <b>Oferta y demanda:</b> añades <b>demanda</b> al libro (una barra verde con 🧔). Solo compras si llega alguien con prisa por vender hasta ahí.',pr-Z],
+  sellL:['🔴 <b>Orden límite de venta.</b>','1 · Qué haces: «vendo, pero solo si alguien paga mi precio».','2 · Tu precio: pon uno <b>por encima</b> del actual. Tus BTC quedan <b>reservados</b>.','3 · Riesgo: cobras más, pero <b>quizá nunca se ejecute</b> y no te protege si baja.','📊 <b>Oferta y demanda:</b> añades <b>oferta</b> al libro (una barra roja con 🧔). Solo vendes si llega alguien con prisa por comprar hasta ahí.',pr+Z],
+  stopL:['🛑 <b>Stop de venta (mi notita con precio exacto).</b>','1 · Qué haces: «si baja hasta este número, vende todo por mí». Puedes ponerlo aunque aún no tengas BTC: se aplicará a lo que compres.','2 · Tu precio: <b>por debajo</b> del actual. Elige uno bajo tu precio medio, no pegado.','3 · Riesgo: al saltar vendes <b>a mercado</b>: puedes vender peor que tu número.','📊 <b>Oferta y demanda:</b> es <b>oferta escondida</b>: nadie la ve, pero al llegar el precio aparece una venta y empuja el precio hacia abajo. 💧 Bajo un mínimo reciente hay muchos stops juntos.',pr-2*Z],
+  buyS:['🟣 <b>Stop de compra.</b>','1 · Qué haces: «si el precio <b>sube</b> hasta mi número, compra a mercado». Sirve para entrar cuando <b>rompe hacia arriba</b>.','2 · Tu precio: <b>por encima</b> del actual. Está escondida: solo tú la ves.','3 · Riesgo: compras <b>más caro</b>, con deslizamiento; muchas roturas se dan la vuelta (💧 barrida).','📊 <b>Oferta y demanda:</b> es <b>demanda escondida</b>: al activarse compra a los vendedores y empuja el precio hacia arriba.',pr+2*Z]}[t];
+ $('#oHelp').innerHTML=x.slice(0,5).join('<br>');$('#oPrice').value=r10(x[5])}
+function placeOrd(){var t=$('#oType').value,p=r10(+$('#oPrice').value),u=+$('#oQty').value,P=S.pl,M=$('#oMsg');
+ if(!(p>0)||!(u>0)){M.innerHTML='⚠️ Escribe un precio y una cantidad mayores que 0.';return}
+ if(Math.abs(p/S.price-1)>.1){M.innerHTML='⚠️ Ese precio queda demasiado lejos (más de un 10 % del precio de ahora, '+usd(S.price)+').';return}
+ var pc=pct((p/S.price-1)*100,2),note=Math.abs(+$('#oPrice').value-p)>.5?'<br><span class="note">Redondeé tu precio a '+usd(p)+' (el libro va de 10 en 10 dólares).</span>':'';
+ if(t==='buyL'){if(p>=S.price){M.innerHTML='⚠️ Una compra límite va <b>por debajo</b> del precio de ahora ('+usd(S.price)+'). A '+usd(p)+' los vendedores ya te venderían al momento: eso es comprar a mercado. Baja el precio.';return}
+  var c=u*p;if(c>P.cash+1e-9){M.innerHTML='⚠️ Necesitas '+usd(c)+' para esa orden y tienes '+usd(P.cash)+'. Baja la cantidad.';return}
+  P.cash-=c;var o=mk(p,u,'Tú 🧔','b');o.pl=true;o.sd='b';o.q0=u;S.bids.push(o);
+  var ah=S.bids.filter(function(x){return x.p===p&&x.id!==o.id&&x.q>1e-6}).reduce(function(a,x){return a+x.q},0);
+  M.innerHTML='✅ Orden dejada.'+note;hold(['🟢 <b>Dejaste una orden de compra: '+btc(u)+' a '+usd(p)+'</b> ('+pc+' respecto al precio). Apareces en verde con 🧔 y <b>reservé '+usd(c)+'</b> de tu dinero.'+(ah>1e-6?' Delante de ti hay '+btc(ah)+' de otros compradores: ellos compran primero.':' Eres el primero de la cola en ese precio.'),'Para que se ejecute, tiene que llegar alguien que <b>venda con prisa</b> y baje hasta ahí.','📊 Has añadido <b>demanda</b>: más compradores esperando en ese escalón.'])}
+ else if(t==='sellL'){if(p<=S.price){M.innerHTML='⚠️ Una venta límite va <b>por encima</b> del precio de ahora ('+usd(S.price)+'). A '+usd(p)+' ya te lo pagarían al momento. Sube el precio.';return}
+  if(u>P.btc+1e-9){M.innerHTML='⚠️ Quieres vender '+btc(u)+' y solo tienes '+btc(P.btc)+'. Primero compra o baja la cantidad.';return}
+  var av=P.cost/P.btc,o2=mk(p,u,'Tú 🧔','a');o2.pl=true;o2.sd='s';o2.avg=av;o2.q0=u;P.btc-=u;P.cost-=av*u;S.asks.push(o2);
+  M.innerHTML='✅ Orden dejada.'+note;hold(['🔴 <b>Dejaste una orden de venta: '+btc(u)+' a '+usd(p)+'</b> ('+pc+'). Apareces en rojo con 🧔 y esos BTC quedan <b>reservados</b>.','Se ejecutará si llega alguien que <b>compre con prisa</b> y suba hasta tu precio. Si no llega, <b>sigues dentro</b>.','📊 Has añadido <b>oferta</b>. Una venta límite <b>no te protege si el precio baja</b>: para eso necesitas tu notita (stop).'])}
+ else if(t==='stopL'){if(p>=S.price){M.innerHTML='⚠️ Un stop de venta va <b>por debajo</b> del precio de ahora ('+usd(S.price)+'). Con '+usd(p)+' saltaría ya. Bájalo.';return}
+  P.stopFix=p;setStop();M.innerHTML='✅ Stop de venta dejado.'+note;hold(['🛑 <b>Tu notita está puesta a '+usd(p)+'</b> ('+pc+'). '+(P.btc>0?'Si el precio baja hasta ahí, vendes todo a mercado.':'Aún no tienes BTC: se aplicará a lo que compres.'),'📊 Es <b>oferta escondida</b>: nadie la ve, pero al llegar el precio aparece de golpe una venta y empuja hacia abajo.','💧 Ojo: si la pones justo bajo un mínimo reciente, estarás con la multitud de stops que el precio suele barrer.'])}
+ else{if(p<=S.price){M.innerHTML='⚠️ Un stop de compra va <b>por encima</b> del precio de ahora ('+usd(S.price)+'). Con '+usd(p)+' se activaría ya. Súbelo.';return}
+  P.bstop={p:p,q:u};M.innerHTML='✅ Stop de compra dejado.'+note;hold(['🟣 <b>Dejaste un stop de compra: '+btc(u)+' si el precio llega a '+usd(p)+'.</b> Está escondido: solo tú lo ves, como una línea morada.','Si el precio sube hasta ahí, compras a mercado. Entras <b>cuando ya ha subido</b>: más caro, pero con la subida confirmada.','📊 Es <b>demanda escondida</b>. Muchas roturas se dan la vuelta (💧): cuando se active, pon también tu notita.'])}
+ render();ordList()}
+function cancelOrd(id){var P=S.pl;
+ if(id==='bs'){P.bstop=null;hold(['❌ Cancelaste tu stop de compra. No se compra nada.'])}
+ else if(id==='st'){P.stopFix=null;setStop();hold(['❌ Cancelaste tu stop de venta con precio. '+(P.stop?'Sigue activa tu notita por %.':'Ahora no tienes notita.')])}
+ else{var o=S.bids.concat(S.asks).filter(function(x){return String(x.id)===String(id)})[0];if(!o)return;
+  if(o.sd==='b'){P.cash+=o.q*o.p;S.bids=S.bids.filter(function(x){return x!==o});hold(['❌ Cancelaste tu orden de compra a '+usd(o.p)+'. Te devuelvo <b>'+usd(o.q*o.p)+'</b> a tu dinero libre.'])}
+  else{P.btc+=o.q;P.cost+=o.avg*o.q;S.asks=S.asks.filter(function(x){return x!==o});hold(['❌ Cancelaste tu orden de venta a '+usd(o.p)+'. Vuelves a tener '+btc(o.q)+' libres.'])}}
+ $('#oMsg').textContent='';render();ordList()}
+function applyMode(){var A=(MODE==='a');$('#advCard').style.display=A?'':'none';$('#mS').checked=!A;$('#mA').checked=A;try{localStorage.setItem('modo-practica',MODE)}catch(e){}if(A)oHelp()}
+
+/* ===== mapa real ===== */
+function mapUi(){var n=DATA.length,mn=1e12,mx=0;DATA.forEach(function(c){mn=Math.min(mn,c[3]);mx=Math.max(mx,c[2])});
+ var X=function(i){return 6+i/(n-1)*288},Y=function(v){return 8+(mx-v)/(mx-mn)*50},d='',a='';
+ DATA.forEach(function(c,i){d+=(i?'L':'M')+X(i).toFixed(1)+' '+Y(c[4]).toFixed(1)});a=d+'L'+X(n-1)+' 62L'+X(0)+' 62Z';
+ var cur=S.i0+S.T/STEP_T,ci=Math.max(0,Math.min(n-1,cur)),i1=Math.floor(ci),i2=Math.min(n-1,i1+1),v=DATA[i1][4]+(DATA[i2][4]-DATA[i1][4])*(ci-i1);
+ var s='<path d="'+a+'" fill="#7c5cff" opacity=".12"/><path d="'+d+'" fill="none" stroke="#b48cff" stroke-width="1.4"/>';
+ s+='<rect x="'+X(S.i0)+'" y="6" width="'+Math.max(0,X(Math.min(n-1,cur))-X(S.i0))+'" height="56" fill="#26b36b" opacity=".14"/>';
+ s+='<line x1="'+X(S.i0)+'" x2="'+X(S.i0)+'" y1="6" y2="62" stroke="#8b97ab" stroke-dasharray="3 3"/><circle cx="'+X(ci)+'" cy="'+Y(v)+'" r="4" fill="#f0b429" stroke="#fff" stroke-width="1.2"/>';
+ s+='<text x="6" y="71" font-size="8" fill="#8b97ab">'+FMTD.format(new Date(DATA[0][0]*1000)).split(',')[0]+'</text><text x="294" y="71" font-size="8" fill="#8b97ab" text-anchor="end">19 dic</text><text x="296" y="10" font-size="8" fill="#6d7a90" text-anchor="end">'+usd(mx)+'</text><text x="296" y="60" font-size="8" fill="#6d7a90" text-anchor="end">'+usd(mn)+'</text>';
+ $('#mini').innerHTML=s;S.mapG={X:X,n:n};
+ var idx=Math.floor(cur);if(idx<n){var c=DATA[idx];$('#realTxt').innerHTML='🕒 Franja real de 6 h que estás viendo ('+FMTD.format(new Date(c[0]*1000))+'): abrió <b>'+usd(c[1])+'</b>, máx <b>'+usd(c[2])+'</b>, mín <b>'+usd(c[3])+'</b>, cerró <b>'+usd(c[4])+'</b>. Tu simulación sigue esa ruta; el libro y quién compra son inventados.'}else $('#realTxt').innerHTML='🏁 Se acabaron los datos reales: ahora el precio se mueve al azar.'}
+
+/* ===== dibujo ===== */
+function draw(){var nz=pickZ();if(nz>S.Z)S.Z=nz;var Z=S.Z,sn=spanNow(),mid=Math.round((sn.hi+sn.lo)/2/Z)*Z,hi=mid+8*Z,lo=mid-8*Z,H=ROWS*RH,Y=function(p){return (hi-p)/Z*RH+RH/2},s='',i,sp=(CW1-CW0)/NC;
+ S.g={Z:Z,hi:hi,lo:lo,Y:Y,sp:sp};
+ for(i=0;i<ROWS;i++){var p=hi-i*Z;if(i%2===0)s+='<line x1="0" x2="152" y1="'+(i*RH+RH/2)+'" y2="'+(i*RH+RH/2)+'" stroke="#1d2535"/><text x="150" y="'+(i*RH+RH/2+3)+'" font-size="8" fill="#6d7a90" text-anchor="end">'+fmtN(p,0)+'</text>'}
+ var cs=S.candles.concat([S.cur]),n=cs.length,cw=Math.min(7,sp-2);
+ /* liquidez: rectángulos */
+ if(SHOWLIQ)S.pools.forEach(function(pl){if(pl.p>hi+Z||pl.p<lo-Z)return;var y=Y(pl.p);s+='<rect x="1" y="'+(y-6)+'" width="150" height="12" rx="3" fill="#4dd4ff" opacity=".12" stroke="#4dd4ff" stroke-dasharray="3 2"/><text x="4" y="'+(y-8)+'" font-size="7.5" fill="#4dd4ff">💧 liquidez '+(pl.side==='up'?'▲ stops de ventas en corto':'▼ stops de compradores')+'</text>'});
+ cs.forEach(function(c,k){var x=CW0+k*sp,up=c[3]>=c[0],col=up?'#26b36b':'#e5534b',last=k===cs.length-1;
+  s+='<line x1="'+(x+cw/2)+'" x2="'+(x+cw/2)+'" y1="'+Y(c[1])+'" y2="'+Y(c[2])+'" stroke="'+col+'" stroke-width="'+(last?1.8:1.2)+'"/><rect x="'+x+'" width="'+cw+'" y="'+Math.min(Y(c[0]),Y(c[3]))+'" height="'+Math.max(1.6,Math.abs(Y(c[0])-Y(c[3])))+'" fill="'+col+'" rx="1"/>';
+  if(c.sw&&SHOWLIQ){var yy=c.sw==='up'?Y(c[1])-6:Y(c[2])+9;s+='<text x="'+(x+cw/2)+'" y="'+yy+'" font-size="8" text-anchor="middle">💧</text>'}});
+ var base=S.cn-S.candles.length;
+ S.marks.forEach(function(m){var k=m.c-base;if(k<0||k>S.candles.length)return;var x=CW0+k*sp+cw/2,y=Y(m.p),b=m.t==='b';s+='<path d="'+(b?'M'+x+' '+(y+1)+' l-5 8 h10z':'M'+x+' '+(y-1)+' l-5 -8 h10z')+'" fill="'+(b?'#26b36b':'#e5534b')+'" stroke="#fff" stroke-width="1"/><text x="'+x+'" y="'+(b?y+18:y-11)+'" font-size="7.5" fill="#fff" text-anchor="middle" font-weight="700">Tú</text>'});
+ S.whales.forEach(function(w){var k=w.c-base;if(k<0||k>S.candles.length)return;var x=CW0+k*sp+cw/2,y=Y(w.p1),col=w.side==='buy'?'#26b36b':'#e5534b';s+='<circle cx="'+x+'" cy="'+y+'" r="8" fill="'+col+'" opacity=".25" stroke="'+col+'" stroke-width="1.4"/><text x="'+x+'" y="'+(y+3.5)+'" font-size="10" text-anchor="middle">🐋</text>'});
+ S.trades.filter(function(t){return S.tk-t.tk<40&&!t.pl}).slice(-8).forEach(function(t,j){var x=134+(j%4)*5,y=Y(t.p),up=t.k==='buy',op=Math.max(.25,1-(S.tk-t.tk)/40),sz=t.big?5:3;
+  s+='<path d="'+(up?'M'+x+' '+(y-sz)+' l-'+sz+' '+(2*sz)+' h'+(2*sz)+'z':'M'+x+' '+(y+sz)+' l-'+sz+' -'+(2*sz)+' h'+(2*sz)+'z')+'" fill="'+(up?'#26b36b':'#e5534b')+'" opacity="'+op+'"/>'});
+ s+='<line x1="0" x2="300" y1="'+Y(S.price)+'" y2="'+Y(S.price)+'" stroke="#7c5cff" stroke-dasharray="3 3"/><rect x="104" y="'+(Y(S.price)-7)+'" width="48" height="14" rx="4" fill="#7c5cff"/><text x="128" y="'+(Y(S.price)+3.5)+'" font-size="9" fill="#fff" text-anchor="middle" font-weight="700">'+fmtN(S.price,0)+'</text>';
+ var P=S.pl;if(P.btc>0){var avg=P.cost/P.btc;s+='<line x1="0" x2="152" y1="'+Y(avg)+'" y2="'+Y(avg)+'" stroke="#4aa3ff" stroke-dasharray="5 3"/><text x="2" y="'+(Y(avg)-3)+'" font-size="8" fill="#4aa3ff">mi precio medio</text>'}
+ if(P.stop)s+='<line x1="0" x2="152" y1="'+Y(P.stop)+'" y2="'+Y(P.stop)+'" stroke="#f0b429" stroke-dasharray="2 3"/><text x="2" y="'+(Y(P.stop)-3)+'" font-size="8" fill="#f0b429">📝 mi notita</text>';
+ if(P.bstop)s+='<line x1="0" x2="152" y1="'+Y(P.bstop.p)+'" y2="'+Y(P.bstop.p)+'" stroke="#b48cff" stroke-dasharray="2 3"/><text x="2" y="'+(Y(P.bstop.p)-3)+'" font-size="8" fill="#b48cff">🟣 mi stop de compra</text>';
+ /* libro agrupado por zoom */
+ var by={},all=S.asks.concat(S.bids);all.forEach(function(o){var k=Math.round(o.p/Z)*Z;if(k>hi||k<lo)return;if(!by[k])by[k]={a:0,b:0,w:{},pl:false};if(o.pl)by[k].pl=true;if(o.side==='a')by[k].a+=o.q;else by[k].b+=o.q;by[k].w[o.who]=(by[k].w[o.who]||0)+o.q});
+ var qs=[];for(var k0 in by)qs.push(Math.max(by[k0].a,by[k0].b));qs.sort(function(a,b){return a-b});var med=qs.length?qs[Math.floor(qs.length/2)]:1,mx=Math.max(3,qs.length?qs[qs.length-1]:1);S.walls=[];
+ for(var pp=hi;pp>=lo;pp-=Z){var e=by[pp];if(!e)continue;var ya=Y(pp),isA=e.a>e.b,q=isA?e.a:e.b,w=Math.min(1,q/mx)*134,col2=isA?'#e5534b':'#26b36b',nm='',mm=0;for(var kk in e.w){if(e.w[kk]>mm){mm=e.w[kk];nm=kk}}if(e.pl)nm='Tú 🧔';
+  var wall=q>=3&&q>=2.2*med;if(wall)S.walls.push({p:pp,q:q,a:isA,who:nm});
+  s+='<rect x="'+BK0+'" y="'+(ya-RH/2+1.5)+'" width="'+w+'" height="'+(RH-3)+'" fill="'+col2+'" opacity=".55" rx="2"'+(e.pl?' stroke="#fff" stroke-width="1.5"':'')+'/><text x="'+(BK0+3)+'" y="'+(ya+3)+'" font-size="8" fill="#fff">'+nm+' '+fmtN(q,2)+'</text>';
+  if(wall&&SHOWLIQ)s+='<rect x="'+(BK0-2)+'" y="'+(ya-RH/2+.5)+'" width="'+(Math.max(w,60)+6)+'" height="'+(RH-1)+'" rx="8" fill="none" stroke="#4dd4ff" stroke-width="1.5" stroke-dasharray="3 2"/><text x="294" y="'+(ya+3)+'" font-size="9" text-anchor="end">💧</text>'}
+ s+='<text x="226" y="8" font-size="7.5" fill="#8b97ab" text-anchor="middle">vendedores ▲</text><text x="226" y="'+(H-2)+'" font-size="7.5" fill="#8b97ab" text-anchor="middle">compradores ▼</text>';
+ $('#chart').innerHTML=s}
+
+/* ===== ventanitas ===== */
+var tipEl=document.getElementById('tipbox'),tipTimer=null;
+function candleTip(k,cs){var c=cs[k],forming=k===cs.length-1,a=analyze(c,k,cs,forming),up=c[3]>=c[0];
+ return a.emo+' <b>'+a.name+'</b> '+(forming?'<i>(vela actual, aún formándose)</i>':'')+'<br>Abrió '+usd(c[0])+' · máx '+usd(c[1])+' · mín '+usd(c[2])+' · cerró '+usd(c[3])+' ('+pct(a.pct,2)+').<br>'+a.what+'<br>🧭 <b>Qué haría:</b> '+badge(a)+'<br>'+a.do_+'<br><span class="note" style="color:#9fb0c8">'+a.extra+' Regla general, no una predicción.</span>'}
+function bookTip(sy,sx){var g=S.g,Z=g.Z,row=Math.floor(sy/RH),p=g.hi-row*Z;if(row<0||row>=ROWS)return null;var a=0,b=0,pl=false,who={};S.asks.concat(S.bids).forEach(function(o){if(Math.round(o.p/Z)*Z===p){if(o.side==='a')a+=o.q;else b+=o.q;if(o.pl)pl=true;who[o.who]=(who[o.who]||0)+o.q}});
+ var d=(p/S.price-1)*100,wl=S.walls.filter(function(w){return w.p===p})[0],ws=Object.keys(who).map(function(k){return k+' '+fmtN(who[k],2)}).join(', ');
+ if(!a&&!b)return '⬜ <b>Precio '+usd(p)+' sin órdenes</b> ('+pct(d,2)+'). Aquí nadie espera: si el precio llega, pasa rápido (poca resistencia).';
+ var isA=a>b;return (isA?'🔴 <b>Oferta (venden) a '+usd(p)+'</b>':'🟢 <b>Demanda (compran) a '+usd(p)+'</b>')+' · '+btc(isA?a:b)+' ('+pct(d,2)+' vs precio actual)<br>'+(isA?'Gente que <b>quiere vender</b> a ese precio y espera. Para que el precio llegue ahí tiene que haber compradores con prisa que se coman los escalones de abajo.':'Gente que <b>quiere comprar</b> a ese precio y espera. Para que el precio llegue ahí tiene que haber vendedores con prisa que se coman los escalones de arriba.')+'<br>Quién espera: '+ws+'.'+(pl?'<br>🧔 <b>Incluye tu orden.</b>':'')+(wl?'<br><span class="liq">💧 <b>Muro de liquidez</b>: mucha más cantidad que sus vecinos. Frena el precio y sirve de «'+(isA?'techo':'suelo')+'»; si lo atraviesan, el movimiento se acelera.</span>':'')}
+function poolTip(pl){var up=pl.side==='up';return '<span class="liq">💧 <b>Liquidez '+(up?'de arriba':'de abajo')+'</b></span> · '+usd(pl.p)+'<br>Justo '+(up?'encima del':'debajo del')+' <b>'+pl.lab+'</b>. Aquí hay ≈ '+btc(pl.q)+' en <b>stops escondidos</b> de '+(up?'quienes apostaron a la baja (si el precio sube, su stop compra para cerrar) y de compradores de «rotura»':'quienes compraron más arriba (si el precio baja, su stop vende)')+'.<br>📊 Si el precio llega, todos esos stops saltan a la vez como <b>'+(up?'compras':'ventas')+' a mercado</b>: el precio da un pico rápido y suele <b>volver</b> (mecha). Una ballena puede buscar justo esta zona porque ahí encuentra con quién operar.<br><span class="note" style="color:#9fb0c8">Qué hacer: no compres'+(up?' justo antes de llegar':' ni vendas justo antes de llegar')+'; espera a ver si el precio se queda fuera o vuelve dentro.</span>'}
+function chartTip(cx,cy){var el=$('#chart'),r=el.getBoundingClientRect(),sx=(cx-r.left)/r.width*300,sy=(cy-r.top)/r.height*(ROWS*RH),g=S.g,cs=S.candles.concat([S.cur]),n=cs.length,base=S.cn-S.candles.length,sp=g.sp,cw=Math.min(7,sp-2),i;
+ for(i=S.whales.length-1;i>=0;i--){var w=S.whales[i],k=w.c-base;if(k<0||k>S.candles.length)continue;var x=CW0+k*sp+cw/2,y=g.Y(w.p1);if(Math.abs(sx-x)<10&&Math.abs(sy-y)<11)return whaleTipHtml(w)}
+ for(i=0;i<S.marks.length;i++){var m=S.marks[i],k2=m.c-base;if(k2<0||k2>S.candles.length)continue;var x2=CW0+k2*sp+cw/2,y2=g.Y(m.p);if(Math.abs(sx-x2)<8&&Math.abs(sy-y2)<12)return '🧔 <b>Tú '+(m.t==='b'?'compraste':'vendiste')+' aquí</b> a una media de '+usd(m.p)+'.'}
+ if(sx>=BK0-4)return bookTip(sy,sx);
+ if(SHOWLIQ)for(i=0;i<S.pools.length;i++){var pl=S.pools[i];if(Math.abs(sy-g.Y(pl.p))<9&&sx<152)return poolTip(pl)}
+ var P=S.pl;
+ if(P.stop&&Math.abs(sy-g.Y(P.stop))<6)return '📝 <b>Tu notita (stop de venta)</b> a '+usd(P.stop)+'. Oferta escondida: si el precio llega aquí, se vende todo a mercado.';
+ if(P.btc>0&&Math.abs(sy-g.Y(P.cost/P.btc))<6)return '🔵 <b>Tu precio medio</b>: '+usd(P.cost/P.btc)+'. Por encima ganas, por debajo pierdes.';
+ if(P.bstop&&Math.abs(sy-g.Y(P.bstop.p))<6)return '🟣 <b>Tu stop de compra</b> a '+usd(P.bstop.p)+'. Demanda escondida: si el precio sube hasta aquí, compras a mercado.';
+ if(Math.abs(sy-g.Y(S.price))<8&&sx>100)return '🟣 <b>Precio actual: '+usd(S.price)+'</b>. Es el precio del <b>último trato</b>: lo fijan los que compran o venden «con prisa».';
+ var ci=Math.floor((sx-CW0)/sp);if(sx>=CW0&&sx<=CW1+4&&ci>=0&&ci<n){var c=cs[ci];if(sy>=g.Y(c[1])-7&&sy<=g.Y(c[2])+7)return candleTip(ci,cs)}
+ if(sx<=152)return '📈 <b>Zona de velas</b>: cada vela es <b>1 hora real</b>. Verde = cerró más arriba; roja = más abajo. Las mechas son los máximos y mínimos que no se sostuvieron. Pasa el ratón por una vela para ver qué hacer.';
+ return null}
+function tipFor(cx,cy,t){if(t.closest('#chart'))return chartTip(cx,cy);
+ if(t.closest('#mini')){var r=$('#mini').getBoundingClientRect(),sx=(cx-r.left)/r.width*300,n=DATA.length,i=Math.round((sx-6)/288*(n-1));if(i<0||i>=n)return null;var c=DATA[i];return '📅 <b>'+FMTD.format(new Date(c[0]*1000))+'</b> (hora de Madrid)<br>Real: abrió '+usd(c[1])+', máx '+usd(c[2])+', mín '+usd(c[3])+', cerró '+usd(c[4])+'.<br>La zona verde es lo que ya has recorrido; el punto dorado es dónde estás.'}
+ if(t.closest('#rsi'))return '📉 <b>RSI</b>: el termómetro de agotamiento. Sobre 70 = casi todo ha sido subida; bajo 30 = casi todo bajada. No predice: solo avisa de que el empuje se está gastando.';
+ var e=t.closest('[data-tip]');return e?e.getAttribute('data-tip'):null}
+function showTip(h,x,y){tipEl.innerHTML=h;tipEl.style.display='block';var w=tipEl.offsetWidth,hh=tipEl.offsetHeight,L=Math.min(Math.max(8,x+14),window.innerWidth-w-8),T=y+16+hh>window.innerHeight?Math.max(8,y-hh-12):y+16;tipEl.style.left=L+'px';tipEl.style.top=T+'px'}
+document.addEventListener('mousemove',function(e){var h=tipFor(e.clientX,e.clientY,e.target);if(h)showTip(h,e.clientX,e.clientY);else tipEl.style.display='none'});
+document.addEventListener('touchstart',function(e){var t=e.touches[0],h=tipFor(t.clientX,t.clientY,e.target);if(h){showTip(h,t.clientX,t.clientY);clearTimeout(tipTimer);tipTimer=setTimeout(function(){tipEl.style.display='none'},7000)}else tipEl.style.display='none'},{passive:true});
+
+/* ===== controles ===== */
+function buy(){var r=doBuy(KG());coach('buy',r);render();hist()}
+function sell(){var r=doSell(KG());coach('sell',r);render();hist()}
+function start(){clearInterval(timer);timer=setInterval(function(){if(paused)return;tick();if(speed>2&&S.tk%3){return}render();if(S.tk%TPC===1){hist();ordList()}},Math.round(450/speed))}
+$('#bBuy').onclick=buy;$('#bSell').onclick=sell;$('#bAll').onclick=function(){var r=doSell(S.pl.btc);coach('sell',r);render();hist()};
+$('#kgm').onclick=function(){KI=Math.max(0,KI-1);$('#kgv').textContent=btc(KG());render()};$('#kgp').onclick=function(){KI=Math.min(KGS.length-1,KI+1);$('#kgv').textContent=btc(KG());render()};
+$('#pause').onclick=function(){paused=!paused;this.textContent=paused?'▶ Seguir':'⏸ Pausa';$('#live').textContent=paused?'⏸ EN PAUSA (puedes mirar tranquilo)':'● EN VIVO';$('#live').className='live'+(paused?' p':'')};
+$('#spd').onchange=function(){speed=+this.value;start()};
+$('#pstop').onchange=function(){S.pl.stopFix=null;setStop();stopX();$('#stopX').style.display='block';coach('auto');render()};
+$('#stopQ').onclick=function(){var d=$('#stopX');d.style.display=d.style.display==='block'?'none':'block'};
+$('#bReset').onclick=function(){init()};$('#startSel').onchange=function(){init()};
+$('#skip6').onclick=function(){skip(STEP_T)};$('#skip24').onclick=function(){skip(STEP_T*4)};
+$('#liqChk').onchange=function(){SHOWLIQ=this.checked;render()};
+$('#mS').onchange=function(){MODE='s';applyMode()};$('#mA').onchange=function(){MODE='a';applyMode()};
+$('#oType').onchange=oHelp;$('#oPlace').onclick=placeOrd;
+$('#kgv').textContent=btc(KG());
+try{if(localStorage.getItem('modo-practica')==='a')MODE='a'}catch(e){}
+applyMode();init();start();
+window.__dbg={S:function(){return S},skip:skip,tick:tick,DATA:DATA};
+})();
+</script></body></html>
