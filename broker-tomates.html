@@ -59,7 +59,7 @@ details summary{cursor:pointer;font-weight:700}
 <div class="card"><h2>🧾 Cinta: quién compra y quién vende</h2><div id="tape"></div></div>
 
 <div class="card"><h2>👤 Mi cuenta de práctica</h2><div class="stats" id="stats"></div>
-<div style="margin-top:8px"><b>📝 Mi nota (stop):</b> <select id="pstop"><option value="0">Sin nota</option><option value="3">−3 % de mi precio medio</option><option value="5">−5 %</option><option value="10">−10 %</option></select> <span class="note" id="stopv"></span></div>
+<div style="margin-top:8px"><b>📝 Mi nota (stop):</b> <select id="pstop"><option value="0">Sin nota</option><option value="3">−3 % de mi precio medio</option><option value="5">−5 %</option><option value="10">−10 %</option></select> <span class="note" id="stopv"></span><div id="stopX" style="font-size:12.5px;line-height:1.45;background:#fff7e0;border:1px solid #efd58a;border-radius:10px;padding:8px;margin-top:6px"></div></div>
 <div style="margin-top:8px"><button id="bAll">Vender todo</button> <button id="bReset">↺ Empezar de nuevo</button></div></div>
 
 <div class="card" id="advCard"><h2>📋 Órdenes con precio</h2>
@@ -154,11 +154,18 @@ function tick(){S.tk++;
  render()}
 function doBuy(n){var r=exec('buy',n,'Tú',true);if(r.got>0){var P=S.pl;P.cash-=r.cost/100;P.kg+=r.got;P.cost+=r.cost/100;S.cur[4].push('b');S.marks.push({c:S.cn,t:'b',p:r.avg});S.hist.unshift({s:'Compra',k:r.got,p:r.avg,t:S.tk});setStop()}return r}
 function doSell(n){var P=S.pl;n=Math.min(n,P.kg);if(n<=0.001)return {got:0,avg:0,p0:S.price};var r=exec('sell',n,'Tú',true);if(r.got>0){var avg=P.cost/P.kg;recSale(r.got,r.avg,avg/1,HOW);HOW='a mercado';P.cash+=r.cost/100;P.real+=r.cost/100-avg*r.got;P.cost-=avg*r.got;P.kg-=r.got;if(P.kg<0.001){P.kg=0;P.cost=0;P.stop=null}S.marks.push({c:S.cn,t:'s',p:r.avg});S.hist.unshift({s:'Venta',k:r.got,p:r.avg,t:S.tk,g:r.cost/100-avg*r.got})}return r}
+function stopX(){var v=+$('#pstop').value,P=S.pl,px=S.price/100,hold=P.kg>0.001,ref=hold?P.cost/P.kg:px,u=hold?P.kg:+(($('#qty')||{}).value)||1,sp=P.stop?P.stop/100:(v>0?Math.round(ref*100*(1-v/100)/5)*5/100:null),loss=sp===null?0:Math.max(0,(ref-sp)*u);
+ var h='<b>📝 ¿Qué es la notita (stop)?</b> Es dejarle escrito a un ayudante: «si el precio baja hasta aquí, <b>vende todo por mí</b>». Así una pérdida no crece mientras no miras.<br>'+
+ '<b>Paso 1 · Cuándo se pone:</b> eliges un % (−3, −5, −10) sobre lo que <b>pagaste de media</b>. '+(hold?'Ya tienes unidades: se pone <b>ahora</b>.':'Aún no has comprado: se pondrá <b>sola</b> cuando compres, a mercado o con una orden límite.')+'<br>'+
+ '<b>Paso 2 · Cuándo salta:</b> '+(sp!==null?'en ≈ <b>'+eur(sp*100)+'</b>. Con '+kg(u)+' perderías como máximo ≈ <b>'+eur(loss*100)+'</b> (más, si el precio se salta tu número).':'elige un % y te digo el precio exacto y lo máximo que perderías.')+'<br>'+
+ '<b>Paso 3 · Qué pasa:</b> se vende todo a mercado, a lo que paguen los compradores de ese momento.<br>'+
+ '📊 <b>Oferta y demanda:</b> tu notita es <b>oferta escondida</b>: nadie la ve en el libro, pero al llegar el precio aparece de golpe una venta, se come a los compradores y empuja el precio <b>hacia abajo</b>. Con pocos compradores vendes peor que tu número: limita la pérdida, no garantiza el precio.';
+ $('#stopX').innerHTML=h}
 function setStop(){var v=+$('#pstop').value,P=S.pl;if(!v||P.kg<=0){P.stop=null;return}P.stop=Math.round(P.cost/P.kg*100*(1-v/100)/5)*5}
 function press(){var b=0,s=0;S.fills.forEach(function(f){if(f.k==='buy')b+=f.q;else s+=f.q});var t=b+s||1,pb=b/t*100;
  $('#press').innerHTML='<i style="width:'+pb+'%;background:var(--up)"></i><i style="width:'+(100-pb)+'%;background:var(--down)"></i>';
  $('#presst').innerHTML='Últimos segundos: <b class="up">'+kg(b)+' comprados ya</b> vs <b class="down">'+kg(s)+' vendidos ya</b>. '+(t<2?'Todavía poca actividad.':pb>60?'Hay <b>más gente comprando con prisa</b> (compran a mercado, sin esperar a un precio mejor) que vendiendo: se comen los vendedores baratos y el precio <b>tiende a subir</b>. Mira los nombres justo encima del gráfico.':pb<40?'Hay <b>más gente vendiendo con prisa</b> (venden a mercado, aceptando lo que paguen ya) que comprando: se comen a los compradores y el precio <b>tiende a bajar</b>. Mira los nombres justo encima del gráfico.':'Compras y ventas parecidas: el precio se mueve poco.')}
-function render(){
+function render(){stopX();
  var px=S.price,ch=(px/S.start-1)*100;$('#px').textContent=eur(px);$('#px').className='price '+(px>=S.start?'up':'down');$('#chg').innerHTML='<span class="'+(ch>=0?'up':'down')+'">'+(ch>=0?'+':'')+ch.toFixed(1).replace('.',',')+' %</span> <span class="note">desde que empezaste</span>';
  draw();press();stats();hist();revUi();prevUi();lastTr();drawRsi()}
 function draw(){var W=280,H=400,rows=25,rh=H/rows,step=5,mid=Math.round(S.price/5)*5,hi=mid+12*step,lo=mid-12*step;
@@ -205,7 +212,7 @@ $('#bBuy').onclick=buy;$('#bSell').onclick=sell;$('#bAll').onclick=function(){va
 $('#kgm').onclick=function(){KG=Math.max(1,KG-1);$('#kgv').textContent=KG};$('#kgp').onclick=function(){KG=Math.min(40,KG+1);$('#kgv').textContent=KG};
 $('#pause').onclick=function(){paused=!paused;this.textContent=paused?'▶ Seguir':'⏸ Pausa';$('#live').textContent=paused?'⏸ EN PAUSA (puedes mirar tranquilo)':'● EN VIVO';$('#live').className='live'+(paused?' p':'')};
 $('#spd').onchange=function(){speed=+this.value;start()};
-$('#pstop').onchange=function(){setStop();coach('auto');render()};
+$('#pstop').onchange=function(){setStop();stopX();coach('auto');render()};
 $('#bReset').onclick=function(){init()};
 
 /* ===== modo y órdenes con precio ===== */
