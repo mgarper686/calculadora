@@ -35,6 +35,12 @@ details summary{cursor:pointer;font-weight:700}
 .stopbox{font-size:12.5px;line-height:1.45;background:#fff7e0;color:#3b2f0b;border:1px solid #efd58a;border-radius:10px;padding:8px;margin-top:6px;max-height:34vh;overflow:auto}
 #tipbox{position:fixed;z-index:99;max-width:300px;background:#0b0f16;color:#e8edf6;border:1px solid #5a47c9;border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.4;box-shadow:0 6px 24px #000a;pointer-events:none;display:none}
 select.w{width:100%;margin-top:3px}
+#pin{position:fixed;left:8px;right:8px;bottom:8px;max-width:560px;margin:0 auto;z-index:60;background:#121a28;border:1px solid #5a47c9;border-radius:14px;box-shadow:0 8px 30px #000b;font-size:13px}
+#pin .ph{display:flex;align-items:center;gap:8px;padding:7px 10px;cursor:default}#pin .ph b{flex:1}
+#pin .pb{padding:0 10px 9px;max-height:34vh;overflow:auto;line-height:1.45}
+#pin button{padding:2px 9px;font-size:14px;border-radius:8px}
+#pinOpen{position:fixed;right:10px;bottom:10px;z-index:60;border-radius:20px;padding:9px 13px;background:#5a47c9;border:0;font-weight:700;display:none}
+.ev{padding:5px 0;border-bottom:1px solid #222b3b}.ev .t{font-size:12px;color:#aab6cc;margin-top:2px;line-height:1.4}
 </style></head><body><div style="position:sticky;top:0;z-index:50;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px;background:#0b0f16;border-bottom:1px solid #2a3447;font:600 13px -apple-system,system-ui,sans-serif"><a href="mercado-tomates.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🍅 Tomates</a><a href="mercado-monedas.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🪙 Monedas</a><a href="broker-tomates.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">📈 Broker en vivo</a><a href="broker-bitcoin.html" style="background:#7c5cff;color:#fff;padding:7px 12px;border-radius:10px;text-decoration:none">₿ Bitcoin real</a></div><main>
 <div class="top"><div><h1>₿ Broker Bitcoin <span class="note">(práctica con datos reales)</span></h1><div class="price" id="px">—</div> <span class="chg" id="chg"></span></div>
 <div style="text-align:right"><div class="live" id="live">● EN VIVO</div><div id="clock" style="font-size:12px;color:#8b97ab;margin-bottom:3px"></div><button id="pause" data-tip="⏸ Para el tiempo para que puedas leer con calma. Con la simulación en pausa puedes pasar el ratón por cualquier cosa del gráfico (ballenas, velas, liquidez) y leer la explicación.">⏸ Pausa</button> <select id="spd" data-tip="⏱️ Velocidad. Cada vela del gráfico es <b>1 hora real</b>. En «Lento» una vela dura 1 minuto de verdad; «Muy lento» unos 2 minutos."><option value="0.15">Muy lento</option><option value="0.3" selected>Lento</option><option value="0.75">Normal</option><option value="1.5">Rápido</option><option value="4">Muy rápido</option></select></div></div>
@@ -112,7 +118,7 @@ select.w{width:100%;margin-top:3px}
 <p><b>«Con prisa»</b> = comprar o vender <b>a mercado</b>: aceptas el precio que haya ya. Eso se come las órdenes del libro y <b>mueve</b> el precio.</p>
 <p><b>La ballena 🐋</b> es alguien con mucho dinero (una compra o venta enorme de golpe). Pasa el ratón por su marca en el gráfico para ver por qué actúa ahí.</p>
 <p class="note">Datos reales: velas de 6 horas de BTC-USD en Coinbase (4–19 dic 2026). Todo lo demás es una simulación con reglas simples y no hay estrategia que gane siempre. Solo práctica, no es consejo financiero.</p></details></div>
-</main><div id="tipbox"></div>
+</main><div id="pin"><div class="ph"><b>🧭 Qué haría ahora</b><span id="pinBadge"></span><button id="pinMin" title="Minimizar">▾</button><button id="pinX" title="Cerrar">✕</button></div><div class="pb" id="pinBody"></div></div><button id="pinOpen">🧭 Qué haría</button><div id="tipbox"></div>
 
 <script>
 (function(){
@@ -153,7 +159,7 @@ function dateStr(ms){return FMT.format(new Date(ms))}
 
 /* ===== inicio ===== */
 function init(){id=0;var i0=+$('#startSel').value;PATHS={};
- S={i0:i0,T:0,tk:0,free:null,price:0,start:0,asks:[],bids:[],candles:[],cur:null,cn:0,trades:[],fills:[],whales:[],sweeps:[],pools:[],marks:[],hist:[],sales:[],quiet:false,hold:0,Z:100,V:400,tg:0,adv:null,
+ S={i0:i0,T:0,tk:0,free:null,price:0,start:0,asks:[],bids:[],candles:[],cur:null,cn:0,trades:[],fills:[],whales:[],sweeps:[],evs:[],pools:[],marks:[],hist:[],sales:[],quiet:false,hold:0,Z:100,V:400,tg:0,adv:null,
   pl:{cash:10000,btc:0,cost:0,real:0,stop:null,stopFix:null,bstop:null}};
  var pre=[],n,j,vals,o,cl,h,l,rr=mul(5+i0);
  for(n=-30;n<0;n++){vals=[];for(j=0;j<=TPC;j++)vals.push(tgtAt(n*TPC+j));o=vals[0];cl=vals[TPC];h=Math.max.apply(null,vals);l=Math.min.apply(null,vals);var jit=Math.abs(h-l)*.12+o*.0004;pre.push([Math.round(o),Math.round(h+jit*rr()),Math.round(l-jit*rr()),Math.round(cl),[]])}
@@ -200,6 +206,7 @@ function exec(side,amt,taker,me,tag){var left=amt,got=0,cost=0,list=[],evs=[],p0
  evs.forEach(myFill);
  if(got>1e-6){var avg=cost/got;
   if(!me&&/Ballena/.test(taker))addWhale(side,got,p0,S.price,nl,cost);
+  if(!me){S.evs.push({tk:S.tk,k:side,who:taker,q:got,avg:avg,p0:p0,p1:S.price,nl:nl,sw:/Stops/.test(taker),T:S.T});S.evs=S.evs.slice(-24)}
   logTape((side==='buy'?'<span class="up">🟢 Compra a mercado</span>':'<span class="down">🔴 Venta a mercado</span>')+' · <b>'+(me?'TÚ':taker)+'</b>'+(tag?' '+tag:'')+' · '+btc(got)+' a '+usd(avg)+(nl>3?' <span class="note">(se comió '+nl+' niveles)</span>':''))}
  return {got:got,cost:cost,avg:got?cost/got:0,p0:p0,p1:S.price}}
 function simFill(side,amt){var arr=(side==='buy'?S.asks:S.bids).filter(function(o){return o.q>1e-6&&!o.pl}).sort(function(a,b){return side==='buy'?a.p-b.p||a.id-b.id:b.p-a.p||a.id-b.id}),left=amt,got=0,cost=0,last=null;
@@ -324,16 +331,34 @@ function analyze(c,i,cs,forming){var o=c[0],h=c[1],l=c[2],cl=c[3],rg=Math.max(1,
  A.extra='Contexto: '+(rs>=70?'RSI alto ('+Math.round(rs)+'). ':rs<=30?'RSI bajo ('+Math.round(rs)+'). ':'')+(nearTop?'Cerca del máximo de 24 h. ':nearBot?'Cerca del mínimo de 24 h. ':'')+'Tendencia 6 h: '+pct(tr)+'.';
  return A}
 function badge(a){return '<span class="badge '+a.act+'">'+(a.act==='b'?'🟢 COMPRAR':a.act==='s'?'🔴 VENDER / PROTEGER':'🟡 ESPERAR')+'</span>'}
+var PINST='open',PINLAST='';
+function pinUi(){var P=$('#pin'),O=$('#pinOpen');try{PINST=localStorage.getItem('btc-pin')||PINST}catch(e){}
+ if(PINST==='closed'){P.style.display='none';O.style.display='block';document.body.style.paddingBottom='0';return}
+ O.style.display='none';P.style.display='block';var f=analyze(S.cur,S.candles.length,S.candles.concat([S.cur]),true),a=S.adv||f,h;
+ $('#pinBadge').innerHTML=badge(a);
+ if(PINST==='min'){$('#pinBody').style.display='none';$('#pinMin').textContent='▴';document.body.style.paddingBottom='60px';return}
+ $('#pinBody').style.display='block';$('#pinMin').textContent='▾';
+ h=(S.adv?'<b>'+a.emo+' '+a.name+'</b> <span class="note">(última vela cerrada, '+pct(a.pct,2)+')</span><div>'+a.what+'</div><div style="margin-top:4px">'+a.do_+'</div>':'<span class="note">Aún no se ha cerrado ninguna vela. Mientras, esto es lo que dice la vela actual:</span><div>'+f.do_+'</div>')+'<div class="note" style="margin-top:5px;border-top:1px solid #2a3447;padding-top:4px">Vela en formación ahora: '+f.emo+' '+f.name+' → '+(f.act==='b'?'<b class="up">comprar</b>':f.act==='s'?'<b class="down">vender/proteger</b>':'<b style="color:var(--gold)">esperar</b>')+'. Puede cambiar hasta que cierre.</div>';
+ if(h!==PINLAST){PINLAST=h;$('#pinBody').innerHTML=h}document.body.style.paddingBottom='190px'}
 function advUi(c){var a=S.adv;if(!a)return;$('#advBox').innerHTML=badge(a)+' <b>'+a.emo+' '+a.name+'</b> <span class="note">('+pct(a.pct,2)+', rango '+usd(a.rg)+')</span><p style="margin:6px 0">'+a.what+'</p><p style="margin:6px 0">'+a.do_+'</p><div class="note">'+a.extra+' Es una regla general de lectura, no una predicción: pocas cantidades y siempre con stop.</div>'}
 
 /* ===== interfaz ===== */
 function press(){var b=0,s=0;S.fills.forEach(function(f){if(f.k==='buy')b+=f.q;else s+=f.q});var t=b+s||1,pb=b/t*100;
  $('#press').innerHTML='<i style="width:'+pb+'%;background:var(--up)"></i><i style="width:'+(100-pb)+'%;background:var(--down)"></i>';
  $('#presst').innerHTML='Últimos segundos: <b class="up">'+btc(b)+' comprados ya</b> vs <b class="down">'+btc(s)+' vendidos ya</b>. '+(t<.3?'Todavía poca actividad.':pb>60?'Hay <b>más gente comprando con prisa</b>: se comen a los vendedores baratos y el precio <b>tiende a subir</b>.':pb<40?'Hay <b>más gente vendiendo con prisa</b>: se comen a los compradores y el precio <b>tiende a bajar</b>.':'Compras y ventas parecidas: el precio se mueve poco.')}
-function lastTr(){var T=S.trades.filter(function(t){return !t.pl&&S.tk-t.tk<60}).slice(-4).reverse();$('#lastTr').innerHTML=T.length?T.map(function(t){var b=t.k==='buy';return '<div style="opacity:'+(1-.2*T.indexOf(t))+'">'+(b?'<span class="up">▲ COMPRA con prisa</span>':'<span class="down">▼ VENDE con prisa</span>')+' · <b>'+t.who+'</b> · '+btc(t.q)+' a '+usd(t.p)+'</div>'}).join(''):'<span class="note">Esperando operaciones…</span>'}
+function evText(e){var buy=e.k==='buy',d=e.p1-e.p0,c=ctx24(),pr=S.price,w=e.who,tipo,parts=[],mid=(S.cur[1]+S.cur[2])/2;
+ tipo=e.sw?'Los <b>stops escondidos</b> (liquidez: órdenes que se activan solas al llegar el precio a un máximo o mínimo)':/Ballena/.test(w)?'Una <b>ballena</b> (jugador con muchísimo dinero)':w==='Fondo'?'Un <b>fondo</b> (institución que mueve cantidades grandes)':w==='Trader'?'Un <b>trader</b> (opera con prisa por una noticia o por el gráfico)':w==='Bot'?'Un <b>bot</b> (programa automático que reacciona al precio)':'Un <b>minorista</b> (persona normal, mueve poco)';
+ parts.push(tipo+' '+(e.sw?(buy?'<b>compraron</b> ':'<b>vendieron</b> '):(buy?'<b>compró</b> ':'<b>vendió</b> '))+btc(e.q)+' a mercado (con prisa): se comió '+Math.max(1,e.nl)+' nivel'+(e.nl>1?'es':'')+' de '+(buy?'vendedores':'compradores')+'.');
+ parts.push(Math.abs(d)>=10?'Por eso el precio '+(d>0?'subió ':'bajó ')+usd(Math.abs(d),0)+' ('+usd(e.p0)+' → '+usd(e.p1)+').':'El precio casi no se movió: había mucha cantidad esperando en ese escalón.');
+ var ctx=[];if(pr>=c.hi*.9985)ctx.push('está en el <b>máximo de 24 h</b>: puede ser una rotura al alza');else if(pr<=c.lo*1.0015)ctx.push('está en el <b>mínimo de 24 h</b>: puede ser una rotura a la baja');
+ else if(c.tr6>1.2&&buy)ctx.push('sigue la subida de las últimas horas ('+pct(c.tr6)+')');else if(c.tr6<-1.2&&!buy)ctx.push('sigue la caída de las últimas horas ('+pct(c.tr6)+')');else if(c.tr6<-1.2&&buy)ctx.push('compra <b>contra la caída</b> de las últimas horas ('+pct(c.tr6)+'): alguien cree en un rebote');else if(c.tr6>1.2&&!buy)ctx.push('vende <b>contra la subida</b> de las últimas horas ('+pct(c.tr6)+'): recoge beneficios');
+ var pl=S.pools.filter(function(p){return Math.abs(p.p-pr)<S.V*.5})[0];if(pl)ctx.push('<span class="liq">💧 está cerca de la liquidez '+(pl.side==='up'?'de arriba':'de abajo')+' ('+usd(pl.p)+')</span>');
+ if(ctx.length)parts.push('En el gráfico: '+ctx.join('; ')+'.');
+ parts.push('📊 '+(buy?'Menos oferta en el libro: el precio <b>tiende a subir</b>.':'Menos demanda en el libro: el precio <b>tiende a bajar</b>.'));return parts.join(' ')}
+function lastTr(){var T=S.evs.filter(function(e){return S.tk-e.tk<150}).slice(-3).reverse();$('#lastTr').innerHTML=T.length?T.map(function(e,i){var b=e.k==='buy';return '<div class="ev" style="opacity:'+(1-.18*i)+'">'+(b?'<span class="up">▲ COMPRA con prisa</span>':'<span class="down">▼ VENDE con prisa</span>')+' · <b>'+e.who+'</b> · '+btc(e.q)+' a '+usd(e.avg)+'<div class="t">'+evText(e)+'</div></div>'}).join(''):'<span class="note">Esperando operaciones…</span>'}
 function clockUi(){var e=$('#clock');if(!e)return;var pc=Math.round((S.tk%TPC)/TPC*100);e.innerHTML='🕒 '+dateStr(realMs(S.T))+' · vela '+pc+' %'}
 function render(){var px=S.price,ch=(px/S.start-1)*100;$('#px').textContent=usd(px);$('#px').className='price '+(px>=S.start?'up':'down');$('#chg').innerHTML='<span class="'+(ch>=0?'up':'down')+'">'+pct(ch,2)+'</span> <span class="note">desde que empezaste</span>';
- draw();press();stats();lastTr();drawRsi();stopX();sellPrev();revUi();clockUi()}
+ draw();press();stats();lastTr();drawRsi();stopX();sellPrev();revUi();clockUi();pinUi()}
 function sellPrev(){var P=S.pl,q=KG(),b=simFill('buy',q),h='';if(b.got>0)h+='🟢 Comprar '+btc(q)+' ahora: ≈ <b>'+usd(b.cost)+'</b> (media '+usd(b.avg)+(b.avg>S.price?', +'+fmtN((b.avg/S.price-1)*100,2)+' % de deslizamiento':'')+'). ';
  if(P.btc>1e-6){var s=simFill('sell',P.btc),g=s.cost-P.cost;h+='<br>🔴 Vender todo ahora: ≈ <b>'+usd(s.cost)+'</b> · '+(g>=0?'ganarías ':'perderías ')+'<b>'+usd(Math.abs(g))+'</b>.'}
  $('#sellPrev').innerHTML=h}
@@ -489,6 +514,7 @@ $('#pstop').onchange=function(){S.pl.stopFix=null;setStop();stopX();$('#stopX').
 $('#stopQ').onclick=function(){var d=$('#stopX');d.style.display=d.style.display==='block'?'none':'block'};
 $('#bReset').onclick=function(){init()};$('#startSel').onchange=function(){init()};
 $('#skip6').onclick=function(){skip(STEP_T)};$('#skip24').onclick=function(){skip(STEP_T*4)};
+$('#pinX').onclick=function(){try{localStorage.setItem('btc-pin','closed')}catch(e){}PINST='closed';pinUi()};$('#pinOpen').onclick=function(){try{localStorage.setItem('btc-pin','open')}catch(e){}PINST='open';pinUi()};$('#pinMin').onclick=function(){PINST=PINST==='min'?'open':'min';try{localStorage.setItem('btc-pin',PINST)}catch(e){}pinUi()};
 $('#liqChk').onchange=function(){SHOWLIQ=this.checked;render()};
 $('#mS').onchange=function(){MODE='s';applyMode()};$('#mA').onchange=function(){MODE='a';applyMode()};
 $('#oType').onchange=oHelp;$('#oPlace').onclick=placeOrd;
