@@ -44,8 +44,9 @@ select.w{width:100%;margin-top:3px}
 .tu{font-size:13.5px;line-height:1.5}.tuc{background:var(--panel2);border:2px solid transparent;border-radius:12px;padding:6px;text-align:center;font-size:12.5px;font-weight:700}.tuc.on{border-color:#7c5cff}.tuc svg{background:transparent}
 .tur{display:grid;grid-template-columns:70px 1fr 40px;gap:6px;align-items:center;font-size:12.5px;margin:4px 0}.tur input{width:100%}
 #qz{position:fixed;left:8px;right:8px;bottom:8px;max-width:560px;margin:0 auto;z-index:70;background:#121a28;border:1px solid #7c5cff;border-radius:14px;box-shadow:0 8px 30px #000b;font-size:13px;display:none;padding-bottom:8px}
-#qz .ph{display:flex;align-items:center;gap:8px;padding:7px 10px}#qz .ph b{flex:1}#qz .qb{padding:0 10px;max-height:46vh;overflow:auto;line-height:1.45}#qz button{font-size:13px}#qz .exb button{padding:8px 4px}
-body.qzon #pin,body.qzon #pinOpen{display:none!important}
+#qz .ph{display:flex;align-items:center;gap:8px;padding:7px 10px}#qz .ph b{flex:1}#qz .qb{padding:0 10px;max-height:46vh;overflow:auto;line-height:1.45}#qz button{font-size:13px}#qz .exb button{padding:7px 3px;font-size:12.5px}
+body.qzon #pin,body.qzon #pinOpen{display:none!important}body.qzon{padding-bottom:190px!important}body.qzon.qzmin{padding-bottom:64px!important}
+.cx{padding:2px 10px;font-size:16px;line-height:1.2}#flash{position:relative;padding-right:30px;cursor:pointer}#flash:after{content:'✕';position:absolute;right:10px;top:7px;opacity:.7}
 .ev{padding:5px 0;border-bottom:1px solid #222b3b}.ev .t{font-size:12px;color:#aab6cc;margin-top:2px;line-height:1.4}
 </style></head><body><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px;background:#0b0f16;border-bottom:1px solid #2a3447;font:600 13px -apple-system,system-ui,sans-serif"><a href="mercado-tomates.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🍅 Tomates</a><a href="mercado-monedas.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🪙 Monedas</a><a href="broker-tomates.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">📈 Broker en vivo</a><a href="broker-bitcoin.html" style="background:#7c5cff;color:#fff;padding:7px 12px;border-radius:10px;text-decoration:none">₿ Bitcoin real</a></div><div id="strip" style="position:sticky;top:0;z-index:55;background:#0b0f16;border-bottom:2px solid #5a47c9;padding:6px 10px;font-size:13px;line-height:1.35;display:flex;gap:8px;align-items:center"><div id="stripTxt" style="flex:1;cursor:pointer"></div><button id="pause2" style="flex:0 0 auto;padding:8px 12px;font-weight:700;background:#2b3750">⏸ Pausa</button></div><main>
 <div class="top"><div><h1>₿ Broker Bitcoin <span class="note">(práctica con datos reales)</span></h1><div class="price" id="px">—</div> <span class="chg" id="chg"></span></div>
@@ -75,9 +76,9 @@ body.qzon #pin,body.qzon #pinOpen{display:none!important}
 <p><b>Mecha por barrida de liquidez 💧</b>: el precio pasó un instante por un máximo o mínimo (activando stops) y volvió. Suele ser una trampa para los que entraron en la rotura. → <b>Esperar</b> a ver si el precio se queda fuera o vuelve.</p>
 <p class="note">Son reglas generales de lectura, no predicen nada: la siguiente vela puede hacer lo contrario. Por eso siempre con pocas cantidades y un stop.</p></div></details></div>
 
-<div class="card" id="tuCard"><h2>📖 Tutorial de velas (infografía interactiva)</h2><div id="tuBody" class="tu"></div></div>
+<div class="card" id="tuCard"><h2 style="display:flex;align-items:center;gap:8px"><span style="flex:1">📖 Tutorial de velas (infografía interactiva)</span><button class="cx" data-cx="tuBody" title="Minimizar">▾</button></h2><div id="tuBody" class="tu"></div></div>
 
-<div class="card" id="exCard"><h2>🎓 Ejercicios de velas</h2><label class="note" style="display:block;margin-bottom:8px;color:var(--ink)"><input type="checkbox" id="qzChk" checked> Preguntarme «¿qué vela es?» cada vez que se cierre una vela</label><div id="exBody"></div></div>
+<div class="card" id="exCard"><h2 style="display:flex;align-items:center;gap:8px"><span style="flex:1">🎓 Ejercicios de velas</span><button class="cx" data-cx="exWrap" title="Minimizar">▾</button></h2><div id="exWrap"><label class="note" style="display:block;margin-bottom:8px;color:var(--ink)"><input type="checkbox" id="qzChk" checked> Preguntarme «¿qué vela es?» cada vez que se cierre una vela</label><div id="exBody"></div></div></div>
 
 <div class="card" id="mapCard"><h2>📅 Lo que pasó de verdad (últimas 2 semanas)</h2>
 <svg id="mini" viewBox="0 0 300 74"></svg>
@@ -654,20 +655,24 @@ function tuInput(e){var k=e.target.getAttribute('data-sl');if(!k)return;var b=TU
 $('#tuBody').addEventListener('click',tuClick);$('#tuBody').addEventListener('input',tuInput);tuRender();
 
 /* ===== pregunta al cerrar cada vela ===== */
-var QZ={on:true,p:null,ok:0,tot:0};
+var QZ={on:true,p:null,ok:0,tot:0,min:false};try{QZ.min=localStorage.getItem('btc-qzmin')==='1'}catch(e){}
 try{if(localStorage.getItem('btc-qz')==='0'){QZ.on=false;$('#qzChk').checked=false}}catch(e){}
 function qzAsk(c){if(!QZ.on||!S.adv)return;QZ.p={c:c,A:S.adv,k:exKey(S.adv.kind),pre:S.candles.slice(-6),ans:null};$('#advBox').innerHTML='<span class="note">🕯️ Contesta primero la pregunta de abajo: ¿qué tipo de vela es?</span>';qzUi();stripUi(S.adv,S.adv)}
 function qzUi(){var Q=$('#qz'),p=QZ.p;document.body.classList.toggle('qzon',!!p);if(!p){Q.style.display='none';Q.innerHTML='';return}Q.style.display='block';
- var h='<div class="ph"><b>🕯️ '+(p.ans?'Resultado':'¿Qué vela acaba de cerrar?')+'</b><span class="note">Aciertos '+QZ.ok+'/'+QZ.tot+'</span><button id="qzX" title="Saltar">✕</button></div><div class="qb">'+candSvg(p.pre,300,96,true,'cerró');
- if(!p.ans)h+='<div class="exb" style="margin-top:4px">'+Object.keys(KI).map(function(k){return '<button data-qz="'+k+'">'+KI[k].emo+' '+KI[k].name.replace(/ \(.*\)/,'')+'</button>'}).join('')+'</div>';
+ document.body.classList.toggle('qzmin',!!QZ.min);var h='<div class="ph"><b>🕯️ '+(p.ans?(p.ok?'✅ Correcto':'❌ Era '+KI[p.k].name):(QZ.min?'¿Qué vela cerró? Toca ▴ para contestar':'¿Qué vela acaba de cerrar?'))+'</b><span class="note">'+QZ.ok+'/'+QZ.tot+'</span><button id="qzMin" title="'+(QZ.min?'Abrir':'Minimizar')+'">'+(QZ.min?'▴':'▾')+'</button><button id="qzX" title="Cerrar">✕</button></div>';if(QZ.min){Q.innerHTML=h;return}h+='<div class="qb">'+(p.ans?candSvg(p.pre,300,84,true,'cerró'):'');
+ if(!p.ans)h+='<div class="note" style="margin:0 0 2px">Mira la última vela del gráfico (la que acaba de cerrarse).</div><div class="exb" style="margin-top:4px">'+Object.keys(KI).map(function(k){return '<button data-qz="'+k+'">'+KI[k].emo+' '+KI[k].name.replace(/ \(.*\)/,'')+'</button>'}).join('')+'</div>';
  else{var A=p.A,K=KI[p.k];h+='<div style="margin:6px 0">'+(p.ok?'<span class="exok">✅ Correcto:</span> ':'<span class="exno">❌ Era</span> ')+K.emo+' <b>'+K.name+'</b>'+(p.ok?'.':' (tú dijiste '+KI[p.ans].emo+' '+KI[p.ans].name+').')+'</div><div>'+badge(A)+' '+A.what+'</div><div style="margin-top:4px">'+A.do_+'</div><div class="exb"><button id="qzNext" style="background:#7c5cff;border:0;font-weight:700">Seguir ▶</button><button id="qzOff" style="flex:1 1 40%;font-weight:400">No preguntar más</button></div>'}
  Q.innerHTML=h+'</div>'}
 function qzClick(e){var b=e.target.closest('button');if(!b)return;var p=QZ.p;if(!p)return;
+ if(b.id==='qzMin'){QZ.min=!QZ.min;try{localStorage.setItem('btc-qzmin',QZ.min?'1':'0')}catch(x){}qzUi();return}
  if(b.id==='qzX'||b.id==='qzNext'){QZ.p=null;qzUi();advUi();pinUi();return}
  if(b.id==='qzOff'){QZ.on=false;$('#qzChk').checked=false;try{localStorage.setItem('btc-qz','0')}catch(x){}QZ.p=null;qzUi();advUi();pinUi();return}
  var v=b.getAttribute('data-qz');if(!v||p.ans)return;p.ans=v;p.ok=(v===p.k);QZ.tot++;if(p.ok)QZ.ok++;EXS.tot[p.k]=(EXS.tot[p.k]||0)+1;if(p.ok)EXS.ok[p.k]=(EXS.ok[p.k]||0)+1;exSave();
  advUi();qzUi();pinUi();exRender()}
 $('#qz').addEventListener('click',qzClick);
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.cx');if(!b)return;var id=b.getAttribute('data-cx'),el=$('#'+id),hid=el.style.display!=='none';el.style.display=hid?'none':'';b.textContent=hid?'▴':'▾';b.title=hid?'Abrir':'Minimizar';try{localStorage.setItem('btc-cx-'+id,hid?'1':'0')}catch(x){}});
+Array.prototype.forEach.call(document.querySelectorAll('.cx'),function(b){var id=b.getAttribute('data-cx');try{if(localStorage.getItem('btc-cx-'+id)==='1'){$('#'+id).style.display='none';b.textContent='▴';b.title='Abrir'}}catch(x){}});
+$('#flash').addEventListener('click',function(){this.style.display='none'});
 $('#qzChk').onchange=function(){QZ.on=this.checked;try{localStorage.setItem('btc-qz',QZ.on?'1':'0')}catch(e){}if(!QZ.on&&QZ.p){QZ.p=null;qzUi();advUi();pinUi()}};
 
 applyMode();init();start();
