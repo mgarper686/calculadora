@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mi broker de práctica (tomates)</title>
+<style>
+:root{--bg:#0f141d;--panel:#171e2b;--panel2:#1e2736;--ink:#e8edf6;--mut:#8b97ab;--line:#2a3447;--up:#26b36b;--down:#e5534b;--acc:#7c5cff;--gold:#f0b429}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:600px;margin:0 auto;padding:10px 10px 40px}
+h1{font-size:19px;margin:4px 0}h2{font-size:15px;margin:0 0 6px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.price{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.chg{font-size:14px;font-weight:700}.up{color:var(--up)}.down{color:var(--down)}
+.live{font-size:12px;color:var(--up)}.live.p{color:var(--gold)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;margin:10px 0}
+button,select{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 11px;cursor:pointer}
+#chartwrap{display:flex;gap:6px;align-items:stretch}
+#btns{flex:0 0 86px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+#btns button{font-weight:800;font-size:15px;border:0;padding:12px 4px;border-radius:12px}
+#bBuy{background:var(--up);color:#fff}#bSell{background:var(--down);color:#fff}
+#kgbox{text-align:center;background:var(--panel2);border-radius:10px;padding:6px 2px}
+#kgbox b{font-size:20px;display:block}#kgbox div{display:flex;justify-content:center;gap:6px;margin-top:4px}#kgbox button{padding:4px 12px;font-size:18px;font-weight:700;background:#2b3750}
+#svgbox{flex:1;min-width:0}svg{width:100%;height:auto;display:block;background:#10161f;border-radius:10px}
+.bar{height:14px;border-radius:7px;overflow:hidden;display:flex;background:#2a3447}.bar i{display:block;height:100%;transition:width .5s}
+#tape{font-size:12.5px;max-height:190px;overflow:hidden}#tape div{padding:2px 0;border-bottom:1px solid #222b3b;animation:in .4s}
+@keyframes in{from{background:#2f3d5a}to{background:transparent}}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.stat{background:var(--panel2);border-radius:10px;padding:6px 8px;font-size:11.5px;color:var(--mut)}.stat b{display:block;font-size:15px;color:var(--ink)}
+.coach{background:#2a2410;border:1px solid #6b5a1c;border-radius:12px;padding:9px 11px}
+.note{font-size:12px;color:var(--mut)}
+#flash{display:none;margin:6px 0;padding:8px 10px;border-radius:10px;background:#2d2358;border:1px solid #5a47c9;font-size:13.5px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}td,th{padding:3px 4px;text-align:right;border-bottom:1px solid #222b3b}th{color:var(--mut);font-weight:600}td:first-child,th:first-child{text-align:left}
+details summary{cursor:pointer;font-weight:700}
+</style></head><body><div style="position:sticky;top:0;z-index:50;display:flex;gap:6px;justify-content:center;padding:6px;background:#0b0f16;border-bottom:1px solid #2a3447;font:600 13px -apple-system,system-ui,sans-serif"><a href="mercado-tomates.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🍅 Tomates</a><a href="mercado-monedas.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🪙 Monedas</a><a href="broker-tomates.html" style="background:#7c5cff;color:#fff;padding:7px 12px;border-radius:10px;text-decoration:none">📈 Broker en vivo</a></div><main>
+<div class="top"><div><h1>📈 Mi broker de práctica <span class="note">(tomates)</span></h1><div class="price" id="px">3,00 €</div> <span class="chg" id="chg"></span></div>
+<div style="text-align:right"><div class="live" id="live">● EN VIVO</div><button id="pause">⏸ Pausa</button> <select id="spd"><option value="0.5">Lento</option><option value="0.75" selected>Normal</option><option value="1.5">Rápido</option><option value="3">Muy rápido</option></select></div></div>
+<div id="flash"></div>
+<div class="card" id="modeCard"><h2>🎚️ Modo de práctica</h2>
+<label><input type="radio" name="modo" id="mS" checked> <b>Sencillo</b> <span class="note">· comprar, vender a mercado y un stop</span></label><br>
+<label><input type="radio" name="modo" id="mA"> <b>Avanzado</b> <span class="note">· además: órdenes con precio (límite y stop de compra)</span></label>
+<p class="note" style="margin:6px 0 0" id="modeNote"></p></div>
+
+
+<div class="card"><div id="chartwrap">
+ <div id="btns"><button id="bBuy">🟢<br>COMPRAR</button><div id="kgbox"><span class="note">kilos</span><b id="kgv">5</b><div><button id="kgm">−</button><button id="kgp">+</button></div></div><button id="bSell">🔴<br>VENDER</button></div>
+ <div id="svgbox"><svg id="chart" viewBox="0 0 280 400"></svg></div></div>
+ <div class="note" id="sellPrev" style="margin:6px 0;color:#e8edf6"></div><p class="note" style="margin:6px 0 0">Izquierda: velas del precio (cada vela ≈ 4 s). Derecha: <b>el libro</b>: quién vende (rojo, arriba) y quién compra (verde, abajo), con su nombre y sus kilos, a cada precio. Tus botones compran o venden <b>a mercado</b>, al instante.</p></div>
+
+<div class="card"><h2>⚖️ ¿Quién empuja el precio ahora?</h2><div class="bar" id="press"><i style="width:50%;background:var(--up)"></i><i style="width:50%;background:var(--down)"></i></div>
+<div class="note" id="presst" style="margin-top:4px"></div></div>
+
+<div class="card"><h2>🧾 Cinta: quién compra y quién vende</h2><div id="tape"></div></div>
+
+<div class="card"><h2>👤 Mi cuenta de práctica</h2><div class="stats" id="stats"></div>
+<div style="margin-top:8px"><b>📝 Mi nota (stop):</b> <select id="pstop"><option value="0">Sin nota</option><option value="3">−3 % de mi precio medio</option><option value="5">−5 %</option><option value="10">−10 %</option></select> <span class="note" id="stopv"></span></div>
+<div style="margin-top:8px"><button id="bAll">Vender todo</button> <button id="bReset">↺ Empezar de nuevo</button></div></div>
+
+<div class="card" id="advCard"><h2>📋 Órdenes con precio</h2>
+<p class="note" style="margin:0 0 6px">En vez de comprar o vender <b>ya</b>, dejas una orden y <b>esperas</b> a que el precio llegue. Aparecerás en el libro con 🧔.</p>
+<label>Tipo de orden <select id="oType" style="background:#1e2736;color:#e8edf6;border:1px solid #2a3447;border-radius:8px;padding:7px;width:100%;font:inherit;margin-top:3px"><option value="buyL">🟢 Comprar más barato (orden límite)</option><option value="sellL">🔴 Vender más caro (orden límite)</option><option value="buyS">🟣 Comprar si sube (stop de compra, escondida)</option></select></label>
+<div class="coach" id="oHelp" style="margin:8px 0;font-size:13px"></div>
+<div class="stats" style="grid-template-columns:1fr 1fr"><label class="stat">Precio (€)<input id="oPrice" type="number" step="0.05" style="background:#1e2736;color:#e8edf6;border:1px solid #2a3447;border-radius:8px;padding:7px;width:100%;font:inherit;margin-top:3px"></label><label class="stat">Cantidad (kg)<input id="oQty" type="number" step="0.5" min="0" value="5" style="background:#1e2736;color:#e8edf6;border:1px solid #2a3447;border-radius:8px;padding:7px;width:100%;font:inherit;margin-top:3px"></label></div>
+<div style="margin-top:8px"><button id="oPlace" style="background:#7c5cff;border:0;font-weight:700">Dejar la orden</button></div>
+<div class="note" id="oMsg" style="margin-top:6px"></div>
+<h2 style="margin-top:10px;font-size:14px">Mis órdenes abiertas</h2><div id="oList"></div></div>
+<div class="card coach" id="coach"><b>💡 Consejos del entrenador</b><div id="tips">Mira unos segundos antes de operar: ¿quién compra y quién vende?</div></div>
+
+<div class="card" id="revCard"><h2>🔎 Revisión de mis ventas</h2><div id="revList" class="note" style="color:inherit"></div></div>
+<div class="card"><h2>Mis operaciones</h2><div id="hist" class="note">Todavía no has operado.</div></div>
+
+<div class="card"><details><summary>Cómo leer el broker</summary>
+<p><b>La vela</b> es el precio de los últimos segundos: abre, sube hasta el máximo, baja hasta el mínimo y cierra. Verde = cerró más arriba de donde abrió.</p>
+<p><b>El libro (derecha)</b>: cada barra es un precio. Rojas = gente que <i>quiere vender</i> a ese precio (oferta). Verdes = gente que <i>quiere comprar</i> (demanda). El nombre es el que más kilos tiene ahí.</p>
+<p><b>La cinta</b>: cada línea es un trato. «Compra a mercado» significa que alguien compró <i>ya</i>, al precio del vendedor: eso empuja el precio <b>arriba</b>. «Venta a mercado» es alguien que vendió <i>ya</i>, al precio del comprador: empuja <b>abajo</b>.</p>
+<p><b>La ballena 🐋</b> es alguien con mucho dinero: se come varios puestos de golpe. <b>Las notas 📝</b> son órdenes escondidas que aparecen cuando el precio llega a un nivel.</p>
+<p class="note">Todo es una simulación con reglas simples y precios inventados. El mercado se mueve al azar y no hay una estrategia que lo gane. Solo práctica, no es consejo financiero.</p></details></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s)};
+function eur(c,d){return (c/100).toLocaleString('es-ES',{minimumFractionDigits:d===0?0:2,maximumFractionDigits:2})+' €'}
+function kg(x){return x.toLocaleString('es-ES',{maximumFractionDigits:1})+' kg'}
+var SN=['Ana','Luis','Rosa','Pepe','Marta','Iván','Elena','Hugo','Nora','Teo'],BN=['Carmen','Sofía','Pablo','Lucía','Dani','Jaime','Inés','Raúl'],TK=['Cliente','Tendero','Turista','Cocinero','Vecino'];
+var S,id=0,timer=null,paused=false,KG=5,speed=0.75,NC=20,TICKS_PER_CANDLE=6;
+function R(a,b){return a+Math.random()*(b-a)}function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function mk(p,q,who,side){return {id:++id,p:p,q:q,who:who,side:side}}
+function init(){id=0;
+ S={price:300,start:300,anchor:300,bias:0,biasT:0,asks:[],bids:[],candles:[],cur:null,tk:0,tape:[],fills:[],upNote:false,dnNote:false,whaleT:0,
+  pl:{cash:100,kg:0,cost:0,real:0,stop:null},hist:[],marks:[],tip:''};
+ for(var p=305;p<=360;p+=5){S.asks.push(mk(p,R(4,10),pick(SN),'a'));if(Math.random()<.5)S.asks.push(mk(p,R(2,5),pick(SN),'a'))}
+ for(var p=295;p>=240;p-=5){S.bids.push(mk(p,R(4,10),pick(BN),'b'));if(Math.random()<.5)S.bids.push(mk(p,R(2,5),pick(BN),'b'))}
+ S.cur=[300,300,300,300];S.sales=[];
+ for(var i=0;i<NC-1;i++){var o=300+Math.round(R(-6,6)/5)*5,c=o+Math.round(R(-5,5)/5)*5;S.candles.push([o,Math.max(o,c)+5,Math.min(o,c)-5,c,[]])}
+ S.cur=[S.candles[S.candles.length-1][3],0,0,0,[]];S.cur[0]=S.price=S.candles[S.candles.length-1][3];S.cur[1]=S.cur[2]=S.cur[3]=S.price;S.start=S.price;S.anchor=S.price;
+ $('#tape').innerHTML='';$('#hist').innerHTML='Todavía no has operado.';$('#pstop').value='0';
+ say('Mira unos segundos antes de operar: ¿quién compra y quién vende?');render()}
+function best(side){var arr=side==='a'?S.asks:S.bids,b=null;arr.forEach(function(o){if(o.q>0.001&&(b===null||(side==='a'?o.p<b:o.p>b)))b=o.p});return b}
+function lvlKg(side,lo,hi){var s=0;(side==='a'?S.asks:S.bids).forEach(function(o){if(o.p>=lo&&o.p<=hi)s+=o.q});return s}
+function logTape(html){var d=document.createElement('div');d.innerHTML=html;$('#tape').insertBefore(d,$('#tape').firstChild);while($('#tape').children.length>9)$('#tape').removeChild($('#tape').lastChild)}
+function flash(h,ms){var f=$('#flash');f.innerHTML=h;f.style.display='block';clearTimeout(flash.t);flash.t=setTimeout(function(){f.style.display='none'},ms||4500)}
+function say(h){$('#tips').innerHTML=h}
+/* ejecución a mercado: side 'buy' come ventas */
+function exec(side,kgn,taker,me,tag){var left=kgn,got=0,cost=0,list=[],evs=[];
+ while(left>0.001){var arr=side==='buy'?S.asks:S.bids,o=null;arr.forEach(function(x){if(x.q>0.001&&!(me&&x.pl)&&(o===null||(side==='buy'?x.p<o.p||(x.p===o.p&&x.id<o.id):x.p>o.p||(x.p===o.p&&x.id<o.id))))o=x});
+  if(!o)break;var t=Math.min(o.q,left);if(me&&side==='buy'){t=Math.min(t,Math.floor(S.pl.cash/(o.p/100)*10)/10);if(t<0.1){flash('💸 Te quedas sin dinero de práctica para comprar más.');break}}
+  o.q-=t;left-=t;got+=t;cost+=t*o.p;S.price=o.p;S.cur[1]=Math.max(S.cur[1],o.p);S.cur[2]=Math.min(S.cur[2],o.p);S.cur[3]=o.p;
+  if(o.pl){if(o.sd==='b'){S.pl.kg+=t;S.pl.cost+=t*o.p/100}else{S.pl.cash+=t*o.p/100;S.pl.real+=t*o.p/100-o.avg*t}evs.push({o:o,t:t});if(o.sd==='s')recSale(t,o.p,o.avg,'orden límite')}
+  S.fills.push({k:side,q:t,tk:S.tk});list.push([o.who,t,o.p])}
+ S.asks=S.asks.filter(function(o){return o.q>0.001});S.bids=S.bids.filter(function(o){return o.q>0.001});
+ evs.forEach(myFill);
+ if(got>0.001){var avg=cost/got,mk2=list.map(function(l){return l[0]+' '+kg(l[1])}).slice(0,3).join(', ')+(list.length>3?'…':'');
+  logTape((side==='buy'?'<span class="up">🟢 Compra a mercado</span>':'<span class="down">🔴 Venta a mercado</span>')+' · <b>'+(me?'TÚ':taker)+'</b>'+(tag?' '+tag:'')+' · '+kg(got)+' a '+eur(avg)+' <span class="note">('+(side==='buy'?'a ':'de ')+mk2+')</span>')}
+ return {got:got,cost:cost,avg:got?cost/got:0,p0:S.price}}
+function refA(){var b=best('a');return (b===null||b>S.price+15)?S.price+5:Math.max(b,S.price+5)}
+function refB(){var b=best('b');return (b===null||b<S.price-15)?S.price-5:Math.min(b,S.price-5)}
+function limitAdd(){var asksK=lvlKg('a',S.price,S.price+60),bidsK=lvlKg('b',S.price-60,S.price),side=(asksK<bidsK*0.9)?'a':(bidsK<asksK*0.9?'b':(Math.random()<.5?'a':'b'));
+ if(side==='a'){var b=refA();S.asks.push(mk(b+5*Math.floor(R(0,9)),R(2,7),pick(SN),'a'))}else{var c=refB();S.bids.push(mk(c-5*Math.floor(R(0,9)),R(2,7),pick(BN),'b'))}}
+function cancel(){var a=Math.random()<.5?S.asks:S.bids;if(a.length>20){var i=Math.floor(Math.random()*a.length);if(!a[i].pl)a.splice(i,1)}}
+function trim(){[S.asks,S.bids].forEach(function(a){var g=0;while(a.length>42&&g++<200){var i=Math.floor(Math.random()*a.length);if(!a[i].pl)a.splice(i,1)}});S.asks=S.asks.filter(function(o){return o.pl||o.p<=S.price+75});S.bids=S.bids.filter(function(o){return o.pl||o.p>=S.price-75})}
+function tick(){S.tk++;
+ if(S.biasT>0){S.biasT--;if(S.biasT===0)S.bias=0}else if(Math.random()<.02){S.bias=pick([-.2,.2]);S.biasT=18;flash(S.bias>0?'☀️ Noticia: hace calor y la gente quiere más tomates (más compradores).':'🌧️ Noticia: llueve y viene menos gente (más vendedores).',6000)}
+ 
+ var pb=0.5+S.bias+Math.max(-.3,Math.min(.3,(S.anchor-S.price)/80)),r=Math.random();
+ if(r<.5){var big=Math.random()<.015,side=Math.random()<pb?'buy':'sell',n=big?R(14,28):R(.5,3.5);if(big){flash('🐋 <b>¡Ballena!</b> Alguien con mucho dinero '+(side==='buy'?'compra':'vende')+' unos '+kg(n)+' de golpe.',5500);S.whaleT=S.tk}
+   exec(side,n,big?'🐋 Ballena':pick(TK),false)}
+ else if(r<.92){limitAdd();limitAdd()}else cancel();
+ var nA=lvlKg('a',S.price+5,S.price+45),nB=lvlKg('b',S.price-45,S.price-5);if(nA<14)S.asks.push(mk(refA()+5*Math.floor(R(0,5)),R(3,7),pick(SN),'a'));if(nB<14)S.bids.push(mk(refB()-5*Math.floor(R(0,5)),R(3,7),pick(BN),'b'));
+ /* notas escondidas */
+ if(!S.upNote&&S.price>=S.anchor+45){S.upNote=true;flash('📝💥 El precio llegó a '+eur(S.price)+': el <b>restaurante</b> abre su nota y compra 15 kg «sí o sí».',6000);exec('buy',15,'Restaurante',false,'📝 nota')}
+ if(!S.dnNote&&S.price<=S.anchor-45){S.dnNote=true;flash('📝💥 El precio bajó a '+eur(S.price)+': el <b>revendedor</b> abre su nota y vende 15 kg «a lo que sea».',6000);exec('sell',15,'Revendedor',false,'📝 nota')}
+ if(Math.abs(S.price-S.anchor)<15){S.upNote=S.dnNote=false}
+ var bA=best('a'),bB=best('b');if(bA&&bB&&bA<=bB){/* cruce: limpiar */S.asks=S.asks.filter(function(o){return o.pl||o.p>bB});}
+ /* mi stop */
+ var P=S.pl;if(P.stop&&P.kg>0.001&&S.price<=P.stop){var n=P.kg;P.stop=null;$('#pstop').value='0';flash('📝💥 <b>Se activa TU nota</b>: el precio llegó a '+eur(S.price)+'. Vendes todo a mercado.',6000);HOW='tu stop';var res=doSell(n);coach('stop',res)}
+ if(P.bstop&&S.price>=P.bstop.p){var bs=P.bstop;P.bstop=null;var nb=Math.min(bs.q,Math.floor(P.cash/(S.price/100)*100)/100);flash('🟣💥 <b>Se activa TU stop de compra.</b> El precio subió hasta '+eur(S.price)+' y compras <b>a mercado</b>.',6000);if(nb>=0.1){var rb=doBuy(nb);hold(['Tu stop de compra te metió <b>con la subida ya hecha</b>: compraste '+kg(rb.got)+' a una media de '+eur(rb.avg)+' (tu precio era '+eur(bs.p)+').','Ya estás dentro: <b>pon un stop de venta</b> (tu nota) por debajo, por si la subida era falsa.'])}else{hold(['Tu stop de compra se activó, pero <b>no tenías dinero libre</b> para comprar. El stop de compra no reserva dinero.'])}ordList()}
+ trim();S.fills=S.fills.filter(function(f){return S.tk-f.tk<40});
+ if(S.tk%TICKS_PER_CANDLE===0){S.candles.push(S.cur);if(S.candles.length>NC-1)S.candles.shift();S.cur=[S.price,S.price,S.price,S.price,[]];}
+ if(S.tk%8===0&&S.tk>=(S.hold||0))coach('auto');
+ render()}
+function doBuy(n){var r=exec('buy',n,'Tú',true);if(r.got>0){var P=S.pl;P.cash-=r.cost/100;P.kg+=r.got;P.cost+=r.cost/100;S.cur[4].push('b');S.marks.push({c:S.candles.length,t:'b',p:r.avg});S.hist.unshift({s:'Compra',k:r.got,p:r.avg,t:S.tk});setStop()}return r}
+function doSell(n){var P=S.pl;n=Math.min(n,P.kg);if(n<=0.001)return {got:0,avg:0,p0:S.price};var r=exec('sell',n,'Tú',true);if(r.got>0){var avg=P.cost/P.kg;recSale(r.got,r.avg,avg/1,HOW);HOW='a mercado';P.cash+=r.cost/100;P.real+=r.cost/100-avg*r.got;P.cost-=avg*r.got;P.kg-=r.got;if(P.kg<0.001){P.kg=0;P.cost=0;P.stop=null}S.marks.push({c:S.candles.length,t:'s',p:r.avg});S.hist.unshift({s:'Venta',k:r.got,p:r.avg,t:S.tk,g:r.cost/100-avg*r.got})}return r}
+function setStop(){var v=+$('#pstop').value,P=S.pl;if(!v||P.kg<=0){P.stop=null;return}P.stop=Math.round(P.cost/P.kg*100*(1-v/100)/5)*5}
+function press(){var b=0,s=0;S.fills.forEach(function(f){if(f.k==='buy')b+=f.q;else s+=f.q});var t=b+s||1,pb=b/t*100;
+ $('#press').innerHTML='<i style="width:'+pb+'%;background:var(--up)"></i><i style="width:'+(100-pb)+'%;background:var(--down)"></i>';
+ $('#presst').innerHTML='Últimos segundos: <b class="up">'+kg(b)+' comprados ya</b> vs <b class="down">'+kg(s)+' vendidos ya</b>. '+(t<2?'Todavía poca actividad.':pb>60?'Hay <b>más gente comprando con prisa</b> que vendiendo: se comen los vendedores baratos y el precio <b>tiende a subir</b>.':pb<40?'Hay <b>más gente vendiendo con prisa</b> que comprando: se comen a los compradores y el precio <b>tiende a bajar</b>.':'Compras y ventas parecidas: el precio se mueve poco.')}
+function render(){
+ var px=S.price,ch=(px/S.start-1)*100;$('#px').textContent=eur(px);$('#px').className='price '+(px>=S.start?'up':'down');$('#chg').innerHTML='<span class="'+(ch>=0?'up':'down')+'">'+(ch>=0?'+':'')+ch.toFixed(1).replace('.',',')+' %</span> <span class="note">desde que empezaste</span>';
+ draw();press();stats();hist();revUi();prevUi()}
+function draw(){var W=280,H=400,rows=25,rh=H/rows,step=5,mid=Math.round(S.price/5)*5,hi=mid+12*step,lo=mid-12*step;
+ var Y=function(p){return (hi-p)/step*rh+rh/2};var s='';
+ for(var i=0;i<rows;i++){var p=hi-i*step;if(i%2===0)s+='<line x1="0" x2="152" y1="'+(i*rh+rh/2)+'" y2="'+(i*rh+rh/2)+'" stroke="#1d2535"/>';s+='<text x="137" y="'+(i*rh+rh/2+3.5)+'" font-size="8.5" fill="#6d7a90" text-anchor="end">'+(i%2===0?(p/100).toFixed(2).replace('.',','):'')+'</text>'}
+ var cs=S.candles.concat([S.cur]),n=cs.length,cw=Math.min(6,120/n);
+ cs.forEach(function(c,i){var x=2+i*(120/NC),up=c[3]>=c[0],col=up?'#26b36b':'#e5534b',last=i===cs.length-1;
+  s+='<line x1="'+(x+cw/2)+'" x2="'+(x+cw/2)+'" y1="'+Y(c[1])+'" y2="'+Y(c[2])+'" stroke="'+col+'" stroke-width="'+(last?1.8:1)+'"/><rect x="'+x+'" width="'+(cw-1)+'" y="'+Math.min(Y(c[0]),Y(c[3]))+'" height="'+Math.max(1.6,Math.abs(Y(c[0])-Y(c[3])))+'" fill="'+col+'" rx="1"/>'});
+ S.marks.forEach(function(m){var idx=m.c-(S.tk-S.markT0||0);});
+ s+='<line x1="0" x2="280" y1="'+Y(S.price)+'" y2="'+Y(S.price)+'" stroke="#7c5cff" stroke-dasharray="3 3"/><rect x="108" y="'+(Y(S.price)-7)+'" width="44" height="14" rx="4" fill="#7c5cff"/><text x="130" y="'+(Y(S.price)+3.5)+'" font-size="9.5" fill="#fff" text-anchor="middle" font-weight="700">'+(S.price/100).toFixed(2).replace('.',',')+'</text>';
+ var P=S.pl;if(P.kg>0){var avg=P.cost/P.kg*100;s+='<line x1="0" x2="152" y1="'+Y(avg)+'" y2="'+Y(avg)+'" stroke="#4aa3ff" stroke-dasharray="5 3"/><text x="2" y="'+(Y(avg)-3)+'" font-size="8.5" fill="#4aa3ff">mi precio medio</text>'}
+ if(P.stop){s+='<line x1="0" x2="152" y1="'+Y(P.stop)+'" y2="'+Y(P.stop)+'" stroke="#f0b429" stroke-dasharray="2 3"/><text x="2" y="'+(Y(P.stop)-3)+'" font-size="8.5" fill="#f0b429">📝 mi nota</text>'}
+ /* libro */
+ var by={};S.asks.concat(S.bids).forEach(function(o){var k=o.p;if(!by[k])by[k]={a:0,b:0,w:{}};if(o.pl)by[k].pl=true;if(o.side==='a'){by[k].a+=o.q}else{by[k].b+=o.q}by[k].w[o.who]=(by[k].w[o.who]||0)+o.q});
+ for(var p=hi;p>=lo;p-=step){var e=by[p];if(!e)continue;var ya=Y(p),isA=e.a>0,q=isA?e.a:e.b,w=Math.min(1,q/14)*100,col=isA?'#e5534b':'#26b36b',nm='',mx=0;for(var k in e.w){if(e.w[k]>mx){mx=e.w[k];nm=k}}if(e.pl)nm='Tú 🧔';
+  s+='<rect x="154" y="'+(ya-rh/2+1.5)+'" width="'+w+'" height="'+(rh-3)+'" fill="'+col+'" opacity=".55" rx="2"'+(e.pl?' stroke="#fff" stroke-width="1.5"':'')+'/><text x="157" y="'+(ya+3.5)+'" font-size="8.8" fill="#fff">'+nm+' '+q.toFixed(1).replace('.',',')+'</text>'}
+ if(S.pl.bstop){s+='<line x1="0" x2="152" y1="'+Y(S.pl.bstop.p)+'" y2="'+Y(S.pl.bstop.p)+'" stroke="#b48cff" stroke-dasharray="2 3"/><text x="2" y="'+(Y(S.pl.bstop.p)-3)+'" font-size="8.5" fill="#b48cff">🟣 mi stop de compra</text>'}
+ s+='<text x="217" y="9" font-size="8" fill="#8b97ab" text-anchor="middle">vendedores ▲</text><text x="217" y="397" font-size="8" fill="#8b97ab" text-anchor="middle">compradores ▼</text>';
+ $('#chart').innerHTML=s}
+function stats(){var P=S.pl,val=P.kg*S.price/100,pl=P.kg>0?val-P.cost:0,RS=resv(),tot=P.cash+val+RS.b+RS.k*S.price/100;
+ $('#stats').innerHTML=((RS.b>0.001||RS.k>0.001)?'<div class="stat">🔒 Reservado<b>'+eur(RS.b*100)+(RS.k>0.001?' + '+kg(RS.k):'')+'</b></div>':'')+'<div class="stat">💶 Dinero<b>'+eur(P.cash*100)+'</b></div><div class="stat">🍅 Tomates<b>'+kg(P.kg)+'</b></div><div class="stat">Precio medio<b>'+(P.kg>0?eur(P.cost/P.kg*100):'—')+'</b></div><div class="stat">Ahora<b class="'+(pl>=0?'up':'down')+'">'+(P.kg>0?(pl>=0?'+':'')+eur(pl*100):'—')+'</b></div><div class="stat">Cobrado<b class="'+(P.real>=0?'up':'down')+'">'+(P.real>=0?'+':'')+eur(P.real*100)+'</b></div><div class="stat">Total<b>'+eur(tot*100)+'</b></div>';
+ $('#stopv').textContent=P.stop?'activa en '+eur(P.stop):''}
+function hist(){if(!S.hist.length)return;$('#hist').innerHTML='<table><tr><th>Operación</th><th>Kilos</th><th>Precio medio</th><th>Resultado</th></tr>'+S.hist.slice(0,8).map(function(h){return '<tr><td>'+(h.s==='Compra'?'🟢 ':'🔴 ')+h.s+'</td><td>'+kg(h.k)+'</td><td>'+eur(h.p)+'</td><td class="'+(h.g>=0?'up':'down')+'">'+(h.g===undefined?'—':(h.g>=0?'+':'')+eur(h.g*100))+'</td></tr>'}).join('')+'</table>'}
+function coach(ctx,r){var T=[],P=S.pl,val=P.kg*S.price/100,pl=P.kg>0?(val-P.cost)/P.cost*100:0,nearA=lvlKg('a',S.price,S.price+30),nearB=lvlKg('b',S.price-30,S.price),b=0,s=0;S.fills.forEach(function(f){f.k==='buy'?b+=f.q:s+=f.q});
+ if(ctx==='buy'&&r){if(!r.got)T.push('No pudiste comprar: no tienes dinero suficiente o no hay vendedores.');else{var sl=(r.avg/r.p0-1)*100;T.push('El precio que veías era '+eur(r.p0)+' y de media pagaste <b>'+eur(r.avg)+'</b> ('+(sl>=0?'+':'')+sl.toFixed(1).replace('.',',')+' %): eso es el <b>deslizamiento</b>.');if(sl>2)T.push('⚠️ Compraste mucho de golpe. En trozos más pequeños pagas menos.');if(!P.stop)T.push('📝 No tienes nota. Pon un stop <b>ahora</b>, antes de que el precio baje.');if(P.cash<40)T.push('💶 Usaste más de la mitad de tu dinero en una sola operación. Es mucho riesgo.')}}
+ else if(ctx==='sell'&&r){if(!r.got)T.push('No tienes tomates para vender.');else{var sl=S.sales&&S.sales[0],gg=sl?(sl.p/100-sl.ac)*sl.u:0;T.push('Vendiste a una media de <b>'+eur(r.avg)+'</b>'+(sl?': <b>'+(gg>=0?'ganaste ':'perdiste ')+eur(Math.abs(gg)*100)+'</b> frente a lo que pagaste ('+eur(sl.ac*100)+').':'.')+' Mira abajo la «Revisión de mis ventas» para ver qué hizo el precio después.')}}
+ else if(ctx==='stop'){T.push('Tu nota te sacó antes de perder más. Un stop <b>limita la pérdida</b>, pero no garantiza el precio de salida'+(r&&r.got<0.001?': ahora mismo no había compradores':'')+'.')}
+ else{var tot=b+s;if(myOrds().length){var o1=myOrds()[0];T.push('📋 Tienes '+myOrds().length+' orden(es) esperando. La más cercana: '+(o1.sd==='b'?'compra':'venta')+' a '+eur(o1.p)+' (el precio está en '+eur(S.price)+'). Si el precio no va hacia ella, <b>no pasa nada</b>: puedes cancelarla.')}
+  if(P.kg>0){if(!P.stop)T.push('📝 Tienes tomates y <b>ninguna nota</b>. ¿Hasta dónde dejarías bajar el precio?');if(pl<-5)T.push('📉 Vas perdiendo '+Math.abs(pl).toFixed(1).replace('.',',')+' %. No compres más para «bajar tu precio medio». Respeta tu nota.');else if(pl>5)T.push('📈 Vas ganando '+pl.toFixed(1).replace('.',',')+' %. Puedes subir tu nota para proteger parte de esa ganancia.')}
+  if(S.tk-S.whaleT<10)T.push('🐋 Acaba de actuar una ballena. Si compras ahora, <b>compras a los vendedores que quedan, más caros</b>; muchas veces llegar tarde sale mal.');
+  if(nearA+nearB<14)T.push('🪶 Hay <b>poca gente cerca del precio</b> ('+kg(nearA)+' vendiendo y '+kg(nearB)+' comprando a menos de 30 cts). Si operas ahora, tu orden moverá el precio.');
+  if(tot>=8&&b/tot>.65&&P.kg<=0)T.push('Hay mucha compra con prisa. Puede seguir subiendo, pero <b>no persigas</b>: el que compra caro necesita que otro pague todavía más.');
+  if(tot>=8&&s/tot>.65&&P.kg<=0)T.push('Hay mucha venta con prisa. Intentar comprar «porque ya está barato» es adivinar: puede seguir bajando.');
+  if(!T.length)T.push(P.kg>0?'Estás dentro. Tu trabajo ahora es esperar tranquilo, mirar tu nota y no operar por aburrimiento.':'Sin ventaja clara, lo mejor muchas veces es <b>no hacer nada</b>. Practica con pocos kilos (3 a 5) y observa cómo cambia el libro.')}
+ say(T.join('<br>'))}
+function buy(){var r=doBuy(KG);coach('buy',r);render()}
+function sell(){var r=doSell(KG);coach('sell',r);render()}
+function start(){clearInterval(timer);timer=setInterval(function(){if(!paused)tick()},Math.round(750/speed))}
+$('#bBuy').onclick=buy;$('#bSell').onclick=sell;$('#bAll').onclick=function(){var r=doSell(S.pl.kg);coach('sell',r);render()};
+$('#kgm').onclick=function(){KG=Math.max(1,KG-1);$('#kgv').textContent=KG};$('#kgp').onclick=function(){KG=Math.min(40,KG+1);$('#kgv').textContent=KG};
+$('#pause').onclick=function(){paused=!paused;this.textContent=paused?'▶ Seguir':'⏸ Pausa';$('#live').textContent=paused?'⏸ EN PAUSA (puedes mirar tranquilo)':'● EN VIVO';$('#live').className='live'+(paused?' p':'')};
+$('#spd').onchange=function(){speed=+this.value;start()};
+$('#pstop').onchange=function(){setStop();coach('auto');render()};
+$('#bReset').onclick=function(){init()};
+
+/* ===== modo y órdenes con precio ===== */
+var MODE='s';
+function resv(){var b=0,k=0;S.bids.forEach(function(o){if(o.pl&&o.q>0.001)b+=o.q*o.p/100});S.asks.forEach(function(o){if(o.pl&&o.q>0.001)k+=o.q});return {b:b,k:k}}
+function myOrds(){return S.bids.concat(S.asks).filter(function(o){return o.pl&&o.q>0.001})}
+function hold(L){S.hold=S.tk+16;say(L.join('<br>'))}
+function myFill(e){var o=e.o,t=e.t;
+ if(o.sd==='b'){flash('🎉 <b>Se ejecuta TU orden de compra.</b> Alguien con prisa por vender bajó hasta '+eur(o.p)+' y te vendió '+kg(t)+'.',7000);
+  logTape('🧔 <b>TU compra límite</b> · '+kg(t)+' a '+eur(o.p));
+  hold(['🎉 Tu compra límite se cumplió: pagaste justo <b>'+eur(o.p)+'</b>, sin deslizamiento, porque el mercado vino a ti.','Pero se ejecutó <b>porque el precio estaba bajando</b>. Si sigue bajando, ya estás dentro y vas perdiendo.','Pon ahora tu <b>stop</b> (tu nota) para saber dónde saldrías. No repitas la misma orden sin mirar qué hace el mercado.'])}
+ else{var g=t*o.p/100-o.avg*t;flash('🎉 <b>Se ejecuta TU orden de venta.</b> Alguien con prisa por comprar subió hasta '+eur(o.p)+' y te compró '+kg(t)+'.',7000);
+  logTape('🧔 <b>TU venta límite</b> · '+kg(t)+' a '+eur(o.p));
+  hold(['🎉 Tu venta límite se cumplió: cobraste justo <b>'+eur(o.p)+'</b> ('+(g>=0?'ganancia ':'pérdida ')+eur(Math.abs(g)*100)+').','Ahora decide: ¿vuelves a entrar más abajo o te quedas fuera? Quedarte fuera también es una decisión válida.'])}
+ ordList()}
+function ordList(){if(!$('#oList'))return;var h='',P=S.pl;
+ myOrds().forEach(function(o){h+='<div style="padding:5px 0;border-bottom:1px solid #222b3b">'+(o.sd==='b'?'🟢 Compra límite':'🔴 Venta límite')+' · <b>'+kg(o.q)+'</b> a <b>'+eur(o.p)+'</b>'+(o.q<o.q0-0.001?' <span class="note">(se ejecutó parte)</span>':'')+' <button data-c="'+o.id+'" style="padding:3px 8px">Cancelar</button></div>'});
+ if(P.bstop)h+='<div style="padding:5px 0">🟣 Stop de compra · <b>'+kg(P.bstop.q)+'</b> si llega a <b>'+eur(P.bstop.p)+'</b> <span class="note">(escondida)</span> <button data-c="bs" style="padding:3px 8px">Cancelar</button></div>';
+ $('#oList').innerHTML=h||'<span class="note">No tienes órdenes abiertas.</span>';
+ Array.prototype.forEach.call($('#oList').querySelectorAll('button'),function(b){b.onclick=function(){cancelOrd(b.getAttribute('data-c'))}})}
+function oHelp(){var t=$('#oType').value,pr=S.price/100,x={buyL:['🟢 <b>Orden límite de compra.</b> «Compro, pero solo si el kilo baja a mi precio.» Pones un precio <b>por debajo</b> del actual y esperas. Pagas menos y no hay deslizamiento, pero <b>quizá nunca se ejecute</b>. Tu dinero queda reservado mientras tanto.',pr-0.2],sellL:['🔴 <b>Orden límite de venta.</b> «Vendo, pero solo si alguien paga mi precio.» Pones un precio <b>por encima</b> y esperas. Cobras más, pero <b>quizá nunca se ejecute</b>. Tus kilos quedan reservados.',pr+0.2],buyS:['🟣 <b>Stop de compra.</b> «Si el precio <b>sube</b> hasta mi número, compra a mercado.» Está <b>escondida</b> (nadie la ve). Sirve para entrar cuando el precio <b>rompe hacia arriba</b>. Ojo: compras <b>más caro</b> y con posible deslizamiento.',pr+0.2]}[t];
+ $('#oHelp').innerHTML=x[0];$('#oPrice').value=Math.max(0.1,x[1]).toFixed(2)}
+function placeOrd(){var t=$('#oType').value,p=Math.round(+$('#oPrice').value*20)*5,u=+$('#oQty').value,P=S.pl,M=$('#oMsg');
+ if(!(p>0)||!(u>0)){M.innerHTML='⚠️ Escribe un precio y una cantidad mayores que 0.';return}
+ if(Math.abs(p-S.price)>55){M.innerHTML='⚠️ Ese precio queda lejos de lo que ves en el libro (máximo 55 céntimos de distancia al precio de ahora, '+eur(S.price)+').';return}
+ var pct=((p/S.price-1)*100).toFixed(1).replace('.',','),note=(Math.abs(+$('#oPrice').value*100-p)>0.5?'<br><span class="note">Redondeé tu precio a '+eur(p)+' (el libro va de 5 en 5 céntimos).</span>':'');
+ if(t==='buyL'){if(p>=S.price){M.innerHTML='⚠️ Una compra límite va <b>por debajo</b> del precio de ahora ('+eur(S.price)+'). A '+eur(p)+' los vendedores ya te venderían al momento: eso es comprar a mercado. Baja el precio.';return}
+  var c=u*p/100;if(c>P.cash+1e-9){M.innerHTML='⚠️ Necesitas '+eur(c*100)+' para esa orden y tienes '+eur(P.cash*100)+'. Baja la cantidad.';return}
+  P.cash-=c;var o=mk(p,u,'Tú 🧔','b');o.pl=true;o.sd='b';S.bids.push(o);o.q0=u;
+  var ah=S.bids.filter(function(x){return x.p===p&&x.id!==o.id&&x.q>0.001}).reduce(function(a,x){return a+x.q},0);
+  M.innerHTML='✅ Orden dejada.'+note;hold(['🟢 <b>Dejaste una orden de compra: '+kg(u)+' a '+eur(p)+'</b> ('+pct+' % respecto al precio). Apareces en verde con 🧔 en esa fila y <b>reservé '+eur(c*100)+'</b> de tu dinero.'+(ah>0.001?' Delante de ti hay '+kg(ah)+' de otros compradores: ellos compran primero.':' Eres el primero de la cola en ese precio.'),'Para que se ejecute, tiene que llegar alguien que <b>venda con prisa</b> y baje hasta ahí. Si el precio no baja, no compras nada.','Para esperar barato, <b>reparte</b> en varios escalones en vez de poner todo en uno.'])}
+ else if(t==='sellL'){if(p<=S.price){M.innerHTML='⚠️ Una venta límite va <b>por encima</b> del precio de ahora ('+eur(S.price)+'). A '+eur(p)+' ya te lo pagarían al momento: eso es vender a mercado. Sube el precio.';return}
+  if(u>P.kg+1e-9){M.innerHTML='⚠️ Quieres vender '+kg(u)+' y solo tienes '+kg(P.kg)+'. Primero compra o baja la cantidad.';return}
+  var av=P.cost/P.kg,o2=mk(p,u,'Tú 🧔','a');o2.pl=true;o2.sd='s';o2.avg=av;o2.q0=u;P.kg-=u;P.cost-=av*u;S.asks.push(o2);
+  M.innerHTML='✅ Orden dejada.'+note;hold(['🔴 <b>Dejaste una orden de venta: '+kg(u)+' a '+eur(p)+'</b> (+'+pct+' %). Apareces en rojo con 🧔 y esos kilos quedan <b>reservados</b>.','Se ejecutará si llega alguien que <b>compre con prisa</b> y suba hasta tu precio. Si el precio nunca llega, <b>sigues dentro</b>.','Una venta límite <b>no te protege si el precio baja</b>: para eso necesitas tu stop por debajo. Idea habitual: venta límite arriba (objetivo) + stop abajo (límite de pérdida).'])}
+ else{if(p<=S.price){M.innerHTML='⚠️ Un stop de compra va <b>por encima</b> del precio de ahora ('+eur(S.price)+'). Con '+eur(p)+' se activaría ya. Súbelo.';return}
+  P.bstop={p:p,q:u};M.innerHTML='✅ Stop de compra dejado.'+note;hold(['🟣 <b>Dejaste un stop de compra: '+kg(u)+' si el precio llega a '+eur(p)+'.</b> Está escondido: solo tú lo ves, como una línea morada.','Si el precio sube hasta ahí, compras a mercado, al precio que haya. Entras <b>cuando ya ha subido</b>: más caro, pero con la subida confirmada.','Muchas roturas al alza se dan la vuelta: cuando se active, pon también un stop de venta.'])}
+ render();ordList()}
+function cancelOrd(id){var P=S.pl;
+ if(id==='bs'){P.bstop=null;hold(['❌ Cancelaste tu stop de compra. No se compra nada.'])}
+ else{var o=S.bids.concat(S.asks).filter(function(x){return String(x.id)===String(id)})[0];if(!o)return;
+  if(o.sd==='b'){P.cash+=o.q*o.p/100;S.bids=S.bids.filter(function(x){return x!==o});hold(['❌ Cancelaste tu orden de compra a '+eur(o.p)+'. Te devuelvo <b>'+eur(o.q*o.p)+'</b> a tu dinero libre.'])}
+  else{P.kg+=o.q;P.cost+=o.avg*o.q;S.asks=S.asks.filter(function(x){return x!==o});hold(['❌ Cancelaste tu orden de venta a '+eur(o.p)+'. Vuelves a tener '+kg(o.q)+' libres.'])}}
+ $('#oMsg').textContent='';render();ordList()}
+function applyMode(){var A=(MODE==='a');$('#advCard').style.display=A?'':'none';$('#mS').checked=!A;$('#mA').checked=A;
+ $('#modeNote').innerHTML=A?'Estás en <b>Avanzado</b>. Si te abruma, vuelve a Sencillo; tu práctica sigue donde estaba.':'Estás en <b>Sencillo</b>: lo básico para empezar. Cuando lo domines, pasa a Avanzado.';
+ if(A)oHelp();try{localStorage.setItem('modo-practica',MODE)}catch(e){}}
+$('#mS').onchange=function(){MODE='s';applyMode();hold(['Modo <b>Sencillo</b>: compra y vende a mercado y pon un stop. Con esto ya entiendes cómo se mueve el precio.'])};
+$('#mA').onchange=function(){MODE='a';applyMode();hold(['Modo <b>Avanzado</b>: ahora puedes dejar órdenes con precio y aparecer en el libro. Empieza con <b>una</b> orden límite de compra por debajo del precio y mira qué pasa.'])};
+$('#oType').onchange=oHelp;$('#oPlace').onclick=placeOrd;
+try{MODE=localStorage.getItem('modo-practica')==='a'?'a':'s'}catch(e){}
+
+/* ===== revisión de ventas y vista previa ===== */
+var HOW='a mercado';
+function recSale(u,p,ac,how){S.sales=S.sales||[];S.sales.unshift({u:u,p:p,ac:ac/1,how:how,max:S.price,min:S.price});S.sales=S.sales.slice(0,8)}
+function revUi(){if(!$('#revList'))return;var L=S.sales||[];if(!L.length){$('#revList').innerHTML='Todavía no has vendido nada. Cuando vendas, aquí verás cuánto ganaste o perdiste y qué hizo el precio después.';return}
+ var h='<div style="margin-bottom:8px;font-size:15px;color:#e8edf6">Resultado total de tus ventas: <b class="'+(S.pl.real>=0?'up':'down')+'">'+(S.pl.real>=0?'+':'')+eur(S.pl.real*100)+'</b></div>';
+ L.forEach(function(e){e.max=Math.max(e.max,S.price);e.min=Math.min(e.min,S.price);
+  var g=(e.p/100-e.ac)*e.u,pct=e.ac>0?(e.p/100/e.ac-1)*100:0,now=S.price,d=(now-e.p)/100*e.u;
+  h+='<div style="border-top:1px solid #2a3447;padding:8px 0;color:#e8edf6">🔴 Vendiste <b>'+kg(e.u)+'</b> a <b>'+eur(e.p)+'</b> <span class="note">('+e.how+')</span><br>'+(e.ac>0?'Habías pagado de media '+eur(e.ac*100)+' → <b class="'+(g>=0?'up':'down')+'">'+(g>=0?'ganaste +':'perdiste ')+eur(Math.abs(g)*100)+' ('+(pct>=0?'+':'')+pct.toFixed(1).replace('.',',')+' %)</b>':'')+'<br><span class="note">Desde que vendiste: máximo '+eur(e.max)+' · mínimo '+eur(e.min)+' · ahora '+eur(now)+'</span><br>'+
+  (Math.abs(d)<0.005?'👀 El precio sigue igual que cuando vendiste.':(d>0?'👀 Hoy esos kilos valdrían <b>'+eur(d*100)+' más</b>: vendiste antes de que subiera.':'👀 Hoy esos kilos valdrían <b>'+eur(-d*100)+' menos</b>: vendiste antes de que bajara.'))+'</div>'});
+ h+='<p class="note" style="margin:6px 0 0">💡 Que el precio suba o baje <b>después</b> es suerte, no mide si vendiste bien. Lo que sí puedes juzgar: ¿vendiste por una razón (tu objetivo, tu stop) o por nervios?</p>';
+ $('#revList').innerHTML=h}
+function prevUi(){var e=$('#sellPrev');if(!e)return;var P=S.pl;if(P.kg<=0.001){e.innerHTML='';return}
+ var left=Math.min(KG,P.kg),rev=0,u=0;
+ S.bids.filter(function(o){return o.q>0.001&&!o.pl}).sort(function(a,b){return b.p-a.p||a.id-b.id}).forEach(function(o){if(left<=0)return;var t=Math.min(o.q,left);rev+=t*o.p/100;u+=t;left-=t});
+ if(u<0.001){e.innerHTML='👁️ Ahora mismo no hay compradores para tu venta.';return}
+ var ac=P.cost/P.kg,g=rev-ac*u;e.innerHTML='👁️ <b>Si vendes ahora '+kg(u)+' a mercado:</b> cobrarías unos <b>'+eur(rev*100)+'</b> → '+(g>=0?'<b class="up">ganarías ≈ +':'<b class="down">perderías ≈ ')+eur(Math.abs(g)*100)+'</b> frente a lo que pagaste.'+(left>0.001?' <span class="note">(no hay compradores para '+kg(left)+' más)</span>':'')}
+init();applyMode();ordList();start();window.__b={tick:tick,S:function(){return S}};
+})();
+</script></main></body></html>
