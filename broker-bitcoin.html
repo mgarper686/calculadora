@@ -40,6 +40,12 @@ select.w{width:100%;margin-top:3px}
 #pin .pb{padding:0 10px 9px;max-height:34vh;overflow:auto;line-height:1.45}
 #pin button{padding:2px 9px;font-size:14px;border-radius:8px}
 #pinOpen{position:fixed;right:10px;bottom:10px;z-index:60;border-radius:20px;padding:9px 13px;background:#5a47c9;border:0;font-weight:700;display:none}
+.exb{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.exb button{flex:1 1 30%;padding:10px 6px;font-weight:700}.exok{color:var(--up)}.exno{color:var(--down)}.exq{font-size:14px;margin-top:8px}
+.tu{font-size:13.5px;line-height:1.5}.tuc{background:var(--panel2);border:2px solid transparent;border-radius:12px;padding:6px;text-align:center;font-size:12.5px;font-weight:700}.tuc.on{border-color:#7c5cff}.tuc svg{background:transparent}
+.tur{display:grid;grid-template-columns:70px 1fr 40px;gap:6px;align-items:center;font-size:12.5px;margin:4px 0}.tur input{width:100%}
+#qz{position:fixed;left:8px;right:8px;bottom:8px;max-width:560px;margin:0 auto;z-index:70;background:#121a28;border:1px solid #7c5cff;border-radius:14px;box-shadow:0 8px 30px #000b;font-size:13px;display:none;padding-bottom:8px}
+#qz .ph{display:flex;align-items:center;gap:8px;padding:7px 10px}#qz .ph b{flex:1}#qz .qb{padding:0 10px;max-height:46vh;overflow:auto;line-height:1.45}#qz button{font-size:13px}#qz .exb button{padding:8px 4px}
+body.qzon #pin,body.qzon #pinOpen{display:none!important}
 .ev{padding:5px 0;border-bottom:1px solid #222b3b}.ev .t{font-size:12px;color:#aab6cc;margin-top:2px;line-height:1.4}
 </style></head><body><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px;background:#0b0f16;border-bottom:1px solid #2a3447;font:600 13px -apple-system,system-ui,sans-serif"><a href="mercado-tomates.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🍅 Tomates</a><a href="mercado-monedas.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🪙 Monedas</a><a href="broker-tomates.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">📈 Broker en vivo</a><a href="broker-bitcoin.html" style="background:#7c5cff;color:#fff;padding:7px 12px;border-radius:10px;text-decoration:none">₿ Bitcoin real</a></div><div id="strip" style="position:sticky;top:0;z-index:55;background:#0b0f16;border-bottom:2px solid #5a47c9;padding:6px 10px;font-size:13px;line-height:1.35;display:flex;gap:8px;align-items:center"><div id="stripTxt" style="flex:1;cursor:pointer"></div><button id="pause2" style="flex:0 0 auto;padding:8px 12px;font-weight:700;background:#2b3750">⏸ Pausa</button></div><main>
 <div class="top"><div><h1>₿ Broker Bitcoin <span class="note">(práctica con datos reales)</span></h1><div class="price" id="px">—</div> <span class="chg" id="chg"></span></div>
@@ -68,6 +74,10 @@ select.w{width:100%;margin-top:3px}
 <p><b>Cuerpo pequeño con mechas a los dos lados (peonza / doji)</b>: nadie ganó, hay duda. → <b>Esperar</b>.</p>
 <p><b>Mecha por barrida de liquidez 💧</b>: el precio pasó un instante por un máximo o mínimo (activando stops) y volvió. Suele ser una trampa para los que entraron en la rotura. → <b>Esperar</b> a ver si el precio se queda fuera o vuelve.</p>
 <p class="note">Son reglas generales de lectura, no predicen nada: la siguiente vela puede hacer lo contrario. Por eso siempre con pocas cantidades y un stop.</p></div></details></div>
+
+<div class="card" id="tuCard"><h2>📖 Tutorial de velas (infografía interactiva)</h2><div id="tuBody" class="tu"></div></div>
+
+<div class="card" id="exCard"><h2>🎓 Ejercicios de velas</h2><label class="note" style="display:block;margin-bottom:8px;color:var(--ink)"><input type="checkbox" id="qzChk" checked> Preguntarme «¿qué vela es?» cada vez que se cierre una vela</label><div id="exBody"></div></div>
 
 <div class="card" id="mapCard"><h2>📅 Lo que pasó de verdad (últimas 2 semanas)</h2>
 <svg id="mini" viewBox="0 0 300 74"></svg>
@@ -118,7 +128,7 @@ select.w{width:100%;margin-top:3px}
 <p><b>«Con prisa»</b> = comprar o vender <b>a mercado</b>: aceptas el precio que haya ya. Eso se come las órdenes del libro y <b>mueve</b> el precio.</p>
 <p><b>La ballena 🐋</b> es alguien con mucho dinero (una compra o venta enorme de golpe). Pasa el ratón por su marca en el gráfico para ver por qué actúa ahí.</p>
 <p class="note">Datos reales: velas de 6 horas de BTC-USD en Coinbase (4–19 dic 2026). Todo lo demás es una simulación con reglas simples y no hay estrategia que gane siempre. Solo práctica, no es consejo financiero.</p></details></div>
-</main><div id="pin"><div class="ph"><b>🧭 Qué haría ahora</b><span id="pinBadge"></span><button id="pinMin" title="Minimizar">▾</button><button id="pinX" title="Cerrar">✕</button></div><div class="pb" id="pinBody"></div></div><button id="pinOpen">🧭 Qué haría</button><div id="tipbox"></div>
+</main><div id="qz"></div><div id="pin"><div class="ph"><b>🧭 Qué haría ahora</b><span id="pinBadge"></span><button id="pinMin" title="Minimizar">▾</button><button id="pinX" title="Cerrar">✕</button></div><div class="pb" id="pinBody"></div></div><button id="pinOpen">🧭 Qué haría</button><div id="tipbox"></div>
 
 <script>
 (function(){
@@ -164,12 +174,13 @@ function init(){id=0;var i0=+$('#startSel').value;PATHS={};
  var pre=[],n,j,vals,o,cl,h,l,rr=mul(5+i0);
  for(n=-30;n<0;n++){vals=[];for(j=0;j<=TPC;j++)vals.push(tgtAt(n*TPC+j));o=vals[0];cl=vals[TPC];h=Math.max.apply(null,vals);l=Math.min.apply(null,vals);var jit=Math.abs(h-l)*.12+o*.0004;pre.push([Math.round(o),Math.round(h+jit*rr()),Math.round(l-jit*rr()),Math.round(cl),[]])}
  S.closes=pre.map(function(c){return c[3]});S.candles=pre.slice(-(NC-1));
+ S.arch=[];for(var k=0;k<pre.length;k++){var ra=rsiAll(S.closes.slice(0,k+1));S.arch.push({c:pre[k],pre:pre.slice(Math.max(0,k-11),k+1),rs:ra.length?ra[ra.length-1]:50})}
  S.price=r10(tgtAt(0));S.start=S.price;S.cur=[S.price,S.price,S.price,S.price,[]];
  calcV();S.Z=pickZ();seedBook();calcPools();
  $('#tape').innerHTML='';$('#hist').innerHTML='Todavía no has operado.';$('#revList').innerHTML='Todavía no has vendido.';$('#pstop').value='0';$('#oMsg').textContent='';
  say('Mira unos segundos antes de operar: ¿quién compra y quién vende? Pasa el ratón por el gráfico para entender cada cosa.');
  S.adv=null;$('#advBox').innerHTML='Esperando a que se cierre la primera vela… (mientras, pasa el ratón por una vela para ver su consejo)';
- ordList();render();mapUi()}
+ ordList();render();mapUi();EXS.q=null;exRender();QZ.p=null;qzUi()}
 function calcV(){var cs=S.candles.slice(-6),s=0;cs.forEach(function(c){s+=c[1]-c[2]});S.V=Math.max(150,s/Math.max(1,cs.length))}
 function spanNow(){var cs=S.candles.slice(-10).concat([S.cur]),hi=S.price,lo=S.price;cs.forEach(function(c){hi=Math.max(hi,c[1]);lo=Math.min(lo,c[2])});return {hi:hi,lo:lo,span:Math.max(hi-lo,S.V*1.2)}}
 function pickZ(){var need=spanNow().span*1.06/(ROWS-2);for(var i=0;i<ZS.length;i++)if(ZS[i]>=need)return ZS[i];return ZS[ZS.length-1]}
@@ -260,8 +271,9 @@ function tick(){S.tk++;S.T++;var tg=target();S.tg=tg;var gap=tg-S.price,rel=gap/
  if(S.tk%TPC===0)closeCandle();
  if(!S.quiet){clockUi();if(S.tk%24===0&&S.tk>=S.hold)coach('auto')}}
 function closeCandle(){var c=S.cur;S.cn++;S.closes.push(c[3]);if(S.closes.length>200)S.closes.shift();S.candles.push(c);if(S.candles.length>NC-1)S.candles.shift();
+ var _ra=rsiAll(S.closes);S.arch.push({c:c,pre:S.candles.slice(),rs:_ra.length?_ra[_ra.length-1]:50});if(S.arch.length>80)S.arch.shift();
  S.whales=S.whales.slice(-24);S.sweeps=S.sweeps.slice(-30);S.cur=[S.price,S.price,S.price,S.price,[]];calcV();S.Z=pickZ();calcPools();
- S.adv=analyze(c,S.candles.length-1,S.candles,false);if(!S.quiet){advUi(c);mapUi()}}
+ S.adv=analyze(c,S.candles.length-1,S.candles,false);if(!S.quiet){advUi(c);mapUi();qzAsk(c)}}
 function announceReal(){var idx=S.i0+S.T/STEP_T;if(idx>=DATA.length){if(idx===DATA.length)flash('🏁 <b>Fin de los datos reales</b> (último dato: 19 dic 2026). A partir de aquí el precio se mueve al azar.',9000);return}
  var c=DATA[idx],ch=(c[4]/c[1]-1)*100,rg=(c[2]-c[3])/c[1]*100;
  if(rg>3.5||Math.abs(ch)>2)flash('📅 <b>Esto pasó de verdad</b> ('+FMTD.format(new Date(c[0]*1000))+', hora de Madrid): en estas 6 horas el precio real '+(ch>=0?'subió ':'bajó ')+fmtN(Math.abs(ch),1)+' %, con máximo '+usd(c[2])+' y mínimo '+usd(c[3])+'. Un rango de '+fmtN(rg,1)+' %: <b>mucha prisa</b> en el mercado.',9000);
@@ -297,9 +309,10 @@ function drawRsi(){var a=rsiAll(S.closes.concat([S.cur[3]])).slice(-48),W=300,H=
  var v=a.length?a[a.length-1]:50;$('#rsit').innerHTML='RSI ahora: <b>'+Math.round(v)+'</b> · '+(v>=70?'🔥 <b>Sobrecompra</b>: casi todo ha sido subida. Posible agotamiento de compradores: <b>no es buen momento para perseguir</b>.':v<=30?'🧊 <b>Sobreventa</b>: casi todo ha sido bajada. Posible agotamiento de vendedores, pero <b>no es una señal de compra por sí sola</b>.':'Zona normal: no hay agotamiento claro.')}
 
 /* ===== análisis de velas: mechas, cuerpo, color, consejo ===== */
+var EX={rs:null,has:null};
 function analyze(c,i,cs,forming){var o=c[0],h=c[1],l=c[2],cl=c[3],rg=Math.max(1,h-l),body=Math.abs(cl-o),b=body/rg,up=(h-Math.max(o,cl))/rg,dn=(Math.min(o,cl)-l)/rg,green=cl>=o,
   win=cs.slice(Math.max(0,i-23),i+1),hi=-1,lo=1e12;win.forEach(function(x){hi=Math.max(hi,x[1]);lo=Math.min(lo,x[2])});
-  var pos=(cl-lo)/Math.max(1,hi-lo),ref=cs[Math.max(0,i-6)][3],tr=(cl/ref-1)*100,downT=tr<-1.0||pos<.3,upT=tr>1.0||pos>.7,nearTop=pos>.8,nearBot=pos<.2,rs=curRsi(),has=S.pl.btc>1e-9,
+  var pos=(cl-lo)/Math.max(1,hi-lo),ref=cs[Math.max(0,i-6)][3],tr=(cl/ref-1)*100,downT=tr<-1.0||pos<.3,upT=tr>1.0||pos>.7,nearTop=pos>.8,nearBot=pos<.2,rs=EX.rs!==null?EX.rs:curRsi(),has=EX.has!==null?EX.has:S.pl.btc>1e-9,
   A={name:'',emo:green?'🟩':'🟥',act:'w',what:'',do_:'',sw:c.sw||null,pct:(cl/o-1)*100,rg:rg},kind;
  if(rg<=1||b<.12&&up<.3&&dn<.3)kind='doji-plano';else if(b<.12)kind='doji';else if(dn>=.5&&up<=.18&&b<=.45)kind='martillo';else if(up>=.5&&dn<=.18&&b<=.45)kind='estrella';else if(b>=.72&&up<=.14&&dn<=.14)kind='maru';else if(b<=.33&&up>=.25&&dn>=.25)kind='peonza';else kind='normal';
  if(kind==='doji-plano'){A.name='Vela casi plana';A.what='Casi no se movió: poca actividad y ningún bando se impuso.';A.act='w';A.do_='<b>ESPERAR.</b> No hay información; operar por aburrimiento es el error típico.'}
@@ -327,12 +340,13 @@ function analyze(c,i,cs,forming){var o=c[0],h=c[1],l=c[2],cl=c[3],rg=Math.max(1,
   if(sw&&cl<h-.5*rg){A.act=has?'s':'w';A.do_='<b>'+(has?'PROTEGER / vender parte.':'ESPERAR.')+'</b> Subió para barrer stops y volvió: típica <b>trampa alcista</b>. No compres la rotura sin confirmación.'}
   else if(!sw&&cl>l+.5*rg){A.act='b';A.do_='<b>COMPRAR con mucha cautela, solo si la siguiente vela confirma.</b> Bajó a barrer los stops de los compradores y recuperó: típica <b>trampa bajista</b>. Stop bajo '+usd(l)+'.'}
   else A.do_+=' Si se queda fuera del rango, la rotura es real; si vuelve dentro, era una barrida.'}
+ A.kind=kind;
  if(forming)A.do_='<i>(Vela aún formándose: puede cambiar.)</i> '+A.do_;
  A.extra='Contexto: '+(rs>=70?'RSI alto ('+Math.round(rs)+'). ':rs<=30?'RSI bajo ('+Math.round(rs)+'). ':'')+(nearTop?'Cerca del máximo de 24 h. ':nearBot?'Cerca del mínimo de 24 h. ':'')+'Tendencia 6 h: '+pct(tr)+'.';
  return A}
 function badge(a){return '<span class="badge '+a.act+'">'+(a.act==='b'?'🟢 COMPRAR':a.act==='s'?'🔴 VENDER / PROTEGER':'🟡 ESPERAR')+'</span>'}
 var PINST='open',PINLAST='';
-function stripUi(a,f){var e=$('#stripTxt');if(!e)return;var x=a||f,t=(x.do_||'').replace(/<i>.*?<\/i>/g,'').replace(/<[^>]+>/g,''),k=t.indexOf('. '),sh=k>0?t.slice(0,k+1):t;if(sh.length<28&&k>0){var k2=t.indexOf('. ',k+2);sh=k2>0?t.slice(0,k2+1):t}if(sh.length>150)sh=sh.slice(0,147)+'…';
+function stripUi(a,f){var e=$('#stripTxt');if(!e)return;if(QZ.p&&!QZ.p.ans){e.setAttribute('data-h','');e.innerHTML='🕯️ <b>Contesta la pregunta de abajo</b>: ¿qué tipo de vela acaba de cerrar? <span class="note">(el consejo aparece al contestar)</span>';return}var x=a||f,t=(x.do_||'').replace(/<i>.*?<\/i>/g,'').replace(/<[^>]+>/g,''),k=t.indexOf('. '),sh=k>0?t.slice(0,k+1):t;if(sh.length<28&&k>0){var k2=t.indexOf('. ',k+2);sh=k2>0?t.slice(0,k2+1):t}if(sh.length>150)sh=sh.slice(0,147)+'…';
  var h='🧭 '+badge(x)+' <b>'+x.emo+' '+x.name.replace(/ \(.*\)/,'')+'</b> · '+sh+' <span class="note">▸ toca para ver más</span>';if(h!==e.getAttribute('data-h')){e.setAttribute('data-h',h);e.innerHTML=h}
  }
 function pinUi(){var P=$('#pin'),O=$('#pinOpen');try{PINST=localStorage.getItem('btc-pin')||PINST}catch(e){}
@@ -525,7 +539,121 @@ $('#mS').onchange=function(){MODE='s';applyMode()};$('#mA').onchange=function(){
 $('#oType').onchange=oHelp;$('#oPlace').onclick=placeOrd;
 $('#kgv').textContent=btc(KG());
 try{if(localStorage.getItem('modo-practica')==='a')MODE='a'}catch(e){}
+/* ===== ejercicios de velas ===== */
+var EXS={seen:{},ok:{},tot:{},round:{n:0,ok:0,tot:0},q:null},EXK={doji:['⚖️','Doji'],martillo:['🔨','Martillo'],estrella:['☄️','Estrella fugaz'],cuerpo:['🟩','Solo cuerpo'],peonza:['🌀','Peonza'],normal:['🕯️','Normal']};
+try{var _ex=JSON.parse(localStorage.getItem('btc-ex')||'null');if(_ex){EXS.seen=_ex.seen||{};EXS.ok=_ex.ok||{};EXS.tot=_ex.tot||{}}}catch(e){}
+function exSave(){try{localStorage.setItem('btc-ex',JSON.stringify({seen:EXS.seen,ok:EXS.ok,tot:EXS.tot}))}catch(e){}}
+function exKey(k){return k==='doji-plano'?'doji':k==='maru'?'cuerpo':k}
+function exAn(a,has){EX.rs=a.rs;EX.has=has;var A;try{A=analyze(a.c,a.pre.length-1,a.pre,false)}finally{EX.rs=null;EX.has=null}return A}
+function exNew(){var ar=S.arch.filter(function(a){return a.pre.length>=5&&!a.used});
+ if(ar.length<3){S.arch.forEach(function(a){a.used=false});ar=S.arch.filter(function(a){return a.pre.length>=5})}
+ ar=ar.slice().sort(function(){return Math.random()-.5}).slice(0,14);var best=null,bs=1e9,has=Math.random()<.5;
+ ar.forEach(function(a){var k=exKey(exAn(a,has).kind),s=(EXS.seen[k]||0)+Math.random()*.5;if(s<bs){bs=s;best=a}});
+ var A=exAn(best,has),k=exKey(A.kind);best.used=true;EXS.seen[k]=(EXS.seen[k]||0)+1;EXS.round.n++;
+ EXS.q={a:best,A:A,k:k,has:has,st:1};exSave()}
+function candSvg(cs,W,H,hl,lab){var n=cs.length,mn=1e12,mx=0;cs.forEach(function(c){mn=Math.min(mn,c[2]);mx=Math.max(mx,c[1])});
+ var pd=(mx-mn)*.08||1;mn-=pd;mx+=pd;var dx=W/(n+1),bw=Math.min(16,dx*.55),Y=function(v){return 8+(mx-v)/(mx-mn)*(H-24)},s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Velas">';
+ cs.forEach(function(c,i){var x=dx*(i+1),col=c[3]>=c[0]?'#26b36b':'#e5534b',last=i===n-1,yb=Y(Math.max(c[0],c[3])),hb=Math.max(2,Math.abs(Y(c[0])-Y(c[3])));
+  if(last&&hl)s+='<rect x="'+(x-dx/2).toFixed(1)+'" y="1" width="'+dx.toFixed(1)+'" height="'+(H-2)+'" rx="6" fill="#7c5cff22" stroke="#7c5cff" stroke-dasharray="4 3"/><text x="'+x.toFixed(1)+'" y="'+(H-4)+'" font-size="10" fill="#b9a8ff" text-anchor="middle">'+(lab||'esta')+'</text>';
+  s+='<line x1="'+x.toFixed(1)+'" x2="'+x.toFixed(1)+'" y1="'+Y(c[1]).toFixed(1)+'" y2="'+Y(c[2]).toFixed(1)+'" stroke="'+col+'" stroke-width="2"/><rect x="'+(x-bw/2).toFixed(1)+'" y="'+yb.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+hb.toFixed(1)+'" rx="1.5" fill="'+col+'"/>'});
+ return s+'</svg>'}
+function exSvg(q){return candSvg(q.a.pre.slice(-8),300,150,true,'esta')}
+function exStats(){var h='';Object.keys(EXK).forEach(function(k){var t=EXS.tot[k]||0;h+='<span style="white-space:nowrap">'+EXK[k][0]+' '+EXK[k][1]+' <b>'+(EXS.ok[k]||0)+'/'+t+'</b></span> '});
+ return '<div class="note" style="margin-top:8px;line-height:1.7">Tu historial (identificar la vela): '+h+'</div>'}
+function exBtns(opts,cls){return '<div class="exb">'+opts.map(function(o){return '<button data-ex="'+o[0]+'">'+o[1]+'</button>'}).join('')+'</div>'}
+function exRender(){var B=$('#exBody');if(!B)return;var q=EXS.q,R=EXS.round,h;
+ if(!q){h='<p style="margin:0 0 6px;font-size:13.5px">Practica lo que dice cada vela. Te enseño una vela real de este simulador con las anteriores y tú contestas <b>2 preguntas</b>: <b>1)</b> qué vela es, <b>2)</b> qué harías. Una ronda son <b>10 velas</b>. Nadie te mide: sirve para entrenar el ojo.</p><p class="note" style="margin:0 0 8px">Las velas salen de lo que ya ha pasado en el simulador. Si quieres velas nuevas, avanza con «+6 h» o «+1 día».</p><button id="exGo" style="background:#7c5cff;border:0;font-weight:700">▶ Empezar una ronda de 10</button>'+exStats()}
+ else if(q.done){var tt=R.tot||1,pc=Math.round(R.ok/tt*100);h='<h2 style="font-size:16px">🏁 Ronda terminada</h2><p style="font-size:15px;margin:4px 0"><b>'+R.ok+' de '+R.tot+'</b> aciertos ('+pc+' %)</p><p class="note" style="color:var(--ink);font-size:13.5px">'+(pc>=80?'Muy bien: ya distingues las velas. Lo siguiente es no operar por una sola vela: espera confirmación y usa stop.':pc>=55?'Vas bien. Repasa la «Guía de velas» y fíjate en el tamaño de la mecha frente al cuerpo.':'Normal al empezar. Mira primero el <b>cuerpo</b> (grande o pequeño) y luego las <b>mechas</b> (arriba o abajo). Prueba otra ronda.')+'</p><button id="exGo" style="background:#7c5cff;border:0;font-weight:700">🔁 Otra ronda</button>'+exStats()}
+ else{var A=q.A,c=q.a.c,head='<div class="note" style="display:flex;justify-content:space-between"><span>Vela <b>'+R.n+'</b> de 10</span><span>Aciertos: <b>'+R.ok+'</b>/'+R.tot+'</span></div>'+exSvg(q)+'<div class="note" style="margin-top:4px">La vela marcada: abrió <b>'+usd(c[0])+'</b> · máximo <b>'+usd(c[1])+'</b> · mínimo <b>'+usd(c[2])+'</b> · cerró <b>'+usd(c[3])+'</b>. (Verde = cerró más arriba de donde abrió.)</div>';
+  var k1=EXK[q.k];
+  if(q.st===1)h=head+'<div class="exq"><b>1) ¿Qué vela es la marcada?</b></div>'+exBtns(Object.keys(EXK).map(function(k){return [k,EXK[k][0]+' '+EXK[k][1]]}))+'<div class="note" style="margin-top:6px">Pista: mira el cuerpo (el rectángulo) y las mechas (las líneas finas). ¿Dónde está la mecha larga, si la hay?</div>';
+  else if(q.st===2)h=head+'<div class="exq">'+(q.ok1?'<span class="exok">✅ Correcto:</span> es '+k1[0]+' <b>'+k1[1]+'</b>.':'<span class="exno">❌ Era</span> '+k1[0]+' <b>'+k1[1]+'</b> (tú dijiste '+EXK[q.r1][0]+' '+EXK[q.r1][1]+').')+'</div><div class="exq"><b>2) ¿Qué harías?</b><br><span class="note" style="color:var(--ink)">'+(q.has?'Tienes <b>0,05 BTC</b> comprados.':'<b>No tienes</b> Bitcoin.')+' '+A.extra+'</span></div>'+exBtns([['w','🟡 Esperar'],['b','🟢 Comprar'],['s','🔴 Vender / proteger']]);
+  else{var ex=(!q.has&&A.act==='s')?'w':A.act,nm={w:'🟡 ESPERAR',b:'🟢 COMPRAR',s:'🔴 VENDER / PROTEGER'};
+   h=head+'<div class="exq">'+(q.ok1?'<span class="exok">✅</span>':'<span class="exno">❌</span>')+' Vela: '+k1[0]+' <b>'+k1[1]+'</b><br>'+(q.ok2?'<span class="exok">✅</span>':'<span class="exno">❌</span>')+' Acción: lo más prudente era <b>'+nm[ex]+'</b>'+(q.ok2?'':' (tú elegiste '+nm[q.r2]+')')+'</div>'+
+   '<div class="coach" style="margin-top:8px;font-size:13px;line-height:1.5"><b>'+A.emo+' '+A.name+'</b><p style="margin:6px 0">'+A.what+'</p><p style="margin:6px 0">'+A.do_+'</p>'+(!q.has&&A.act==='s'?'<p style="margin:6px 0">Como <b>no tienes</b> Bitcoin, aquí «vender» no aplica: lo correcto es <b>no comprar</b> y esperar.</p>':'')+'<p class="note" style="margin:6px 0 0">'+A.extra+'</p></div><p class="note" style="margin:6px 0">Son reglas de práctica: la vela siguiente puede hacer lo contrario. Por eso siempre poco y con stop.</p>'+
+   '<button id="exNext" style="background:#7c5cff;border:0;font-weight:700">'+(R.n>=10?'🏁 Ver resultado':'Siguiente vela ▶')+'</button>'}}
+ B.innerHTML=h}
+function exClick(e){var b=e.target.closest('button');if(!b)return;var q=EXS.q;
+ if(b.id==='exGo'){EXS.round={n:0,ok:0,tot:0};exNew();if(PINST==='open'){PINST='min';try{localStorage.setItem('btc-pin','min')}catch(e){}pinUi()}exRender();return}
+ if(b.id==='exNext'){if(EXS.round.n>=10)EXS.q={done:true};else exNew();exRender();return}
+ var v=b.getAttribute('data-ex');if(!v||!q||q.done)return;
+ if(q.st===1){q.r1=v;q.ok1=(v===q.k);q.st=2;EXS.tot[q.k]=(EXS.tot[q.k]||0)+1;if(q.ok1)EXS.ok[q.k]=(EXS.ok[q.k]||0)+1;exSave()}
+ else if(q.st===2){q.r2=v;var ex=(!q.has&&q.A.act==='s')?'w':q.A.act;q.ok2=(v===ex);q.st=3;EXS.round.tot+=2;EXS.round.ok+=(q.ok1?1:0)+(q.ok2?1:0)}
+ exRender()}
+$('#exBody').addEventListener('click',exClick);
+
+/* ===== tipos de vela + tutorial ===== */
+function kindOf(o,h,l,c){var rg=Math.max(1,h-l),body=Math.abs(c-o),b=body/rg,up=(h-Math.max(o,c))/rg,dn=(Math.min(o,c)-l)/rg,k;
+ if(rg<=1||b<.12&&up<.3&&dn<.3)k='doji-plano';else if(b<.12)k='doji';else if(dn>=.5&&up<=.18&&b<=.45)k='martillo';else if(up>=.5&&dn<=.18&&b<=.45)k='estrella';else if(b>=.72&&up<=.14&&dn<=.14)k='maru';else if(b<=.33&&up>=.25&&dn>=.25)k='peonza';else k='normal';
+ return k}
+var KI={
+ doji:{emo:'⚖️',name:'Doji',sh:[[50,88,14,51],[51,88,14,50]],rule:'Cuerpo menor del 12 % del tamaño total de la vela.',how:'Casi no tiene cuerpo: abrió y cerró casi en el mismo precio, y suele tener mechas a los dos lados.',who:'<b>Nadie ganó.</b> El precio subió y bajó, pero volvió al punto de partida.',means:'<b>Duda.</b> Compradores y vendedores están igualados. Importa dónde sale: tras una subida larga avisa de que los compradores se cansan; tras una bajada, de que los vendedores se cansan.',do_:'<b>ESPERAR.</b> Mira la vela siguiente: si cierra con fuerza hacia un lado, ahí está la pista.',err:'Entrar «porque ahora cambia». Un doji solo avisa, no confirma.'},
+ martillo:{emo:'🔨',name:'Martillo',sh:[[76,92,20,90],[90,92,20,76]],rule:'Mecha de abajo ≥ 50 % de la vela, mecha de arriba ≤ 18 % y cuerpo ≤ 45 %.',how:'Cuerpo pequeño arriba y una <b>mecha larga hacia abajo</b>.',who:'Los vendedores hundieron el precio, pero <b>los compradores lo devolvieron arriba</b> antes de cerrar.',means:'Hubo <b>demanda</b> en ese suelo. Tras una bajada puede marcar un suelo; en mitad de una subida no dice casi nada.',do_:'<b>ESPERAR CONFIRMACIÓN.</b> Si la siguiente vela cierra verde, comprar poco con el stop justo bajo la mecha.',err:'Comprar el martillo sin esperar a la vela siguiente.'},
+ estrella:{emo:'☄️',name:'Estrella fugaz',sh:[[14,84,12,26],[26,84,12,14]],rule:'Mecha de arriba ≥ 50 % de la vela, mecha de abajo ≤ 18 % y cuerpo ≤ 45 %.',how:'Cuerpo pequeño abajo y una <b>mecha larga hacia arriba</b>.',who:'Los compradores empujaron el precio arriba, pero <b>los vendedores lo tiraron abajo</b> antes de cerrar.',means:'Hubo <b>oferta</b> en ese techo. Tras una subida puede marcar un máximo.',do_:'<b>NO COMPRAR ahí.</b> Si tienes bitcoin, proteger: subir el stop o vender una parte.',err:'Comprar «porque está subiendo» justo donde otros vendieron.'},
+ cuerpo:{emo:'🟩',name:'Solo cuerpo (sin mechas)',sh:[[15,87,13,85],[85,87,13,15]],rule:'Cuerpo ≥ 72 % de la vela y cada mecha ≤ 14 %.',how:'Cuerpo grande y casi sin mechas (en otros sitios la llaman marubozu).',who:'<b>Un bando dominó toda la vela</b>: el otro casi no apareció.',means:'<b>Fuerza, pero también prisa.</b> Si el precio ya venía muy subido o muy bajado, puede estar agotándose.',do_:'<b>Verde:</b> no perseguirla; esperar un retroceso, o comprar poco con stop bajo su mínimo. <b>Roja:</b> no comprar para «pillar el suelo»; si tienes, respeta tu stop.',err:'Entrar tarde detrás de la vela grande.'},
+ peonza:{emo:'🌀',name:'Peonza',sh:[[46,85,17,56],[56,85,17,46]],rule:'Cuerpo ≤ 33 % y cada mecha ≥ 25 % de la vela.',how:'Cuerpo pequeño con <b>mechas a los dos lados</b>.',who:'Los dos bandos tuvieron prisa y <b>se anularon</b>.',means:'Lucha sin ganador: mucha agitación y ninguna dirección.',do_:'<b>ESPERAR.</b> Es cuando más gente se equivoca por entrar pronto.',err:'Entrar en medio del ruido.'},
+ normal:{emo:'🕯️',name:'Vela normal',sh:[[30,74,22,64],[64,74,22,30]],rule:'Todo lo que no encaja en las anteriores.',how:'Cuerpo mediano y mechas pequeñas.',who:'Ganó un bando, con algo de resistencia del otro.',means:'Movimiento ordenado, <b>sin sorpresa</b>.',do_:'<b>ESPERAR / MANTENER.</b> Si estás dentro, sube el stop poco a poco.',err:'Inventarte una señal donde no la hay.'}};
+function mini(sh,W,H){var s='<svg viewBox="0 0 '+W+' '+H+'" style="background:transparent">',Y=function(v){return 6+(100-v)/100*(H-12)};
+ sh.forEach(function(q,i){var o=q[0],h=q[1],l=q[2],c=q[3],x=W*(i+1)/(sh.length+1),col=c>=o?'#26b36b':'#e5534b',bt=Math.max(o,c),bb=Math.min(o,c);
+  s+='<line x1="'+x+'" x2="'+x+'" y1="'+Y(h)+'" y2="'+Y(l)+'" stroke="'+col+'" stroke-width="2.5"/><rect x="'+(x-10)+'" y="'+Y(bt)+'" width="20" height="'+Math.max(2,Y(bb)-Y(bt))+'" rx="2" fill="'+col+'"/>'});return s+'</svg>'}
+var TU={tab:'anat',part:null,kind:'martillo',step:0,b:{o:30,c:64,h:74,l:22}},
+ TABS=[['anat','① Anatomía'],['tipos','② Los 6 tipos'],['build','③ Constrúyela'],['pasos','④ Cómo decidir']],
+ PARTS=[['verde','🟩 Verde'],['roja','🟥 Roja'],['cuerpo','Cuerpo'],['msup','Mecha de arriba'],['minf','Mecha de abajo'],['max','Máximo'],['min','Mínimo'],['abrio','Abrió'],['cerro','Cerró']],
+ PX={verde:'<b>🟩 Verde</b>: el precio <b>cerró más arriba</b> de donde abrió. Ganaron los compradores.',roja:'<b>🟥 Roja</b>: el precio <b>cerró más abajo</b> de donde abrió. Ganaron los vendedores.',cuerpo:'<b>Cuerpo</b>: la distancia entre donde abrió y donde cerró. Cuanto más grande, más fuerza (y más prisa) hubo.',msup:'<b>Mecha de arriba</b>: hasta dónde subió el precio y lo rechazaron. Larga = había vendedores esperando arriba.',minf:'<b>Mecha de abajo</b>: hasta dónde bajó el precio y lo devolvieron. Larga = había compradores esperando abajo.',max:'<b>Máximo</b>: el precio más alto que tocó durante la vela.',min:'<b>Mínimo</b>: el precio más bajo que tocó durante la vela.',abrio:'<b>Abrió</b>: el precio al empezar la vela. (Aquí cada vela dura 1 hora simulada.)',cerro:'<b>Cerró</b>: el último precio de la vela. Es el que decide el color.'};
+function tuOp(tok){return ' opacity="'+((!TU.part||tok.split(' ').indexOf(TU.part)>=0)?1:.18)+'"'}
+function tuAnat(){var H=210,Y=function(v){return 8+(100-v)/100*(H-16)},bw=40,s='<svg viewBox="0 0 300 '+(H+16)+'" style="background:#10161f">';
+ [[100,'verde',25,70,'#26b36b',-1],[220,'roja',70,25,'#e5534b',1]].forEach(function(d){var cx=d[0],nm=d[1],o=d[2],c=d[3],col=d[4],side=d[5],top=Math.max(o,c),bot=Math.min(o,c),yo=Y(o),yc=Y(c),tx=cx+side*(bw/2+8),an=side<0?'end':'start';
+  s+='<line'+tuOp(nm+' msup')+' x1="'+cx+'" x2="'+cx+'" y1="'+Y(90)+'" y2="'+Y(top)+'" stroke="'+col+'" stroke-width="4"/><line'+tuOp(nm+' minf')+' x1="'+cx+'" x2="'+cx+'" y1="'+Y(bot)+'" y2="'+Y(8)+'" stroke="'+col+'" stroke-width="4"/><rect'+tuOp(nm+' cuerpo')+' x="'+(cx-bw/2)+'" y="'+Y(top)+'" width="'+bw+'" height="'+(Y(bot)-Y(top))+'" rx="3" fill="'+col+'"/>'+
+  '<text'+tuOp(nm+' max')+' x="'+tx+'" y="'+(Y(90)+4)+'" font-size="11" fill="#cfd8e8" text-anchor="'+an+'">máx.</text><text'+tuOp(nm+' min')+' x="'+tx+'" y="'+(Y(8)+4)+'" font-size="11" fill="#cfd8e8" text-anchor="'+an+'">mín.</text>'+
+  '<text'+tuOp(nm+' abrio')+' x="'+tx+'" y="'+(yo+4)+'" font-size="11" fill="#cfd8e8" text-anchor="'+an+'">abrió</text><text'+tuOp(nm+' cerro')+' x="'+tx+'" y="'+(yc+4)+'" font-size="11" fill="#cfd8e8" text-anchor="'+an+'">cerró</text>'+
+  '<text'+tuOp(nm)+' x="'+cx+'" y="'+(H+12)+'" font-size="12" font-weight="700" fill="'+col+'" text-anchor="middle">'+(nm==='verde'?'VERDE: sube':'ROJA: baja')+'</text>'});
+ return s+'</svg>'}
+function tuBuildSvg(){var b=TU.b;return candSvg([[b.o,b.h,b.l,b.c]],200,170,false).replace('<svg ','<svg style="background:#10161f;max-width:200px;margin:0 auto" ')}
+function tuBuildTxt(){var b=TU.b,rg=Math.max(1,b.h-b.l),body=Math.abs(b.c-b.o)/rg*100,up=(b.h-Math.max(b.o,b.c))/rg*100,dn=(Math.min(b.o,b.c)-b.l)/rg*100,k=exKey(kindOf(b.o,b.h,b.l,b.c)),K=KI[k];
+ return '<div style="font-size:15px;margin:6px 0"><b>'+K.emo+' '+K.name+'</b> <span class="note">· '+(b.c>=b.o?'🟩 verde':'🟥 roja')+'</span></div><div class="note" style="margin-bottom:6px">Cuerpo <b>'+Math.round(body)+' %</b> · mecha de arriba <b>'+Math.round(up)+' %</b> · mecha de abajo <b>'+Math.round(dn)+' %</b> (del tamaño total de la vela).</div><div>'+K.how+' '+K.who+'</div><div class="note" style="margin-top:6px">Regla: '+K.rule+'</div>'}
+function tuBuild(){var b=TU.b,sl=[['o','Abre'],['c','Cierra'],['h','Máximo'],['l','Mínimo']];
+ return '<p style="margin:0 0 6px">Mueve los deslizadores y mira cómo cambia la vela y su nombre. El tamaño total de la vela es la distancia entre el máximo y el mínimo.</p><div>'+sl.map(function(s){return '<div class="tur"><span>'+s[1]+'</span><input type="range" min="0" max="100" value="'+b[s[0]]+'" data-sl="'+s[0]+'"><b id="tuV'+s[0]+'">'+b[s[0]]+'</b></div>'}).join('')+'</div><div class="note" style="margin:6px 0 2px">Probar un ejemplo:</div><div class="exb" style="margin-top:0">'+Object.keys(KI).map(function(k){return '<button data-pre="'+k+'" style="flex:1 1 30%;padding:6px 2px;font-size:12.5px">'+KI[k].emo+' '+KI[k].name.replace(/ \(.*\)/,'')+'</button>'}).join('')+'</div><div id="tuBsvg" style="margin-top:8px">'+tuBuildSvg()+'</div><div id="tuBtxt">'+tuBuildTxt()+'</div>'}
+function tuBuildUpd(){$('#tuBsvg').innerHTML=tuBuildSvg();$('#tuBtxt').innerHTML=tuBuildTxt();['o','c','h','l'].forEach(function(k){var e=document.querySelector('[data-sl="'+k+'"]');if(e&&+e.value!==TU.b[k])e.value=TU.b[k];$('#tuV'+k).textContent=TU.b[k]})}
+var STEPS=[
+ {t:'1 · Mira el color',x:'🟩 <b>Verde</b>: cerró más alto de lo que abrió, ganaron los <b>compradores</b>. 🟥 <b>Roja</b>: cerró más bajo, ganaron los <b>vendedores</b>. Es lo primero, pero lo que menos dice por sí solo.',v:function(){return mini([[30,74,22,64],[64,74,22,30]],200,110)}},
+ {t:'2 · Mira el cuerpo',x:'<b>Cuerpo grande</b> = un bando tuvo mucha fuerza (y mucha prisa). <b>Cuerpo pequeño</b> = duda. Compara siempre el cuerpo con el tamaño total de la vela.',v:function(){return mini([[15,87,13,85],[30,74,22,64],[48,80,20,53]],260,110)}},
+ {t:'3 · Mira las mechas',x:'<b>Mecha larga abajo</b>: compradores defendieron un suelo (🔨 martillo). <b>Mecha larga arriba</b>: vendedores defendieron un techo (☄️ estrella fugaz). <b>Mechas a los dos lados</b>: pelea sin ganador (🌀 peonza).',v:function(){return mini([[76,92,20,90],[14,84,12,26],[46,85,17,56]],260,110)}},
+ {t:'4 · Mira el contexto',x:'La misma vela dice cosas distintas según dónde salga. Pregúntate: ¿venía de <b>subir</b> o de <b>bajar</b>? ¿Está cerca del <b>máximo o mínimo de 24 h</b>? ¿El <b>RSI</b> está alto (más de 70) o bajo (menos de 30)? Un martillo tras una caída fuerte importa; en mitad de una subida casi nada.',v:function(){return candSvg([[100,102,96,97],[97,98,92,93],[93,94,88,89],[89,90,83,84],[82,88,76,87]],260,120,true,'martillo')}},
+ {t:'5 · Espera confirmación y protégete',x:'Una vela sola no predice nada. <b>Espera a la siguiente</b>: ¿confirma? Si entras, que sea con <b>poco dinero</b> y un <b>stop justo detrás de la mecha</b>. Si el precio lo rompe, sales: la idea falló.',v:function(){return candSvg([[100,102,96,97],[97,98,92,93],[93,94,88,89],[89,90,83,84],[82,88,76,87],[87,96,86,95]],260,120,true,'confirma')},btn:1}];
+function tuRender(){var B=$('#tuBody');if(!B)return;var h='<div class="exb" style="margin-top:0">'+TABS.map(function(x){return '<button data-tab="'+x[0]+'" style="flex:1 1 22%;padding:8px 2px;font-size:12px;'+(TU.tab===x[0]?'background:#7c5cff;border:0':'')+'">'+x[1]+'</button>'}).join('')+'</div><div style="margin-top:8px">';
+ if(TU.tab==='anat')h+='<p style="margin:0 0 6px">Una vela resume <b>una hora</b> de mercado en una figura. Toca una pieza para verla resaltada.</p>'+tuAnat()+'<div class="exb" style="margin-top:6px">'+PARTS.map(function(p){return '<button data-part="'+p[0]+'" style="flex:1 1 28%;padding:6px 2px;font-size:12.5px;'+(TU.part===p[0]?'background:#7c5cff;border:0':'')+'">'+p[1]+'</button>'}).join('')+'</div><div class="coach" style="margin-top:8px">'+(TU.part?PX[TU.part]:'Toca una pieza para entenderla. Toca otra vez la misma para quitar el resaltado.')+'</div>';
+ else if(TU.tab==='tipos'){var K=KI[TU.kind];h+='<p style="margin:0 0 6px">Estos son los 6 tipos que reconoce este simulador. Cada uno se muestra en verde y en roja. Toca uno.</p><div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px">'+Object.keys(KI).map(function(k){return '<button class="tuc'+(TU.kind===k?' on':'')+'" data-kind="'+k+'">'+mini(KI[k].sh,120,84)+'<div>'+KI[k].emo+' '+KI[k].name.replace(/ \(.*\)/,'')+'</div></button>'}).join('')+'</div><div class="coach" style="margin-top:8px"><b style="font-size:15px">'+K.emo+' '+K.name+'</b><p style="margin:6px 0"><b>Cómo se ve:</b> '+K.how+'</p><p style="margin:6px 0"><b>Qué pasó:</b> '+K.who+'</p><p style="margin:6px 0"><b>Qué suele indicar:</b> '+K.means+'</p><p style="margin:6px 0"><b>Qué hacer:</b> '+K.do_+'</p><p style="margin:6px 0"><b>Error típico:</b> '+K.err+'</p><p class="note" style="margin:6px 0 0">Regla en este simulador: '+K.rule+'</p></div>';}
+ else if(TU.tab==='build')h+=tuBuild();
+ else{var S2=STEPS[TU.step];h+='<div class="note">Paso '+(TU.step+1)+' de '+STEPS.length+'</div><div style="height:6px;background:#2a3447;border-radius:3px;margin:4px 0 8px"><i style="display:block;height:100%;width:'+((TU.step+1)/STEPS.length*100)+'%;background:#7c5cff;border-radius:3px"></i></div><b style="font-size:15px">'+S2.t+'</b><div style="max-width:300px;margin:6px auto">'+S2.v()+'</div><div class="coach" style="font-size:13.5px">'+S2.x+'</div><div class="exb"><button data-step="-1"'+(TU.step?'':' disabled style="opacity:.4"')+'>◀ Anterior</button>'+(TU.step<STEPS.length-1?'<button data-step="1" style="background:#7c5cff;border:0">Siguiente ▶</button>':'<button id="tuGoEx" style="background:#7c5cff;border:0">🎓 Ir a los ejercicios</button>')+'</div>'}
+ B.innerHTML=h+'</div>'}
+function tuClick(e){var b=e.target.closest('button');if(!b)return;
+ if(b.getAttribute('data-tab')){TU.tab=b.getAttribute('data-tab');tuRender();return}
+ if(b.getAttribute('data-part')){var v=b.getAttribute('data-part');TU.part=TU.part===v?null:v;tuRender();return}
+ if(b.getAttribute('data-kind')){TU.kind=b.getAttribute('data-kind');tuRender();return}
+ if(b.getAttribute('data-pre')){var sh=KI[b.getAttribute('data-pre')].sh[0];TU.b={o:sh[0],h:sh[1],l:sh[2],c:sh[3]};tuBuildUpd();return}
+ if(b.getAttribute('data-step')){TU.step=Math.max(0,Math.min(STEPS.length-1,TU.step+(+b.getAttribute('data-step'))));tuRender();return}
+ if(b.id==='tuGoEx'){$('#exCard').scrollIntoView({behavior:'smooth',block:'start'})}}
+function tuInput(e){var k=e.target.getAttribute('data-sl');if(!k)return;var b=TU.b;b[k]=+e.target.value;b.h=Math.max(b.h,b.o,b.c);b.l=Math.min(b.l,b.o,b.c);tuBuildUpd()}
+$('#tuBody').addEventListener('click',tuClick);$('#tuBody').addEventListener('input',tuInput);tuRender();
+
+/* ===== pregunta al cerrar cada vela ===== */
+var QZ={on:true,p:null,ok:0,tot:0};
+try{if(localStorage.getItem('btc-qz')==='0'){QZ.on=false;$('#qzChk').checked=false}}catch(e){}
+function qzAsk(c){if(!QZ.on||!S.adv)return;QZ.p={c:c,A:S.adv,k:exKey(S.adv.kind),pre:S.candles.slice(-6),ans:null};$('#advBox').innerHTML='<span class="note">🕯️ Contesta primero la pregunta de abajo: ¿qué tipo de vela es?</span>';qzUi();stripUi(S.adv,S.adv)}
+function qzUi(){var Q=$('#qz'),p=QZ.p;document.body.classList.toggle('qzon',!!p);if(!p){Q.style.display='none';Q.innerHTML='';return}Q.style.display='block';
+ var h='<div class="ph"><b>🕯️ '+(p.ans?'Resultado':'¿Qué vela acaba de cerrar?')+'</b><span class="note">Aciertos '+QZ.ok+'/'+QZ.tot+'</span><button id="qzX" title="Saltar">✕</button></div><div class="qb">'+candSvg(p.pre,300,96,true,'cerró');
+ if(!p.ans)h+='<div class="exb" style="margin-top:4px">'+Object.keys(KI).map(function(k){return '<button data-qz="'+k+'">'+KI[k].emo+' '+KI[k].name.replace(/ \(.*\)/,'')+'</button>'}).join('')+'</div>';
+ else{var A=p.A,K=KI[p.k];h+='<div style="margin:6px 0">'+(p.ok?'<span class="exok">✅ Correcto:</span> ':'<span class="exno">❌ Era</span> ')+K.emo+' <b>'+K.name+'</b>'+(p.ok?'.':' (tú dijiste '+KI[p.ans].emo+' '+KI[p.ans].name+').')+'</div><div>'+badge(A)+' '+A.what+'</div><div style="margin-top:4px">'+A.do_+'</div><div class="exb"><button id="qzNext" style="background:#7c5cff;border:0;font-weight:700">Seguir ▶</button><button id="qzOff" style="flex:1 1 40%;font-weight:400">No preguntar más</button></div>'}
+ Q.innerHTML=h+'</div>'}
+function qzClick(e){var b=e.target.closest('button');if(!b)return;var p=QZ.p;if(!p)return;
+ if(b.id==='qzX'||b.id==='qzNext'){QZ.p=null;qzUi();advUi();pinUi();return}
+ if(b.id==='qzOff'){QZ.on=false;$('#qzChk').checked=false;try{localStorage.setItem('btc-qz','0')}catch(x){}QZ.p=null;qzUi();advUi();pinUi();return}
+ var v=b.getAttribute('data-qz');if(!v||p.ans)return;p.ans=v;p.ok=(v===p.k);QZ.tot++;if(p.ok)QZ.ok++;EXS.tot[p.k]=(EXS.tot[p.k]||0)+1;if(p.ok)EXS.ok[p.k]=(EXS.ok[p.k]||0)+1;exSave();
+ advUi();qzUi();pinUi();exRender()}
+$('#qz').addEventListener('click',qzClick);
+$('#qzChk').onchange=function(){QZ.on=this.checked;try{localStorage.setItem('btc-qz',QZ.on?'1':'0')}catch(e){}if(!QZ.on&&QZ.p){QZ.p=null;qzUi();advUi();pinUi()}};
+
 applyMode();init();start();
-window.__dbg={S:function(){return S},skip:skip,tick:tick,DATA:DATA};
+window.__dbg={S:function(){return S},skip:skip,tick:tick,DATA:DATA,kindOf:kindOf,analyze:analyze,EX:EX,KI:KI,QZ:QZ,exKey:exKey};
 })();
 </script></body></html>
