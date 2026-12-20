@@ -41,7 +41,7 @@ select.w{width:100%;margin-top:3px}
 #pin button{padding:2px 9px;font-size:14px;border-radius:8px}
 #pinOpen{position:fixed;right:10px;bottom:10px;z-index:60;border-radius:20px;padding:9px 13px;background:#5a47c9;border:0;font-weight:700;display:none}
 .ev{padding:5px 0;border-bottom:1px solid #222b3b}.ev .t{font-size:12px;color:#aab6cc;margin-top:2px;line-height:1.4}
-</style></head><body><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px;background:#0b0f16;border-bottom:1px solid #2a3447;font:600 13px -apple-system,system-ui,sans-serif"><a href="mercado-tomates.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🍅 Tomates</a><a href="mercado-monedas.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🪙 Monedas</a><a href="broker-tomates.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">📈 Broker en vivo</a><a href="broker-bitcoin.html" style="background:#7c5cff;color:#fff;padding:7px 12px;border-radius:10px;text-decoration:none">₿ Bitcoin real</a></div><div id="strip" style="position:sticky;top:0;z-index:55;background:#0b0f16;border-bottom:2px solid #5a47c9;padding:6px 10px;font-size:13px;line-height:1.35;cursor:pointer"></div><main>
+</style></head><body><div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px;background:#0b0f16;border-bottom:1px solid #2a3447;font:600 13px -apple-system,system-ui,sans-serif"><a href="mercado-tomates.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🍅 Tomates</a><a href="mercado-monedas.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🪙 Monedas</a><a href="broker-tomates.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">📈 Broker en vivo</a><a href="broker-bitcoin.html" style="background:#7c5cff;color:#fff;padding:7px 12px;border-radius:10px;text-decoration:none">₿ Bitcoin real</a></div><div id="strip" style="position:sticky;top:0;z-index:55;background:#0b0f16;border-bottom:2px solid #5a47c9;padding:6px 10px;font-size:13px;line-height:1.35;display:flex;gap:8px;align-items:center"><div id="stripTxt" style="flex:1;cursor:pointer"></div><button id="pause2" style="flex:0 0 auto;padding:8px 12px;font-weight:700;background:#2b3750">⏸ Pausa</button></div><main>
 <div class="top"><div><h1>₿ Broker Bitcoin <span class="note">(práctica con datos reales)</span></h1><div class="price" id="px">—</div> <span class="chg" id="chg"></span></div>
 <div style="text-align:right"><div class="live" id="live">● EN VIVO</div><div id="clock" style="font-size:12px;color:#8b97ab;margin-bottom:3px"></div><button id="pause" data-tip="⏸ Para el tiempo para que puedas leer con calma. Con la simulación en pausa puedes pasar el ratón por cualquier cosa del gráfico (ballenas, velas, liquidez) y leer la explicación.">⏸ Pausa</button> <select id="spd" data-tip="⏱️ Velocidad. Cada vela del gráfico es <b>1 hora real</b>. En «Lento» una vela dura 1 minuto de verdad; «Muy lento» unos 2 minutos."><option value="0.15">Muy lento</option><option value="0.3" selected>Lento</option><option value="0.75">Normal</option><option value="1.5">Rápido</option><option value="4">Muy rápido</option></select></div></div>
 <div id="flash"></div>
@@ -332,9 +332,9 @@ function analyze(c,i,cs,forming){var o=c[0],h=c[1],l=c[2],cl=c[3],rg=Math.max(1,
  return A}
 function badge(a){return '<span class="badge '+a.act+'">'+(a.act==='b'?'🟢 COMPRAR':a.act==='s'?'🔴 VENDER / PROTEGER':'🟡 ESPERAR')+'</span>'}
 var PINST='open',PINLAST='';
-function stripUi(a,f){var e=$('#strip');if(!e)return;var x=a||f,t=(x.do_||'').replace(/<i>.*?<\/i>/g,'').replace(/<[^>]+>/g,''),k=t.indexOf('. '),sh=k>0?t.slice(0,k+1):t;if(sh.length<28&&k>0){var k2=t.indexOf('. ',k+2);sh=k2>0?t.slice(0,k2+1):t}if(sh.length>150)sh=sh.slice(0,147)+'…';
+function stripUi(a,f){var e=$('#stripTxt');if(!e)return;var x=a||f,t=(x.do_||'').replace(/<i>.*?<\/i>/g,'').replace(/<[^>]+>/g,''),k=t.indexOf('. '),sh=k>0?t.slice(0,k+1):t;if(sh.length<28&&k>0){var k2=t.indexOf('. ',k+2);sh=k2>0?t.slice(0,k2+1):t}if(sh.length>150)sh=sh.slice(0,147)+'…';
  var h='🧭 '+badge(x)+' <b>'+x.emo+' '+x.name.replace(/ \(.*\)/,'')+'</b> · '+sh+' <span class="note">▸ toca para ver más</span>';if(h!==e.getAttribute('data-h')){e.setAttribute('data-h',h);e.innerHTML=h}
- e.className=x.act}
+ }
 function pinUi(){var P=$('#pin'),O=$('#pinOpen');try{PINST=localStorage.getItem('btc-pin')||PINST}catch(e){}
  if(PINST==='closed'){stripUi(S.adv,analyze(S.cur,S.candles.length,S.candles.concat([S.cur]),true));P.style.display='none';O.style.display='block';document.body.style.paddingBottom='0';return}
  O.style.display='none';P.style.display='block';var f=analyze(S.cur,S.candles.length,S.candles.concat([S.cur]),true),a=S.adv||f,h;stripUi(S.adv,f);
@@ -511,13 +511,14 @@ function sell(){var r=doSell(KG());coach('sell',r);render();hist()}
 function start(){clearInterval(timer);timer=setInterval(function(){if(paused)return;tick();if(speed>2&&S.tk%3){return}render();if(S.tk%TPC===1){hist();ordList()}},Math.round(450/speed))}
 $('#bBuy').onclick=buy;$('#bSell').onclick=sell;$('#bAll').onclick=function(){var r=doSell(S.pl.btc);coach('sell',r);render();hist()};
 $('#kgm').onclick=function(){KI=Math.max(0,KI-1);$('#kgv').textContent=btc(KG());render()};$('#kgp').onclick=function(){KI=Math.min(KGS.length-1,KI+1);$('#kgv').textContent=btc(KG());render()};
-$('#pause').onclick=function(){paused=!paused;this.textContent=paused?'▶ Seguir':'⏸ Pausa';$('#live').textContent=paused?'⏸ EN PAUSA (puedes mirar tranquilo)':'● EN VIVO';$('#live').className='live'+(paused?' p':'')};
+function togglePause(){paused=!paused;$('#pause').textContent=paused?'▶ Seguir':'⏸ Pausa';$('#pause2').textContent=paused?'▶ Seguir':'⏸ Pausa';$('#pause2').style.background=paused?'#8a6d12':'#2b3750';$('#live').textContent=paused?'⏸ EN PAUSA (puedes mirar tranquilo)':'● EN VIVO';$('#live').className='live'+(paused?' p':'')}
+$('#pause').onclick=togglePause;$('#pause2').onclick=togglePause;
 $('#spd').onchange=function(){speed=+this.value;start()};
 $('#pstop').onchange=function(){S.pl.stopFix=null;setStop();stopX();$('#stopX').style.display='block';coach('auto');render()};
 $('#stopQ').onclick=function(){var d=$('#stopX');d.style.display=d.style.display==='block'?'none':'block'};
 $('#bReset').onclick=function(){init()};$('#startSel').onchange=function(){init()};
 $('#skip6').onclick=function(){skip(STEP_T)};$('#skip24').onclick=function(){skip(STEP_T*4)};
-$('#strip').onclick=function(){try{localStorage.setItem('btc-pin','open')}catch(e){}PINST='open';pinUi();$('#pinBody').scrollTop=0};
+$('#stripTxt').onclick=function(){try{localStorage.setItem('btc-pin','open')}catch(e){}PINST='open';pinUi();$('#pinBody').scrollTop=0};
 $('#pinX').onclick=function(){try{localStorage.setItem('btc-pin','closed')}catch(e){}PINST='closed';pinUi()};$('#pinOpen').onclick=function(){try{localStorage.setItem('btc-pin','open')}catch(e){}PINST='open';pinUi()};$('#pinMin').onclick=function(){PINST=PINST==='min'?'open':'min';try{localStorage.setItem('btc-pin',PINST)}catch(e){}pinUi()};
 $('#liqChk').onchange=function(){SHOWLIQ=this.checked;render()};
 $('#mS').onchange=function(){MODE='s';applyMode()};$('#mA').onchange=function(){MODE='a';applyMode()};
