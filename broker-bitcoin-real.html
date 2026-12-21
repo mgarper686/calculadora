@@ -10,6 +10,7 @@ h2{font-size:15px;margin:0 0 6px}
 .price{font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
 .chg{font-size:14px;font-weight:700;margin-top:3px}.up{color:var(--up)}.down{color:var(--down)}
 .live{font-size:12.5px;color:var(--up);font-weight:700}.live.bad{color:var(--down)}.live.p{color:var(--gold)}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.stat{background:var(--panel2);border-radius:10px;padding:6px 8px;font-size:11.5px;color:var(--mut)}.stat b{display:block;font-size:14px;color:var(--ink)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;margin:10px 0}
 button,select,input[type=number]{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 11px;cursor:pointer}
 input[type=number]{cursor:text;width:100%}
@@ -41,6 +42,13 @@ svg{width:100%;height:auto;display:block;background:#10161f;border-radius:10px}
 <div id="flash"></div>
 <div class="card"><div class="row"><span class="note">Velas de:</span><button class="tfb" data-tf="5m">5 min</button><button class="tfb" data-tf="15m">15 min</button><button class="tfb" data-tf="1h">1 hora</button></div></div>
 <div class="card" style="padding:6px"><div id="chart"></div><div class="note" style="margin-top:4px">Gráfico real. La última vela (borde discontinuo) se está formando ahora. Rayas: <span style="color:#9fb0cc">grises = niveles automáticos</span>, <span class="liq">💧 = posible liquidez (varios toques)</span>, <span style="color:var(--gold)">doradas = las tuyas</span>.</div></div>
+<div class="card" id="pf"><h2>🧪 Operar en práctica <span class="note">(dinero ficticio, precio real en directo)</span></h2>
+<div class="stats" id="pfs"></div>
+<div class="row" style="margin-top:8px"><select id="qty" style="flex:0 0 auto"><option value="0.001">0,001 BTC</option><option value="0.002">0,002 BTC</option><option value="0.005">0,005 BTC</option><option value="0.01">0,01 BTC</option></select>
+<button id="bBuy" style="flex:1;background:var(--up);border:0;font-weight:800;color:#fff;padding:11px 4px">COMPRAR</button><button id="bSell" style="flex:1;background:var(--down);border:0;font-weight:800;color:#fff;padding:11px 4px">VENDER</button><button id="bAll" style="flex:0 0 auto;font-weight:700">Vender todo</button></div>
+<div class="row" style="margin-top:6px"><input type="number" id="stp" inputmode="decimal" placeholder="Stop (precio)" style="flex:1;width:auto"><button id="stSet">Poner stop</button><button id="stClr">Quitar</button></div>
+<div class="row" style="margin-top:6px"><button id="bRisk" style="flex:1;font-weight:700">Comprar según mi riesgo (usa el stop)</button><button id="pfReset">Reiniciar</button></div>
+<div id="pfm" class="note" style="margin-top:6px"></div><div id="pfh" class="note" style="margin-top:4px"></div></div>
 <div class="coach" id="coach">Esperando datos…</div>
 <div class="card"><h2>🎯 Niveles y plan por condiciones</h2><div id="plan"></div>
 <div class="note" style="margin-top:8px">Añade tus propias rayas (precio):</div><div class="row" style="margin-top:4px"><input type="number" id="ln" inputmode="decimal" placeholder="ej. 45910" style="flex:1;width:auto"><button id="lnAdd">＋ Añadir</button></div><div id="lns"></div></div>
@@ -50,11 +58,9 @@ svg{width:100%;height:auto;display:block;background:#10161f;border-radius:10px}
 <label style="flex:1">Capital (USD)<br><input type="number" id="cap" inputmode="decimal"></label>
 <label style="flex:1">Riesgo por operación (%)<br><input type="number" id="risk" inputmode="decimal" step="0.1"></label></div>
 <label style="display:block;margin-top:8px"><input type="checkbox" id="has"> Tengo bitcoin en práctica (adapta los consejos)</label>
-<label style="display:block;margin-top:6px"><input type="checkbox" id="qzChk"> Preguntarme qué vela cerró (ejercicio)</label>
 <div class="note" style="margin-top:6px">El capital y el riesgo solo sirven para calcular la cantidad orientativa. Son valores supuestos, no tu cuenta real.</div></details>
 <p class="note">🔎 Datos públicos de precio, sin cuentas ni claves. Es una lectura por reglas de la vela (no una predicción) y solo para practicar: Es solo práctica y no es consejo financiero.</p>
 </main>
-<div id="qz"></div>
 <script>
 (function(){
 var $=function(s){return document.querySelector(s)},$$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
@@ -63,9 +69,8 @@ function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 var TF={'5m':{ms:300000,g:300,n:'5 min'},'15m':{ms:900000,g:900,n:'15 min'},'1h':{ms:3600000,g:3600,n:'1 hora'}};
 var CFG=load('btcr-cfg',{});var D={tf:'15m',poll:2500,cap:350,risk:0.5,has:false,qz:true};for(var k0 in D)if(CFG[k0]===undefined)CFG[k0]=D[k0];
 if(!TF[CFG.tf])CFG.tf='15m';
-var LINES=load('btcr-lines',[]);
+var LINES=load('btcr-lines',[]);var PF=load('btcr-pf',null);if(!PF||typeof PF.cash!=='number')PF={cash:CFG.cap,btc:0,avg:0,stop:null,real:0,hist:[]};
 var S={cs:[],src:0,fails:0,lastOk:0,inflight:false,price:null,prev:null,lastOpen:0,paused:false,log:[],lv:[],qz:null,qzok:0,qztot:0,cool:{},timer:null,gen:0};
-var qzMin=false;try{qzMin=localStorage.getItem('btcr-qzmin')==='1'}catch(e){}
 var TZH=new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',hour12:false});
 var TZS=new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
 function hm(t){return TZH.format(new Date(t))}
@@ -119,7 +124,7 @@ function sweepOf(c){var r=null;S.lv.forEach(function(l){if(!(l.pool||l.mine||l.e
 function analyze(c,i,cs,forming){var o=c.o,h=c.h,l=c.l,cl=c.c,rg=Math.max(1,h-l),b=Math.abs(cl-o)/rg,up=(h-Math.max(o,cl))/rg,dn=(Math.min(o,cl)-l)/rg,green=cl>=o,
  win=cs.slice(Math.max(0,i-23),i+1),hi=-1,lo=1e12;win.forEach(function(x){hi=Math.max(hi,x.h);lo=Math.min(lo,x.l)});
  var pos=(cl-lo)/Math.max(1,hi-lo),ref=cs[Math.max(0,i-6)].c,tr=(cl/ref-1)*100,downT=tr<-1.0||pos<.3,upT=tr>1.0||pos>.7,nearTop=pos>.8,nearBot=pos<.2,
- rs=rsiLast(cs.slice(0,i+1).map(function(x){return x.c})),has=CFG.has,kind=kindOf(c),A={name:'',emo:green?'🟩':'🟥',act:'w',what:'',do_:'',kind:kind,rs:rs,tr:tr,pos:pos,green:green},sw=sweepOf(c);
+ rs=rsiLast(cs.slice(0,i+1).map(function(x){return x.c})),has=CFG.has||PF.btc>1e-9,kind=kindOf(c),A={name:'',emo:green?'🟩':'🟥',act:'w',what:'',do_:'',kind:kind,rs:rs,tr:tr,pos:pos,green:green},sw=sweepOf(c);
  if(kind==='doji-plano'){A.name='Vela casi plana';A.what='Casi no se movió: poca actividad y ningún bando se impuso.';A.do_='<b>ESPERAR.</b> No hay información; operar por aburrimiento es el error típico.'}
  else if(kind==='doji'){A.name='Doji (cuerpo casi nulo)';A.emo='⚖️';A.what='Abrió y cerró casi igual: el precio subió y bajó, pero <b>nadie ganó</b>. Compradores y vendedores empataron.';A.do_='<b>ESPERAR.</b> Es una vela de duda; la siguiente da la pista.'}
  else if(kind==='martillo'){A.name=(green?'Martillo verde':'Martillo rojo')+' (mecha larga abajo)';A.what='El precio <b>cayó hasta '+usd(l)+'</b> pero los compradores lo devolvieron arriba. En ese suelo había <b>demanda</b>.';
@@ -141,8 +146,6 @@ function analyze(c,i,cs,forming){var o=c.o,h=c.h,l=c.l,cl=c.c,rg=Math.max(1,h-l)
   else{A.act='b';A.do_='<b>POSIBLE COMPRA, solo si la siguiente vela confirma.</b> Posible <b>trampa bajista</b>. Stop bajo '+usd(l)+'.'}}
  if(forming)A.do_='<i>(Vela aún formándose: puede cambiar hasta que cierre.)</i> '+A.do_;
  return A}
-var KN={doji:'⚖️ Doji',martillo:'🔨 Martillo',estrella:'☄️ Estrella fugaz',maru:'🟩 Solo cuerpo',peonza:'🌀 Peonza',normal:'🕯️ Normal'};
-function qkey(k){return k==='doji-plano'?'doji':k}
 var ACT={w:['w','🟡 ESPERAR'],b:['b','🟢 POSIBLE COMPRA*'],s:['s','🔴 NO COMPRAR']};
 function badge(a){return'<span class="badge '+ACT[a][0]+'">'+ACT[a][1]+'</span>'}
 
@@ -161,11 +164,11 @@ function ingest(cs){var n=cs.length,last=cs[n-1],prevPrice=S.price;
   S.cs=cs;S.lv=pickLevels(computeLevels(cs.slice(0,-1)),last.c);if(idx>=0&&idx===n-2)onClose(cs[idx],idx,cs)}
  S.cs=cs;S.price=last.c;if(!S.lastOpen||last.t!==S.lastOpen){S.lastOpen=last.t;S.lv=pickLevels(computeLevels(cs.slice(0,-1)),last.c)}
  else if(Date.now()-(S._lvT||0)>15000){S.lv=pickLevels(computeLevels(cs.slice(0,-1)),last.c);S._lvT=Date.now()}
- checkCross(prevPrice,S.price);render()}
-function onClose(c,idx,cs){var A=analyze(c,idx,cs,false),m='🕯️ Cerró la vela de las '+hm(c.t)+': '+A.emo+' <b>'+A.name+'</b> en '+usd(c.c)+'. ',cross=[];
+ checkCross(prevPrice,S.price);pfStopCheck();render()}
+function onClose(c,idx,cs){var m='🕯️ Cerró la vela de las '+hm(c.t)+' en '+usd(c.c)+' ('+(c.c>=c.o?'🟩 verde':'🟥 roja')+'). ',cross=[];
  S.lv.forEach(function(l){if(c.o<l.p&&c.c>=l.p)cross.push('<b>por encima</b> de '+lname(l));else if(c.o>l.p&&c.c<=l.p)cross.push('<b>por debajo</b> de '+lname(l))});
  if(cross.length)m+='Cerró '+cross.join(' y ')+' → <b>ruptura confirmada en '+TF[CFG.tf].n+'</b> (ojo: puede volver a probar el nivel).';
- addLog(m,true);if(CFG.qz){S.qz={c:c,A:A,ans:null};qzRender()}}
+ addLog(m,true)}
 
 /* ===== dibujo del gráfico ===== */
 function drawChart(){var cs=S.cs,N=Math.min(64,cs.length),v=cs.slice(-N),W=360,H=260,L=4,R=56,T=8,VH=34,BH=H-T-VH-16,i,hi=-1,lo=1e12,vm=0;
@@ -178,6 +181,7 @@ function drawChart(){var cs=S.cs,N=Math.min(64,cs.length),v=cs.slice(-N),W=360,H
   s+='<rect x="'+(cx-bw/2)+'" y="'+(H-16-x.v/vm*VH)+'" width="'+bw+'" height="'+(x.v/vm*VH)+'" fill="'+col+'" opacity="'+(f?.5:.28)+'"/><line x1="'+cx+'" x2="'+cx+'" y1="'+Y(x.h)+'" y2="'+Y(x.l)+'" stroke="'+col+'" stroke-width="1.2"/>'+
   '<rect x="'+(cx-bw/2)+'" y="'+Y(bt)+'" width="'+bw+'" height="'+Math.max(1.2,Y(bb)-Y(bt))+'" fill="'+(f?'none':col)+'" stroke="'+col+'" stroke-width="'+(f?1.6:0)+'" '+(f?'stroke-dasharray="2 1.5"':'')+'/>';
   if(k%12===N%12&&k<N-2)s+='<text x="'+cx+'" y="'+(H-3)+'" font-size="8.5" fill="#6d7a90" text-anchor="middle">'+hm(x.t)+'</text>'});
+ if(PF.btc>1e-9){[[PF.avg,'#e8edf6','entrada'],[PF.stop,'#e5534b','stop']].forEach(function(m){if(m[0]&&m[0]>=lo&&m[0]<=hi){var y=Y(m[0]);s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="'+m[1]+'" stroke-width="1.3" stroke-dasharray="6 3"/><text x="'+(L+3)+'" y="'+(y-3)+'" font-size="9" font-weight="700" fill="'+m[1]+'">'+m[2]+' '+p(m[0])+'</text>'}})}
  var last=v[N-1],yy=Y(last.c),cc=last.c>=last.o?'#26b36b':'#e5534b';
  s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+yy+'" y2="'+yy+'" stroke="#e8edf6" stroke-width=".8" stroke-dasharray="1.5 2.5"/><rect x="'+(W-R)+'" y="'+(yy-7)+'" width="'+R+'" height="14" rx="3" fill="'+cc+'"/><text x="'+(W-R+3)+'" y="'+(yy+3.5)+'" font-size="9.5" font-weight="800" fill="#fff">'+p(last.c)+'</text></svg>';
  $('#chart').innerHTML=s}
@@ -188,7 +192,7 @@ function explain(){var cs=S.cs,n=cs.length,c=cs[n-1],now=Date.now(),ms=TF[CFG.tf
  vols=cs.slice(-21,-1),av=vols.reduce(function(a,x){return a+x.v},0)/Math.max(1,vols.length),vr=f>=.1?c.v/(av*f):null,pct=(c.c/c.o-1)*100,sup=[];
  var h='<div><b>🔎 Qué está pasando ahora</b> &nbsp;'+badge(A.act)+'</div>';
  h+='<p>Vela de <b>'+TF[CFG.tf].n+'</b> abierta a las <b>'+hm(c.t)+'</b>: lleva <b>'+Math.round(f*100)+' %</b> del tiempo. Abrió en '+usd(c.o)+', ahora '+usd(c.c)+' (<b class="'+(pct>=0?'up':'down')+'">'+pc(pct)+'</b>), con mínimo '+usd(c.l)+' y máximo '+usd(c.h)+'.</p>';
- h+='<p>'+A.emo+' <b>Forma hasta ahora:</b> '+A.name+'. '+A.what+(f<.35?' <i>Muy pronto: la forma puede cambiar mucho.</i>':'')+'</p>';
+ if(A.sw)h+='<p class="liq">💧 <b>Barrida de liquidez '+(A.sw.dir==='up'?'por arriba':'por abajo')+'</b> en '+usd(A.sw.p)+': el precio pasó el nivel, saltaron stops y volvió dentro.</p>';
  if(vr!==null)h+='<p><b>Volumen:</b> '+(vr>=1.8?'muy alto para el tiempo que lleva ('+vr.toFixed(1).replace('.',',')+'× lo normal): el movimiento tiene <b>convicción</b>.':vr>=.8?'normal ('+vr.toFixed(1).replace('.',',')+'× lo normal).':'bajo ('+vr.toFixed(1).replace('.',',')+'× lo normal): movimiento <b>poco fiable</b>, fácil de revertir.')+'</p>';
  var sup2=[];
  if(R1)sup2.push('a '+usd(R1.p-c.c)+' ('+((R1.p/c.c-1)*100).toFixed(2).replace('.',',')+' %) de la resistencia '+lname(R1));if(S1)sup2.push('a '+usd(c.c-S1.p)+' ('+((1-S1.p/c.c)*100).toFixed(2).replace('.',',')+' %) del soporte '+lname(S1));
@@ -208,7 +212,7 @@ function explain(){var cs=S.cs,n=cs.length,c=cs[n-1],now=Date.now(),ms=TF[CFG.tf
  h+='<p style="margin-bottom:2px"><b>👉 Qué haría esta regla:</b> '+A.do_+'</p><div class="note">*«Posible compra» siempre es condicionada a confirmación y stop; nunca una orden. Es un supuesto por reglas, no una predicción.</div>';
  $('#coach').innerHTML=h;
  var act=ACT[A.act];
- $('#stripTxt').innerHTML='<span class="badge '+act[0]+'">'+act[1]+'</span> '+A.emo+' '+A.name.replace(/ \(.*\)/,'')+' · '+usd(c.c)+'<div style="font-size:11.5px;color:#9fb0cc">'+(above.length?'Rompiendo '+p(above[above.length-1].p)+' (falta el cierre)':below.length?'Perdiendo '+p(below[0].p)+' (falta el cierre)':rej.length?'Rechazo en '+p(rej[0].p):bnc.length?'Rebote en '+p(bnc[0].p):'Sin tocar niveles')+'</div>'}
+ $('#stripTxt').innerHTML='<span class="badge '+act[0]+'">'+act[1]+'</span> '+(A.green?'🟩 Vela verde':'🟥 Vela roja')+' · '+usd(c.c)+'<div style="font-size:11.5px;color:#9fb0cc">'+(above.length?'Rompiendo '+p(above[above.length-1].p)+' (falta el cierre)':below.length?'Perdiendo '+p(below[0].p)+' (falta el cierre)':rej.length?'Rechazo en '+p(rej[0].p):bnc.length?'Rebote en '+p(bnc[0].p):'Sin tocar niveles')+'</div>'}
 function planHtml(){var c=S.cs[S.cs.length-1],nl=nearLv(c.c),R1=nl.up[0],R2=nl.up[1],S1=nl.dn[0],S2=nl.dn[1],h='';
  h+='<div class="note">Arriba: '+(nl.up.slice(0,3).map(lname).join(' · ')||'—')+'</div><div class="note">Abajo: '+(nl.dn.slice(0,3).map(lname).join(' · ')||'—')+'</div>';
  h+='<div style="margin-top:8px"><b>🟢 Alcista (condición):</b> que una vela de '+TF[CFG.tf].n+' <b>cierre por encima de '+(R1?usd(R1.p):'la resistencia más cercana')+'</b>, mejor con volumen alto.'+(R2?' Siguiente objetivo: '+usd(R2.p)+'.':'')+(R1&&S1?' Stop orientativo bajo '+usd(S1.p)+'.'+sizeFor(R1.p*1.0005,S1.p):'')+(R1?' Alternativa más prudente: esperar el retroceso a '+usd(R1.p)+' y que ese nivel aguante como soporte.':'')+'</div>';
@@ -216,19 +220,6 @@ function planHtml(){var c=S.cs[S.cs.length-1],nl=nearLv(c.c),R1=nl.up[0],R2=nl.u
  if(R1&&S1&&(R1.p-S1.p)/c.c<.004)h+='<div style="margin-top:6px" class="note">⚠️ Estás en un rango muy estrecho entre dos niveles: no hay ventaja clara hasta que se rompa uno.</div>';
  $('#plan').innerHTML=h}
 function lineChips(){$('#lns').innerHTML=LINES.map(function(v,i){return'<span class="chip">'+p(v)+'<button data-del="'+i+'">✕</button></span>'}).join('')}
-
-/* ===== pregunta al cerrar vela ===== */
-function qzRender(){var Q=$('#qz'),q=S.qz;if(!q||!CFG.qz){Q.style.display='none';document.body.style.paddingBottom='';return}Q.style.display='block';
- var h='<div class="ph"><b>🕯️ '+(q.ans?(q.ans===qkey(q.A.kind)?'✅ Correcto':'❌ Era '+KN[qkey(q.A.kind)]):(qzMin?'¿Qué vela cerró? Toca ▴':'¿Qué vela acaba de cerrar?'))+'</b><span class="note">'+S.qzok+'/'+S.qztot+'</span><button id="qzMin">'+(qzMin?'▴':'▾')+'</button><button id="qzX">✕</button></div>';
- if(!qzMin){h+='<div class="qb">';
-  if(!q.ans)h+='<div class="note">Es la vela de las <b>'+hm(q.c.t)+'</b> (la penúltima del gráfico). El mercado real <b>no se pausa</b>.</div><div class="exb">'+Object.keys(KN).map(function(k){return'<button data-q="'+k+'">'+KN[k]+'</button>'}).join('')+'</div>';
-  else{var A=q.A,ok=q.ans===qkey(A.kind);h+='<div>'+(ok?'<span class="exok">✅ Correcto:</span> ':'<span class="exno">❌ Era</span> ')+A.emo+' <b>'+A.name+'</b>'+(ok?'.':' (tú dijiste '+KN[q.ans]+').')+'</div><div style="margin-top:4px">'+A.what+'</div><div style="margin-top:4px">'+badge(A.act)+' '+A.do_+'</div><div class="exb"><button id="qzX2">Cerrar</button></div>'}
-  h+='</div>'}
- Q.innerHTML=h;document.body.style.paddingBottom=qzMin?'60px':'220px'}
-$('#qz').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
- if(b.id==='qzX'||b.id==='qzX2'){S.qz=null;qzRender();return}
- if(b.id==='qzMin'){qzMin=!qzMin;try{localStorage.setItem('btcr-qzmin',qzMin?'1':'0')}catch(x){}qzRender();return}
- if(b.getAttribute('data-q')&&S.qz&&!S.qz.ans){S.qz.ans=b.getAttribute('data-q');S.qztot++;if(S.qz.ans===qkey(S.qz.A.kind))S.qzok++;qzRender()}});
 
 /* ===== pantalla ===== */
 function status(){var st=$('#st'),ago=S.lastOk?Math.round((Date.now()-S.lastOk)/1000):null;
@@ -239,26 +230,50 @@ function status(){var st=$('#st'),ago=S.lastOk?Math.round((Date.now()-S.lastOk)/
  $('#srcn').textContent=ago===null&&!S.cs.length?'Probando fuentes…':SRC[S.src].n+' · cada '+(CFG.poll/1000).toString().replace('.',',')+' s'}
 function render(){if(!S.cs.length)return;var c=S.cs[S.cs.length-1],pct=(c.c/c.o-1)*100;
  $('#px').textContent=usd(c.c);$('#px').className='price '+(c.c>=c.o?'up':'down');$('#chg').innerHTML='<span class="'+(pct>=0?'up':'down')+'">'+pc(pct)+'</span> <span class="note">en esta vela de '+TF[CFG.tf].n+'</span>';
- drawChart();explain();planHtml();status()}
+ drawChart();explain();planHtml();pfUi();status()}
 function clock(){var c=S.cs[S.cs.length-1],now=Date.now(),t='🕒 '+TZS.format(new Date(now));
  if(c){var left=Math.max(0,Math.round((c.t+TF[CFG.tf].ms-now)/1000));t+='<br>'+(S.paused?'⏸ pausa':'⏳ '+Math.floor(left/60)+':'+('0'+left%60).slice(-2))}$('#clk').innerHTML=t;status()}
+
+
+/* ===== operar en práctica (dinero ficticio) ===== */
+function pfSave(){save('btcr-pf',PF)}
+function pfNote(m,bad){$('#pfm').innerHTML=m?(bad?'⚠️ ':'')+m:''}
+function pfAddH(t){PF.hist.unshift(hm(Date.now())+' '+t);PF.hist=PF.hist.slice(0,8)}
+function pfBuy(q){var px=S.price;if(!px)return pfNote('Aún no hay precio.',1);q=Math.round(q*1e6)/1e6;if(!(q>0))return pfNote('Cantidad no válida.',1);
+ var cost=q*px;if(cost>PF.cash+1e-9){q=Math.floor(PF.cash/px*1e6)/1e6;if(!(q>0))return pfNote('No tienes dinero ficticio suficiente.',1);cost=q*px;pfNote('Cantidad reducida a '+q.toFixed(6).replace('.',',')+' BTC por falta de dinero.')}else pfNote('');
+ PF.avg=(PF.avg*PF.btc+cost)/(PF.btc+q);PF.btc+=q;PF.cash-=cost;pfAddH('🟢 Compra '+q.toFixed(4)+' BTC a '+usd(px));addLog('🟢 <b>Compra práctica</b> '+q.toFixed(4).replace('.',',')+' BTC a '+usd(px)+(PF.stop?' · stop '+usd(PF.stop):' · <b>sin stop</b>: ponlo ya'),false);pfSave();pfUi();if(S.cs.length)explain()}
+function pfSell(q,why){var px=S.price;if(!px||PF.btc<=1e-9)return pfNote('No tienes bitcoin para vender.',1);q=Math.min(Math.round(q*1e6)/1e6,PF.btc);if(PF.btc-q<1e-7)q=PF.btc;
+ var gain=(px-PF.avg)*q;PF.cash+=q*px;PF.btc-=q;PF.real+=gain;if(PF.btc<1e-9){PF.btc=0;PF.avg=0;PF.stop=null}
+ pfAddH((why?'🛑 ':'🔴 ')+'Venta '+q.toFixed(4)+' BTC a '+usd(px)+' ('+(gain>=0?'+':'')+gain.toFixed(2).replace('.',',')+' $)');addLog((why?'🛑 <b>'+why+'</b> ':'🔴 <b>Venta práctica</b> ')+q.toFixed(4).replace('.',',')+' BTC a '+usd(px)+' → resultado <b class="'+(gain>=0?'up':'down')+'">'+(gain>=0?'+':'')+gain.toFixed(2).replace('.',',')+' $</b>',!!why);pfNote('');pfSave();pfUi();if(S.cs.length)explain()}
+function pfStopCheck(){if(PF.btc>1e-9&&PF.stop&&S.price<=PF.stop)pfSell(PF.btc,'Se activó tu stop ('+usd(PF.stop)+')')}
+function pfUi(){var px=S.price||0,val=PF.cash+PF.btc*px,un=PF.btc>0?(px-PF.avg)*PF.btc:0;
+ $('#pfs').innerHTML='<div class="stat">Efectivo<b>'+usd(PF.cash).replace('$','$')+'</b></div><div class="stat">Bitcoin<b>'+PF.btc.toFixed(4).replace('.',',')+'</b>'+(PF.btc>0?'entrada '+usd(PF.avg):'')+'</div><div class="stat">Ganancia ahora<b class="'+(un>=0?'up':'down')+'">'+(un>=0?'+':'')+un.toFixed(2).replace('.',',')+' $</b>total '+usd(val)+'</div>'+
+ '<div class="stat">Stop<b>'+(PF.stop?usd(PF.stop):'—')+'</b></div><div class="stat">Cerradas<b class="'+(PF.real>=0?'up':'down')+'">'+(PF.real>=0?'+':'')+PF.real.toFixed(2).replace('.',',')+' $</b></div><div class="stat">Desde<b>'+usd(CFG.cap)+'</b>'+'práctica</div>';
+ $('#pfh').innerHTML=PF.hist.length?PF.hist.join('<br>'):'';$('#bAll').disabled=PF.btc<=1e-9}
+$('#bBuy').addEventListener('click',function(){pfBuy(parseFloat($('#qty').value))});
+$('#bSell').addEventListener('click',function(){pfSell(parseFloat($('#qty').value))});
+$('#bAll').addEventListener('click',function(){pfSell(PF.btc)});
+$('#stSet').addEventListener('click',function(){var v=parseFloat($('#stp').value);if(!(v>1000))return pfNote('Escribe el precio del stop.',1);if(S.price&&v>=S.price)return pfNote('El stop debe estar por debajo del precio actual ('+usd(S.price)+').',1);PF.stop=v;pfSave();$('#stp').value='';pfNote('Stop puesto en '+usd(v)+'.');pfUi();if(S.cs.length)drawChart()});
+$('#stClr').addEventListener('click',function(){PF.stop=null;pfSave();pfNote('');pfUi();if(S.cs.length)drawChart()});
+$('#bRisk').addEventListener('click',function(){var v=parseFloat($('#stp').value)||PF.stop,px=S.price;if(!px)return;if(!(v>1000)||v>=px)return pfNote('Escribe primero un stop por debajo del precio actual (arriba) y vuelve a pulsar.',1);
+ var risk=CFG.cap*CFG.risk/100,q=Math.min(risk/(px-v),PF.cash/px);q=Math.floor(q*1e4)/1e4;if(!(q>0))return pfNote('Con ese stop y tu riesgo la cantidad sale 0.',1);PF.stop=v;$('#stp').value='';pfBuy(q);pfNote('Compra según riesgo ('+CFG.risk+' % de '+usd(CFG.cap)+' = '+usd(risk)+') con stop en '+usd(v)+'.')});
+$('#pfReset').addEventListener('click',function(){if(PF.btc>0||PF.hist.length){Object.assign(PF,{cash:CFG.cap,btc:0,avg:0,stop:null,real:0,hist:[]});pfSave();pfNote('Reiniciado con '+usd(CFG.cap)+' ficticios.');pfUi();if(S.cs.length)drawChart()}});
 
 /* ===== controles ===== */
 $$('.tfb').forEach(function(b){b.addEventListener('click',function(){CFG.tf=b.getAttribute('data-tf');save('btcr-cfg',CFG);reset()})});
 function markTf(){$$('.tfb').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-tf')===CFG.tf)})}
-function reset(){S.gen++;S.cs=[];S.lastOpen=0;S.lv=[];S.price=null;S.inflight=false;S.qz=null;qzRender();markTf();$('#coach').textContent='Cargando velas de '+TF[CFG.tf].n+'…';$('#chart').innerHTML='';poll()}
+function reset(){S.gen++;S.cs=[];S.lastOpen=0;S.lv=[];S.price=null;S.inflight=false;markTf();$('#coach').textContent='Cargando velas de '+TF[CFG.tf].n+'…';$('#chart').innerHTML='';poll()}
 $('#pz').addEventListener('click',function(){S.paused=!S.paused;this.textContent=S.paused?'▶ Seguir':'⏸ Pausa';if(!S.paused)poll();status()});
 $('#lnAdd').addEventListener('click',function(){var v=parseFloat($('#ln').value);if(!(v>1000))return;LINES.push(v);save('btcr-lines',LINES);$('#ln').value='';lineChips();if(S.cs.length){S.lv=pickLevels(computeLevels(S.cs.slice(0,-1)),S.price);render()}});
 $('#lns').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;LINES.splice(+b.getAttribute('data-del'),1);save('btcr-lines',LINES);lineChips();if(S.cs.length){S.lv=pickLevels(computeLevels(S.cs.slice(0,-1)),S.price);render()}});
-$('#pollS').value=String(CFG.poll);$('#cap').value=CFG.cap;$('#risk').value=CFG.risk;$('#has').checked=CFG.has;$('#qzChk').checked=CFG.qz;
+$('#pollS').value=String(CFG.poll);$('#cap').value=CFG.cap;$('#risk').value=CFG.risk;$('#has').checked=CFG.has;
 $('#pollS').addEventListener('change',function(){CFG.poll=+this.value;save('btcr-cfg',CFG);schedule();status()});
-$('#cap').addEventListener('input',function(){var v=parseFloat(this.value);if(v>0){CFG.cap=v;save('btcr-cfg',CFG);S.cs.length&&planHtml()}});
+$('#cap').addEventListener('input',function(){var v=parseFloat(this.value);if(v>0){CFG.cap=v;save('btcr-cfg',CFG);S.cs.length&&planHtml();pfUi()}});
 $('#risk').addEventListener('input',function(){var v=parseFloat(this.value);if(v>0&&v<=10){CFG.risk=v;save('btcr-cfg',CFG);S.cs.length&&planHtml()}});
 $('#has').addEventListener('change',function(){CFG.has=this.checked;save('btcr-cfg',CFG);S.cs.length&&explain()});
-$('#qzChk').addEventListener('change',function(){CFG.qz=this.checked;save('btcr-cfg',CFG);if(!CFG.qz){S.qz=null}qzRender()});
 document.addEventListener('visibilitychange',function(){if(!document.hidden){poll();try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(function(){})}catch(e){}}});
 try{navigator.wakeLock&&navigator.wakeLock.request('screen').catch(function(){})}catch(e){}
-lineChips();markTf();schedule();poll();setInterval(clock,1000);
-window.__dbg={S:S,CFG:CFG,poll:poll,analyze:analyze,kindOf:kindOf,computeLevels:computeLevels,pickLevels:pickLevels,reset:reset};
+lineChips();markTf();pfUi();schedule();poll();setInterval(clock,1000);
+window.__dbg={PF:PF,S:S,CFG:CFG,poll:poll,analyze:analyze,kindOf:kindOf,computeLevels:computeLevels,pickLevels:pickLevels,reset:reset};
 })();
 </script></body></html>
