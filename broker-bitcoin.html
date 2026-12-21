@@ -41,7 +41,7 @@ svg{width:100%;height:auto;display:block;background:#10161f;border-radius:10px}
 <div class="top"><div><div class="price" id="px">—</div><div class="chg" id="chg"></div></div><div style="text-align:right"><div id="st" class="live p">Conectando…</div><div class="note" id="srcn"></div></div></div>
 <div id="flash"></div>
 <div class="card"><div class="row"><span class="note">Velas de:</span><button class="tfb" data-tf="5m">5 min</button><button class="tfb" data-tf="15m">15 min</button><button class="tfb" data-tf="1h">1 hora</button></div></div>
-<div class="card" style="padding:6px"><div id="chart"></div><div class="note" style="margin-top:4px">Gráfico real. La última vela (borde discontinuo) se está formando ahora. Rayas: <span style="color:#9fb0cc">grises = niveles automáticos</span>, <span class="liq">💧 = posible liquidez (varios toques)</span>, <span style="color:var(--gold)">doradas = las tuyas</span>.</div></div>
+<div class="card" style="padding:6px"><div id="chart"></div><div class="note" style="margin-top:4px">Gráfico real. La última vela (borde discontinuo) se está formando ahora. Las etiquetas de colores son lo que <b>creo</b> que pasó en cada vela (🐋 = suposición por volumen alto: no veo quién compra). Rayas: <span style="color:#9fb0cc">grises = niveles automáticos</span>, <span class="liq">💧 = posible liquidez (varios toques)</span>, <span style="color:var(--gold)">doradas = las tuyas</span>.</div><div style="margin-top:8px;padding:0 4px 4px"><b style="font-size:13px">🧠 Lectura de las últimas velas</b><div id="reads"></div></div></div>
 <div class="card" id="pf"><h2>🧪 Operar en práctica <span class="note">(dinero ficticio, precio real en directo)</span></h2>
 <div class="stats" id="pfs"></div>
 <div class="row" style="margin-top:8px"><select id="qty" style="flex:0 0 auto"><option value="0.001">0,001 BTC</option><option value="0.002">0,002 BTC</option><option value="0.005">0,005 BTC</option><option value="0.01">0,01 BTC</option></select>
@@ -170,21 +170,47 @@ function onClose(c,idx,cs){var m='🕯️ Cerró la vela de las '+hm(c.t)+' en '
  if(cross.length)m+='Cerró '+cross.join(' y ')+' → <b>ruptura confirmada en '+TF[CFG.tf].n+'</b> (ojo: puede volver a probar el nivel).';
  addLog(m,true)}
 
-/* ===== dibujo del gráfico ===== */
-function drawChart(){var cs=S.cs,N=Math.min(64,cs.length),v=cs.slice(-N),W=360,H=260,L=4,R=56,T=8,VH=34,BH=H-T-VH-16,i,hi=-1,lo=1e12,vm=0;
+/* ===== lectura de cada vela: qué creo que ha pasado ===== */
+function volAvg(cs,i){var a=cs.slice(Math.max(0,i-20),i),t=0;a.forEach(function(x){t+=x.v});return a.length?t/a.length:0}
+function rgAvg(cs,i){var a=cs.slice(Math.max(0,i-20),i),t=0;a.forEach(function(x){t+=x.h-x.l});return a.length?t/a.length:0}
+function interp(c,i,cs,forming){var rg=Math.max(1,c.h-c.l),big2=rg>=1.0*rgAvg(cs,i),b=Math.abs(c.c-c.o)/rg,up=(c.h-Math.max(c.o,c.c))/rg,dn=(Math.min(c.o,c.c)-c.l)/rg,g=c.c>=c.o,av=volAvg(cs,i),f=1,vr=0,sw=sweepOf(c),vs;
+ if(forming){f=Math.max(0,Math.min(1,(Date.now()-c.t)/TF[CFG.tf].ms));if(f<.2)return null}
+ vr=av>0?c.v/(av*f):0;vs=vr.toFixed(1).replace('.',',')+'×';
+ var big=vr>=2.2;
+ if(sw)return sw.dir==='up'?{tag:'💧 Barrida de stops ↑',side:'top',tone:'n',long:'Subió por encima de '+usd(sw.p)+', saltaron los stops de los vendedores en corto y volvió abajo: posible trampa alcista.'}:{tag:'💧 Barrida de stops ↓',side:'bot',tone:'n',long:'Bajó por debajo de '+usd(sw.p)+', saltaron los stops de los compradores y volvió arriba: posible trampa bajista.'};
+ if(big&&b>=.5&&g)return{tag:'🐋 Ballena compra?',side:'bot',tone:'up',long:'Vela verde grande con volumen '+vs+' lo normal: entró mucho dinero comprando de golpe (puede ser una ballena; es una suposición por el volumen).'};
+ if(big&&b>=.5&&!g)return{tag:'🐋 Ballena vende?',side:'top',tone:'dn',long:'Vela roja grande con volumen '+vs+' lo normal: salió mucho dinero vendiendo de golpe (puede ser una ballena; es una suposición por el volumen).'};
+ if(big&&dn>=.4&&up<dn)return{tag:'🐋 Compra fuerte abajo?',side:'bot',tone:'up',long:'Mucho volumen ('+vs+') y mecha larga abajo: alguien grande absorbió las ventas en '+usd(c.l)+' y devolvió el precio arriba.'};
+ if(big&&up>=.4&&up>dn)return{tag:'🐋 Venta fuerte arriba?',side:'top',tone:'dn',long:'Mucho volumen ('+vs+') y mecha larga arriba: alguien grande vendió en '+usd(c.h)+' y frenó la subida.'};
+ if(big&&b<.3)return{tag:'🐋 Absorción?',side:dn>=up?'bot':'top',tone:'n',long:'Mucho volumen ('+vs+') pero el precio apenas avanzó: un bando grande está absorbiendo al otro. Suele preceder a un movimiento.'};
+ if(big2&&dn>=.5&&up<=.25&&b<=.5)return{tag:'Compran en el suelo',side:'bot',tone:'up',long:'Mecha larga abajo: el precio cayó hasta '+usd(c.l)+' y los compradores lo devolvieron arriba. Ahí hay demanda.'};
+ if(big2&&up>=.5&&dn<=.25&&b<=.5)return{tag:'Venden en el techo',side:'top',tone:'dn',long:'Mecha larga arriba: el precio subió hasta '+usd(c.h)+' y los vendedores lo tiraron abajo. Ahí hay oferta.'};
+ if(big2&&b>=.72&&vr>=1.4)return g?{tag:'Compradores con prisa',side:'bot',tone:'up',long:'Vela verde casi sin mechas y con buen volumen ('+vs+'): los compradores dominaron toda la vela.'}:{tag:'Vendedores con prisa',side:'top',tone:'dn',long:'Vela roja casi sin mechas y con buen volumen ('+vs+'): los vendedores dominaron toda la vela.'};
+ return null}
+function drawChart(){var cs=S.cs,N=Math.min(40,cs.length),v=cs.slice(-N),base=cs.length-N,W=360,H=330,L=4,R=56,LN=4,LH=11,T=LN*LH+8,BH=170,VT=T+BH+LN*LH+6,VH=30,i,hi=-1,lo=1e12,vm=0;
  v.forEach(function(x){hi=Math.max(hi,x.h);lo=Math.min(lo,x.l);vm=Math.max(vm,x.v)});var pad=(hi-lo)*.06;hi+=pad;lo-=pad;
  var Y=function(q){return T+(hi-q)/(hi-lo)*BH},cw=(W-L-R)/N,s='<svg viewBox="0 0 '+W+' '+H+'">',bw=Math.max(2,cw*.62);
  for(i=0;i<=4;i++){var q=lo+(hi-lo)*i/4;s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(q)+'" y2="'+Y(q)+'" stroke="#1d2635"/><text x="'+(W-R+3)+'" y="'+(Y(q)+3)+'" font-size="8.5" fill="#6d7a90">'+p(q)+'</text>'}
  S.lv.forEach(function(l){if(l.p<lo||l.p>hi)return;var y=Y(l.p),col=l.mine?'#f0b429':(l.pool?'#4dd4ff':'#7f8ea8');
   s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="'+col+'" stroke-width="1" stroke-dasharray="'+(l.mine?'':'4 3')+'" opacity=".9"/><text x="'+(W-R+3)+'" y="'+(y-2)+'" font-size="8.5" font-weight="700" fill="'+col+'">'+(l.pool?'💧':'')+p(l.p)+'</text>'});
  v.forEach(function(x,k){var cx=L+cw*(k+.5),up=x.c>=x.o,col=up?'#26b36b':'#e5534b',f=k===N-1,bt=Math.max(x.o,x.c),bb=Math.min(x.o,x.c);
-  s+='<rect x="'+(cx-bw/2)+'" y="'+(H-16-x.v/vm*VH)+'" width="'+bw+'" height="'+(x.v/vm*VH)+'" fill="'+col+'" opacity="'+(f?.5:.28)+'"/><line x1="'+cx+'" x2="'+cx+'" y1="'+Y(x.h)+'" y2="'+Y(x.l)+'" stroke="'+col+'" stroke-width="1.2"/>'+
+  s+='<rect x="'+(cx-bw/2)+'" y="'+(VT+VH-x.v/vm*VH)+'" width="'+bw+'" height="'+(x.v/vm*VH)+'" fill="'+col+'" opacity="'+(f?.5:.28)+'"/><line x1="'+cx+'" x2="'+cx+'" y1="'+Y(x.h)+'" y2="'+Y(x.l)+'" stroke="'+col+'" stroke-width="1.2"/>'+
   '<rect x="'+(cx-bw/2)+'" y="'+Y(bt)+'" width="'+bw+'" height="'+Math.max(1.2,Y(bb)-Y(bt))+'" fill="'+(f?'none':col)+'" stroke="'+col+'" stroke-width="'+(f?1.6:0)+'" '+(f?'stroke-dasharray="2 1.5"':'')+'/>';
-  if(k%12===N%12&&k<N-2)s+='<text x="'+cx+'" y="'+(H-3)+'" font-size="8.5" fill="#6d7a90" text-anchor="middle">'+hm(x.t)+'</text>'});
+  if(k%8===N%8&&k<N-2)s+='<text x="'+cx+'" y="'+(H-3)+'" font-size="8.5" fill="#6d7a90" text-anchor="middle">'+hm(x.t)+'</text>'});
+ /* etiquetas: de la más nueva a la más antigua, sin pisarse */
+ var lanes={top:[[],[],[],[]],bot:[[],[],[],[]]},TC={up:'#5fd39a',dn:'#ff8a82',n:'#cfd8e8'},reads=[],lab='';
+ for(var k=N-1;k>=0;k--){var x=v[k],I=interp(x,base+k,cs,k===N-1);if(!I||reads.length>=10)continue;reads.push({t:x.t,I:I,forming:k===N-1});
+  var cx=L+cw*(k+.5),wd=I.tag.replace(/[^\x00-\x7F]/g,'XX').length*4.5+8,x0=Math.max(L,Math.min(cx-wd/2,W-R-wd)),x1=x0+wd,ln=lanes[I.side],ok=-1,j;
+  for(j=0;j<LN;j++){if(ln[j].every(function(r){return x1<r[0]-2||x0>r[1]+2})){ok=j;break}}
+  if(ok<0)continue;ln[ok].push([x0,x1]);
+  var ly=I.side==='top'?T-6-ok*LH:T+BH+LH*(ok+1)-1,ey=I.side==='top'?Y(x.h):Y(x.l),ty=I.side==='top'?ly+3:ly-9;
+  lab+='<line x1="'+cx+'" x2="'+cx+'" y1="'+ey+'" y2="'+(I.side==='top'?ly+3:ly-8)+'" stroke="'+TC[I.tone]+'" stroke-width=".7" stroke-dasharray="1.5 1.5" opacity=".8"/><rect x="'+x0+'" y="'+(ly-9)+'" width="'+wd+'" height="10.5" rx="3" fill="#0b0f16" stroke="'+TC[I.tone]+'" stroke-width=".6" opacity=".96"/><text x="'+(x0+wd/2)+'" y="'+(ly-1.2)+'" font-size="8" font-weight="700" fill="'+TC[I.tone]+'" text-anchor="middle">'+I.tag+'</text>'}
+ s+=lab;
  if(PF.btc>1e-9){[[PF.avg,'#e8edf6','entrada'],[PF.stop,'#e5534b','stop']].forEach(function(m){if(m[0]&&m[0]>=lo&&m[0]<=hi){var y=Y(m[0]);s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y+'" y2="'+y+'" stroke="'+m[1]+'" stroke-width="1.3" stroke-dasharray="6 3"/><text x="'+(L+3)+'" y="'+(y-3)+'" font-size="9" font-weight="700" fill="'+m[1]+'">'+m[2]+' '+p(m[0])+'</text>'}})}
  var last=v[N-1],yy=Y(last.c),cc=last.c>=last.o?'#26b36b':'#e5534b';
  s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+yy+'" y2="'+yy+'" stroke="#e8edf6" stroke-width=".8" stroke-dasharray="1.5 2.5"/><rect x="'+(W-R)+'" y="'+(yy-7)+'" width="'+R+'" height="14" rx="3" fill="'+cc+'"/><text x="'+(W-R+3)+'" y="'+(yy+3.5)+'" font-size="9.5" font-weight="800" fill="#fff">'+p(last.c)+'</text></svg>';
- $('#chart').innerHTML=s}
+ $('#chart').innerHTML=s;
+ $('#reads').innerHTML=reads.slice(0,7).map(function(r){return'<div style="padding:4px 0;border-top:1px solid #222b3b"><span class="t" style="color:var(--mut);font-size:11.5px">'+hm(r.t)+(r.forming?' · ahora':'')+'</span> <b style="color:'+TC[r.I.tone]+'">'+r.I.tag+'</b><div class="note" style="color:#b7c2d6">'+r.I.long+(r.forming?' <i>(vela en formación: puede cambiar)</i>':'')+'</div></div>'}).join('')||'<div class="note">Sin velas especiales ahora mismo: movimiento normal.</div>'}
 
 /* ===== explicación de lo que pasa ahora ===== */
 function sizeFor(entry,stop){var d=entry-stop;if(d<=0)return'';var risk=CFG.cap*CFG.risk/100,q=Math.min(risk/d,CFG.cap/entry);return' Cantidad orientativa con riesgo de '+usd(risk).replace('$','$')+': ≈ <b>'+q.toFixed(4).replace('.',',')+' BTC</b> (stop a '+usd(d)+' de la entrada).'}
