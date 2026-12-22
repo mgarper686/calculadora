@@ -34,14 +34,21 @@ svg{width:100%;height:auto;display:block;background:#10161f;border-radius:10px}
 .exok{color:var(--up);font-weight:700}.exno{color:var(--down);font-weight:700}
 #flash{display:none;margin:6px 0;padding:8px 28px 8px 10px;border-radius:10px;background:#2d2358;border:1px solid #5a47c9;font-size:13.5px;position:relative;cursor:pointer}
 #flash:after{content:"✕";position:absolute;right:9px;top:7px;color:#b9a8ff}
+#fw{display:none;position:fixed;left:16px;top:64px;width:720px;height:600px;z-index:58;background:#0d131d;border:1px solid #7a63ff;border-radius:12px;box-shadow:0 10px 40px #000c;flex-direction:column;overflow:hidden}
+#fw.on{display:flex}#fw.ghost{opacity:.55}
+#fwh{cursor:move;touch-action:none;user-select:none;display:flex;gap:6px;align-items:center;padding:6px 8px;background:#1b2436;font-size:13px}
+#fwh button{padding:3px 10px;border-radius:8px;font-weight:800}
+#fwb{flex:1;min-height:0;overflow:hidden;padding:2px}#fwb svg{width:100%;height:100%;display:block}
+#fwr{position:absolute;right:0;bottom:0;width:26px;height:26px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 55%,#7a63ff 55%,#7a63ff 62%,transparent 62%,transparent 72%,#7a63ff 72%,#7a63ff 79%,transparent 79%)}
 @media(min-width:900px){main{max-width:1180px}.cc{display:flex;gap:14px;align-items:flex-start}.cc .cl{flex:1 1 56%;min-width:0}.cc #chart svg{max-height:calc(100vh - 130px)}.cc .cr{flex:1 1 44%;min-width:0;margin-top:0!important;max-height:calc(56vw*1.1);max-height:760px;overflow:auto;position:sticky;top:50px}}
 </style></head><body>
 <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px;background:#0b0f16;border-bottom:1px solid #2a3447;font:600 13px -apple-system,system-ui,sans-serif"><a href="mercado-tomates.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🍅 Tomates</a><a href="mercado-monedas.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🪙 Monedas</a><a href="broker-tomates.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">📈 Broker en vivo</a><a href="broker-bitcoin.html" style="background:#7c5cff;color:#fff;padding:7px 12px;border-radius:10px;text-decoration:none">₿ Bitcoin real (en directo)</a><a href="broker-ejercicios.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🎯 Ejercicios</a></div>
 <div id="strip"><div id="stripTxt" style="flex:1">Cargando datos reales…</div><div id="clk" style="flex:0 0 auto;text-align:center;font-size:11px;line-height:1.3;color:#cfd8e8;min-width:66px"></div><button id="pz" style="flex:0 0 auto;padding:8px 12px;font-weight:700;background:#2b3750">⏸ Pausa</button></div>
+<div id="fw"><div id="fwh"><b>📈 Gráfico (arrástrame)</b><span style="flex:1"></span><button id="fwm" title="Menos velas = vela más grande">−</button><button id="fwp" title="Más velas">＋</button><button id="fwg" title="Hacer transparente para ver lo de detrás">👁</button><button id="fwx" title="Cerrar">✕</button></div><div id="fwb"></div><div id="fwr"></div></div>
 <main>
 <div class="top"><div><div class="price" id="px">—</div><div class="chg" id="chg"></div></div><div style="text-align:right"><div id="st" class="live p">Conectando…</div><div class="note" id="srcn"></div></div></div>
 <div id="flash"></div>
-<div class="card"><div class="row"><span class="note">Velas de:</span><button class="tfb" data-tf="5m">5 min</button><button class="tfb" data-tf="15m">15 min</button><button class="tfb" data-tf="1h">1 hora</button><span class="note" style="margin-left:auto">Zoom:</span><button id="zm" style="padding:7px 13px;font-weight:800">−</button><button id="zp" style="padding:7px 13px;font-weight:800">＋</button></div></div>
+<div class="card"><div class="row"><span class="note">Velas de:</span><button class="tfb" data-tf="5m">5 min</button><button class="tfb" data-tf="15m">15 min</button><button class="tfb" data-tf="1h">1 hora</button><span class="note" style="margin-left:auto">Zoom:</span><button id="zm" style="padding:7px 13px;font-weight:800">−</button><button id="zp" style="padding:7px 13px;font-weight:800">＋</button><button id="fwo" style="padding:7px 12px;font-weight:800;background:#3a2f7a" title="Gráfico en ventana que puedes mover y agrandar">⤢ Ampliar</button></div></div>
 <div class="card cc" style="padding:6px"><div class="cl"><div id="chart"></div><div class="note" style="margin-top:4px">Gráfico real. La última vela (borde discontinuo) se está formando ahora. Las etiquetas de colores son lo que <b>creo</b> que pasó en cada vela (🐋 = suposición por volumen alto: no veo quién compra). Rayas: <span style="color:#9fb0cc">grises = niveles automáticos</span>, <span class="liq">azules = 💧 liquidez (varios toques) y 🐋 zonas donde entró dinero grande</span>, <span style="color:var(--gold)">doradas = las tuyas</span>.</div></div><div class="cr" style="margin-top:8px;padding:0 4px 4px"><b style="font-size:13px">🧠 Lectura de las últimas velas</b><div id="reads"></div></div></div>
 <div class="card" id="pf"><h2>🧪 Operar en práctica <span class="note">(dinero ficticio, precio real en directo)</span></h2>
 <div class="stats" id="pfs"></div>
@@ -261,7 +268,7 @@ function drawChart(){var cs=S.cs,ZN=CFG.zoom||20,N=Math.min(ZN,cs.length),v=cs.s
   s+='<line x1="'+(lcx+bw/2+1)+'" x2="'+px0+'" y1="'+yy+'" y2="'+ly2+'" stroke="'+tcol+'" stroke-width="1"/><rect x="'+px0+'" y="'+py+'" width="'+pw+'" height="'+ph+'" rx="5" fill="#0b0f16" stroke="'+tcol+'" stroke-width="1" opacity=".97"/>';
   ln2.forEach(function(r,k){s+='<text x="'+(px0+5)+'" y="'+(py+9+LHt*(k+.55))+'" font-size="8.3" '+(r.b?'font-weight="800" ':'')+'fill="'+r.c+'">'+r.t+'</text>'})}
  s+='<rect x="'+(W-R)+'" y="'+(yy-7)+'" width="'+R+'" height="14" rx="3" fill="'+cc+'"/><text x="'+(W-R+3)+'" y="'+(yy+3.5)+'" font-size="9.5" font-weight="800" fill="#fff">'+p(last.c)+'</text></svg>';
- $('#chart').innerHTML=s;
+ $('#chart').innerHTML=s;fwSync(s);
  $('#reads').innerHTML=reads.slice(0,7).map(function(r){return'<div style="padding:4px 0;border-top:1px solid #222b3b"><span class="t" style="color:var(--mut);font-size:11.5px">'+hm(r.t)+(r.forming?' · ahora':'')+'</span> <b style="color:'+TC[r.I.tone]+'">'+r.I.tag+'</b><div class="note" style="color:#b7c2d6">'+r.I.long+(r.forming?' <i>(vela en formación: puede cambiar)</i>':'')+'</div></div>'}).join('')||'<div class="note">Sin velas especiales ahora mismo: movimiento normal.</div>'}
 
 /* ===== liquidez: qué hay y qué puede pasar ===== */
@@ -443,6 +450,20 @@ $$('.tfb').forEach(function(b){b.addEventListener('click',function(){CFG.tf=b.ge
 function markTf(){$$('.tfb').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-tf')===CFG.tf)})}
 function reset(){S.gen++;S.cs=[];S.lastOpen=0;S.lv=[];S.price=null;S.inflight=false;S.sig.on=false;S.sig.conf=null;S.sig.sconf=null;markTf();$('#coach').textContent='Cargando velas de '+TF[CFG.tf].n+'…';$('#chart').innerHTML='';poll()}
 function zoom(d){var z=CFG.zoom||20,k=ZS.indexOf(z);if(k<0)k=2;k=Math.max(0,Math.min(ZS.length-1,k+d));CFG.zoom=ZS[k];save('btcr-cfg2',CFG);S.cs.length&&drawChart()}
+
+var FW=load('btcr-fw',{x:16,y:64,w:720,h:600,on:false});
+function fwPlace(){var f=$('#fw'),vw=innerWidth,vh=innerHeight;FW.w=Math.max(260,Math.min(FW.w,vw-8));FW.h=Math.max(220,Math.min(FW.h,vh-8));FW.x=Math.max(0,Math.min(FW.x,vw-FW.w));FW.y=Math.max(0,Math.min(FW.y,vh-FW.h));f.style.left=FW.x+'px';f.style.top=FW.y+'px';f.style.width=FW.w+'px';f.style.height=FW.h+'px'}
+function fwSync(svg){if(FW.on)$('#fwb').innerHTML=svg}
+function fwShow(on){FW.on=on;$('#fw').classList.toggle('on',on);if(on){if(innerWidth<700&&!FW.sm){FW.x=4;FW.y=60;FW.w=innerWidth-8;FW.h=Math.round(innerHeight*.6);FW.sm=1}fwPlace();$('#fwb').innerHTML=$('#chart').innerHTML}save('btcr-fw',FW)}
+$('#fwo').addEventListener('click',function(){fwShow(!FW.on)});$('#fwx').addEventListener('click',function(){fwShow(false)});
+$('#fwg').addEventListener('click',function(){$('#fw').classList.toggle('ghost')});
+$('#fwm').addEventListener('click',function(){zoom(-1)});$('#fwp').addEventListener('click',function(){zoom(1)});
+(function(){var m=null;function dn(e,k){if(e.target.closest&&e.target.closest('button'))return;m={k:k,x:e.clientX,y:e.clientY,X:FW.x,Y:FW.y,W:FW.w,H:FW.h};e.currentTarget.setPointerCapture(e.pointerId);e.preventDefault()}
+function mv(e){if(!m)return;var dx=e.clientX-m.x,dy=e.clientY-m.y;if(m.k==='d'){FW.x=m.X+dx;FW.y=m.Y+dy}else{FW.w=m.W+dx;FW.h=m.H+dy}fwPlace()}
+function up(){if(m){m=null;save('btcr-fw',FW)}}
+['fwh','fwr'].forEach(function(id,i){var el=$('#'+id);el.addEventListener('pointerdown',function(e){dn(e,i?'r':'d')});el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)})})();
+addEventListener('resize',function(){if(FW.on)fwPlace()});
+if(FW.on)setTimeout(function(){fwShow(true)},0);
 $('#zp').addEventListener('click',function(){zoom(-1)});$('#zm').addEventListener('click',function(){zoom(1)});
 $('#pz').addEventListener('click',function(){S.paused=!S.paused;this.textContent=S.paused?'▶ Seguir':'⏸ Pausa';if(!S.paused)poll();status()});
 $('#lnAdd').addEventListener('click',function(){var v=parseFloat($('#ln').value);if(!(v>1000))return;LINES.push(v);save('btcr-lines',LINES);$('#ln').value='';lineChips();if(S.cs.length){S.lv=pickLevels(computeLevels(S.cs.slice(0,-1)),S.price);render()}});
