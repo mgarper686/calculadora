@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ejercicios de ruptura con velas reales (práctica)</title>
+<style>
+:root{--bg:#0f141d;--panel:#171e2b;--panel2:#1e2736;--ink:#e8edf6;--mut:#8b97ab;--line:#2a3447;--up:#26b36b;--down:#e5534b;--acc:#7c5cff;--gold:#f0b429;--liq:#4dd4ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 -apple-system,system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:600px;margin:0 auto;padding:10px 10px 60px}
+h2{font-size:15px;margin:0 0 6px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;margin:10px 0}
+button{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 11px;cursor:pointer;font-weight:700}
+button:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.row>button{flex:1 1 30%}
+.note{font-size:12px;color:var(--mut)}.up{color:var(--up)}.down{color:var(--down)}.liq{color:var(--liq)}
+svg{width:100%;height:auto;display:block;background:#10161f;border-radius:10px}
+.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}.stat{background:var(--panel2);border-radius:10px;padding:6px 8px;font-size:11.5px;color:var(--mut)}.stat b{display:block;font-size:14px;color:var(--ink)}
+.ck{padding:3px 0;font-size:14px}
+.res{border-radius:12px;padding:10px;margin:8px 0;font-size:14px}.res.w{background:#12301f;border:1px solid #2a7a4b}.res.l{background:#33191a;border:1px solid #8a3a36}.res.n{background:#2a2410;border:1px solid #6b5a1c}
+.res p{margin:5px 0}
+details summary{cursor:pointer;font-weight:700}
+</style></head><body>
+<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px;background:#0b0f16;border-bottom:1px solid #2a3447;font:600 13px -apple-system,system-ui,sans-serif"><a href="mercado-tomates.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🍅 Tomates</a><a href="mercado-monedas.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🪙 Monedas</a><a href="broker-tomates.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">📈 Broker</a><a href="broker-bitcoin.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">₿ Bitcoin real</a><a href="broker-ejercicios.html" style="background:#7c5cff;color:#fff;padding:7px 12px;border-radius:10px;text-decoration:none">🎯 Ejercicios</a></div>
+<main>
+<h1 style="font-size:19px;margin:8px 0 2px">🎯 Ejercicios: ¿cuándo se confirma una ruptura?</h1>
+<div class="note">Velas reales de Bitcoin (15 min) de los últimos 12 meses, elegidas al azar. Avanzas vela a vela y decides <b>cuándo</b> entrar. La fecha se revela al final.</div>
+<details class="card"><summary>📖 Cómo funciona (léelo una vez)</summary>
+<p><b>Nivel 💧:</b> un máximo o mínimo anterior, donde suele haber órdenes y stops. Aquí se marca en azul.</p>
+<p><b>Ruptura:</b> una vela <b>cierra</b> al otro lado del nivel. Una mecha que lo cruza y vuelve no cuenta.</p>
+<p><b>Confirmación (la mejor regla que encontré en el último año):</b> <b>4 cierres seguidos</b> fuera del nivel y que la <b>1ª vela de ruptura tenga volumen ≥ 1,5×</b> el normal. Aun así, el acierto fue de ~52 % en 1:1, cerca de cara o cruz: la regla filtra falsas rupturas, no garantiza nada.</p>
+<p><b>Tu operación:</b> entras al cierre de la vela actual. <b>Stop:</b> cierre de una vela de vuelta al otro lado del nivel. <b>Objetivo:</b> la misma distancia que hay entre tu entrada y el nivel (1:1). Máximo 48 velas.</p>
+<p><b>Si es ruptura a la baja</b> entras vendiendo (corto), solo en práctica.</p></details>
+<div class="card" id="head"><div id="msg" class="note">Cargando velas reales de Binance…</div></div>
+<div class="card" style="padding:6px"><div id="chart"></div></div>
+<div class="card" id="panel" style="display:none">
+<div class="row" id="btns"></div>
+<div id="ck" style="margin-top:6px"></div>
+<div id="hint" class="note" style="margin-top:4px"></div>
+<label class="note" style="display:block;margin:6px 0 0"><input type="checkbox" id="help"> Mostrar ayuda de la regla (apágala para entrenar de verdad)</label>
+</div>
+<div id="result"></div>
+<div class="card"><h2>📊 Tu progreso <span class="note">(se guarda en este móvil)</span></h2><div class="stats" id="stats"></div><div id="stat2" class="note" style="margin-top:6px"></div><div class="row" style="margin-top:8px"><button id="rst" style="flex:0 0 auto;font-weight:600">Borrar progreso</button></div></div>
+<p class="note">🔎 Datos públicos de precio de Binance, sin cuentas ni claves. Es solo práctica y no es consejo financiero.</p>
+</main>
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)};
+function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+var BRK={N:4,V:1.5,K:8,LIFE:672},MAXH=48,CAP=350,RISK=0.5;
+var ST=load('btcx-st',null);if(!ST||!ST.pre)ST={n:0,ent:0,pre:{n:0,w:0,R:0},reg:{n:0,w:0,R:0},no:{n:0,wouldEnter:0,wouldWin:0}};
+var TZD=new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+function p(v){return Math.round(v).toLocaleString('es-ES')}function usd(v){return'$'+p(v)}
+function f1(v){return v.toFixed(1).replace('.',',')}function f2(v){return v.toFixed(2).replace('.',',')}
+function parse(a){return a.map(function(k){return{t:+k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4],v:+k[5]}})}
+var URLS=['https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=15m&limit=1000&startTime=','https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=15m&limit=1000&startTime='];
+function getJson(u){var ctl=typeof AbortController!=='undefined'?new AbortController():null,to=setTimeout(function(){ctl&&ctl.abort()},9000);
+ return fetch(u,ctl?{signal:ctl.signal}:{}).then(function(r){clearTimeout(to);if(!r.ok)throw new Error('http');return r.json()}).catch(function(e){clearTimeout(to);throw e})}
+function fetchWin(){var st=Date.now()-(12+Math.random()*350)*864e5,i=0;
+ return new Promise(function(res,rej){(function nx(){if(i>=URLS.length)return rej(new Error('sin datos'));getJson(URLS[i++]+Math.floor(st)).then(function(a){if(a&&a.length>300)res(parse(a));else nx()}).catch(nx)})()})}
+function brkEv(c,dir){var n=c.length,K=BRK.K,lv=[],ev=[],i,k,q,piv;
+ for(i=2*K+1;i<n;i++){q=i-K;piv=true;
+  for(k=1;k<=K&&piv;k++){if(dir===1){if(!(c[q].h>c[q-k].h&&c[q].h>=c[q+k].h))piv=false}else{if(!(c[q].l<c[q-k].l&&c[q].l<=c[q+k].l))piv=false}}
+  if(piv)lv.push({p:dir===1?c[q].h:c[q].l,born:i,q:q,br:false});
+  var x=c[i],best=null;
+  lv.forEach(function(L){if(L.br||i-L.born>BRK.LIFE)return;var cr=dir===1?x.c>L.p:x.c<L.p;if(cr){L.br=true;if(!best||(dir===1?L.p>best.p:L.p<best.p))best=L}});
+  if(best){var a=0,t=0,j;for(j=Math.max(0,i-20);j<i;j++){t+=c[j].v;a++}ev.push({i:i,p:best.p,q:best.q,d:dir,vr:(a&&t>0)?x.v/(t/a):1})}}
+ return ev}
+var EX=null,POOL=[],LASTKEY='';
+function newEx(){$('#result').innerHTML='';$('#panel').style.display='none';$('#msg').innerHTML='Buscando un caso real…';$('#chart').innerHTML='';
+ var tries=0;(function go(){
+  if(POOL.length){var o=POOL.splice(Math.floor(Math.random()*POOL.length),1)[0];return start(o)}
+  if(tries++>5){$('#msg').innerHTML='⚠️ No consigo datos ahora. <button id="rt" style="margin-left:6px">Reintentar</button>';$('#rt').onclick=newEx;return}
+  fetchWin().then(function(c){var evs=[];[1,-1].forEach(function(d){brkEv(c,d).forEach(function(e){if(e.i>=40&&e.i<=c.length-70&&e.i-e.q<=28)evs.push({c:c,e:e})})});
+   evs.sort(function(){return Math.random()-.5});POOL=evs.slice(0,12);go()}).catch(function(){$('#msg').innerHTML='⚠️ No consigo datos ahora (Binance). <button id="rt" style="margin-left:6px">Reintentar</button>';$('#rt').onclick=newEx})})()}
+function start(o){var c=o.c,e=o.e;EX={c:c,e:e,cur:e.i-2,pos:null,done:false};
+ $('#msg').innerHTML='<b>'+(e.d===1?'▲ Posible ruptura al alza':'▼ Posible ruptura a la baja')+'</b> del nivel <b class="liq">💧 '+usd(e.p)+'</b> (el '+(e.d===1?'máximo':'mínimo')+' anterior). Pulsa «Siguiente vela» y decide cuándo entrarías. Cada vela = 15 min.';
+ $('#panel').style.display='';render()}
+function run(){var E=EX,n=0,j;for(j=E.e.i;j<E.c.length&&n<60;j++){var ok=E.e.d===1?E.c[j].c>E.e.p:E.c[j].c<E.e.p;if(ok)n++;else break}return n}
+function ruleInfo(){var E=EX,r=run(),ci=null,why='';
+ if(E.e.vr<BRK.V&&r>=BRK.N)why='cerró '+(r>=60?'más de 60':r)+' veces seguidas fuera, pero el volumen de la 1ª vela fue bajo (×'+f1(E.e.vr)+'): la regla NO entra.';
+ else if(r<BRK.N)why='la ruptura se cayó tras '+r+' cierre'+(r===1?'':'s')+': la regla NO entra (era una falsa ruptura).';
+ else{ci=E.e.i+BRK.N-1;why='4 cierres seguidos y volumen ×'+f1(E.e.vr)+': la regla confirma en la vela +'+(BRK.N)+' tras la ruptura.'}
+ return{run:r,ci:ci,why:why}}
+function sim(m){var E=EX,c=E.c,p0=E.e.p,d=E.e.d,entry=c[m].c,dist=Math.abs(entry-p0),tg=d===1?entry+dist:entry-dist,j;
+ for(j=m+1;j<c.length&&j<=m+MAXH;j++){var x=c[j],fail=d===1?x.c<p0:x.c>p0,hit=d===1?x.h>=tg:x.l<=tg;
+  if(fail)return{kind:'stop',idx:j,exit:x.c,R:d*(x.c-entry)/dist,entry:entry,dist:dist,tg:tg};
+  if(hit)return{kind:'objetivo',idx:j,exit:tg,R:1,entry:entry,dist:dist,tg:tg}}
+ var k=Math.min(c.length-1,m+MAXH);return{kind:'tiempo',idx:k,exit:c[k].c,R:d*(c[k].c-entry)/dist,entry:entry,dist:dist,tg:tg}}
+function rstr(R){return(R>=0?'+':'−')+f2(Math.abs(R))+' R'}
+function money(R){var r=CAP*RISK/100;return(R>=0?'+':'−')+f2(Math.abs(R)*r)+' $'}
+function render(){var E=EX;if(!E)return;var c=E.c,e=E.e,N=34,s=Math.max(0,E.cur-N+1),v=c.slice(s,E.cur+1),W=360,H=292,L=4,R=54,PT=10,PB=214,VT=228,VB=284,i,hi=-1e12,lo=1e12,vm=1;
+ v.forEach(function(x){hi=Math.max(hi,x.h);lo=Math.min(lo,x.l);vm=Math.max(vm,x.v)});
+ hi=Math.max(hi,e.p);lo=Math.min(lo,e.p);var pos=E.pos;if(pos){hi=Math.max(hi,pos.tg);lo=Math.min(lo,pos.tg)}
+ var pad=(hi-lo)*.06||1;hi+=pad;lo-=pad;
+ function Y(x){return PT+(hi-x)/(hi-lo)*(PB-PT)}var cw=(W-L-R)/N,bw=cw*.72,g='';
+ for(i=0;i<5;i++){var pv=lo+(hi-lo)*i/4;g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(pv)+'" y2="'+Y(pv)+'" stroke="#1d2635"/><text x="'+(W-R+4)+'" y="'+(Y(pv)+4)+'" fill="#6f7c92" font-size="10">'+p(pv)+'</text>'}
+ var ly=Y(e.p);g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+ly+'" y2="'+ly+'" stroke="#4dd4ff" stroke-width="1.6" stroke-dasharray="5 3"/><text x="'+(L+3)+'" y="'+(ly-4)+'" fill="#4dd4ff" font-size="10.5" font-weight="700">💧 nivel '+p(e.p)+'</text>';
+ if(pos){var ey=Y(pos.entry),ty=Y(pos.tg);g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+ey+'" y2="'+ey+'" stroke="#f0b429" stroke-width="1.4"/><text x="'+(W-R+4)+'" y="'+(ey-3)+'" fill="#f0b429" font-size="10" font-weight="700">entrada</text><line x1="'+L+'" x2="'+(W-R)+'" y1="'+ty+'" y2="'+ty+'" stroke="#26b36b" stroke-width="1.2" stroke-dasharray="3 3"/><text x="'+(W-R+4)+'" y="'+(ty-3)+'" fill="#26b36b" font-size="10" font-weight="700">objetivo</text><text x="'+(W-R+4)+'" y="'+(ly+12)+'" fill="#e5534b" font-size="10" font-weight="700">stop</text>'}
+ for(i=0;i<v.length;i++){var x=v[i],gi=s+i,cx=L+i*cw+cw/2,up=x.c>=x.o,col=up?'#26b36b':'#e5534b',top=Y(Math.max(x.o,x.c)),bot=Y(Math.min(x.o,x.c));
+  g+='<line x1="'+cx+'" x2="'+cx+'" y1="'+Y(x.h)+'" y2="'+Y(x.l)+'" stroke="'+col+'" stroke-width="1.6"/><rect x="'+(cx-bw/2)+'" y="'+top+'" width="'+bw+'" height="'+Math.max(1.5,bot-top)+'" fill="'+col+'"/>';
+  var vh=x.v/vm*(VB-VT);g+='<rect x="'+(cx-bw/2)+'" y="'+(VB-vh)+'" width="'+bw+'" height="'+vh+'" fill="'+(gi===e.i?'#7c5cff':'#4a5568')+'" opacity="'+(gi===e.i?1:.8)+'"/>';
+  if(gi===e.q)g+='<circle cx="'+cx+'" cy="'+(e.d===1?Y(x.h)-6:Y(x.l)+6)+'" r="3.2" fill="#4dd4ff"/>';
+  if(gi===e.i)g+='<text x="'+cx+'" y="'+(VB-vh-3)+'" fill="#b9a8ff" font-size="10" font-weight="700" text-anchor="middle">×'+f1(e.vr)+'</text>';
+  if(pos&&gi===pos.m)g+='<text x="'+cx+'" y="'+(e.d===1?Y(x.l)+13:Y(x.h)-6)+'" fill="#f0b429" font-size="12" text-anchor="middle">▲</text>'}
+ g+='<text x="'+L+'" y="'+(VT-3)+'" fill="#6f7c92" font-size="10">Volumen (la violeta = vela de ruptura; ×veces el normal)</text>';
+ $('#chart').innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Velas reales de Bitcoin">'+g+'</svg>';
+ var r=0,j,side=e.d===1?'por encima':'por debajo';
+ for(j=e.i;j<=E.cur;j++){var ok=e.d===1?c[j].c>e.p:c[j].c<e.p;if(ok)r++;else{r=-r-1;break}}
+ var h='';
+ if(E.cur<e.i)h+='<div class="ck">⏳ Todavía no hay ruptura: el precio no ha cerrado '+side+' del nivel. (Faltan '+(e.i-E.cur)+' vela'+(e.i-E.cur===1?'':'s')+'.)</div>';
+ else if(r<0)h+='<div class="ck">⚠️ Tras '+(-r-1)+' cierre'+(-r-1===1?'':'s')+' '+side+', una vela <b>cerró de vuelta</b> al otro lado del nivel.</div>';
+ else h+='<div class="ck">Cierres seguidos '+side+' del nivel: <b>'+r+'</b></div>';
+ if(E.cur>=e.i)h+='<div class="ck">Volumen de la 1ª vela de ruptura: <b>×'+f1(e.vr)+'</b> el normal</div>';
+ if($('#help').checked&&E.cur>=e.i){var okc=r>=BRK.N&&e.vr>=BRK.V;h+='<div class="ck" style="margin-top:4px"><b>Regla:</b> '+(okc?'✅ CONFIRMADA (4 cierres + volumen ≥1,5×)':(r<0?'❌ rota':(r>=BRK.N?'⚠️ 4 cierres pero volumen bajo':'⏳ faltan '+(BRK.N-r)+' cierre'+(BRK.N-r===1?'':'s')+(e.vr<BRK.V?' · volumen bajo':''))))+'</div>'}
+ if(pos){var cur=c[E.cur].c,fl=E.e.d*(cur-pos.entry)/pos.dist;h+='<div class="ck" style="color:#f0b429">Tu operación '+(e.d===1?'(compra)':'(venta en corto)')+': entrada '+usd(pos.entry)+' · ahora '+rstr(fl)+' · velas abiertas: '+(E.cur-pos.m)+'</div>'}
+ $('#ck').innerHTML=h;var b='';
+ if(E.done)b='<button id="bNew" style="background:#7c5cff;border-color:#7c5cff;color:#fff;flex:1 1 100%">🎲 Nuevo ejercicio</button>';
+ else if(!pos)b='<button id="bNx">▶ Siguiente vela</button><button id="bIn" style="background:#1d4a31;border-color:#26b36b">✅ Entro ahora</button><button id="bNo">🚫 No entro</button>';
+ else b='<button id="bNx">▶ Siguiente vela</button><button id="bEnd">⏩ Hasta el final</button><button id="bOut">🚪 Salir ahora</button>';
+ $('#btns').innerHTML=b;$('#hint').innerHTML=E.done?'':(pos?'Stop: una vela que cierre de vuelta al otro lado del nivel. Objetivo: misma distancia que tu stop.':'Entras al cierre de la vela que ves. No puedes ver las siguientes hasta pulsar «Siguiente vela».');
+ var g1=function(id,fn){var el=$(id);if(el)el.onclick=fn};g1('#bNx',next);g1('#bIn',enter);g1('#bNo',noEnter);g1('#bEnd',toEnd);g1('#bOut',outNow);g1('#bNew',newEx);stats()}
+function msgTmp(t){$('#hint').innerHTML='<b style="color:#f0b429">'+t+'</b>'}
+function next(){var E=EX;if(E.done)return;if(E.cur+1>=E.c.length-2)return noEnter();
+ E.cur++;
+ if(E.pos){var x=E.c[E.cur],e=E.e,fail=e.d===1?x.c<e.p:x.c>e.p,hit=e.d===1?x.h>=E.pos.tg:x.l<=E.pos.tg;
+  if(fail)return finish({kind:'stop',idx:E.cur,exit:x.c});if(hit)return finish({kind:'objetivo',idx:E.cur,exit:E.pos.tg});
+  if(E.cur-E.pos.m>=MAXH)return finish({kind:'tiempo',idx:E.cur,exit:x.c})}
+ else if(E.cur>E.e.i+BRK.N+14)return noEnter();
+ render()}
+function enter(){var E=EX,e=E.e;if(E.cur<e.i)return msgTmp('Todavía no hay ruptura: espera a que una vela cierre fuera del nivel.');
+ var x=E.c[E.cur],ok=e.d===1?x.c>e.p:x.c<e.p;if(!ok)return msgTmp('La última vela cerró de vuelta dentro: ya no hay ruptura. Mejor «No entro».');
+ var dist=Math.abs(x.c-e.p);if(dist/x.c<.0005)return msgTmp('Estás pegado al nivel (stop casi 0): la operación sería poco realista. Espera una vela más.');
+ E.pos={m:E.cur,entry:x.c,dist:dist,tg:e.d===1?x.c+dist:x.c-dist};render()}
+function toEnd(){var E=EX;while(!E.done&&E.pos)next()}
+function outNow(){var E=EX;finish({kind:'manual',idx:E.cur,exit:E.c[E.cur].c})}
+function noEnter(){var E=EX;if(E.done)return;E.done=true;var ri=ruleInfo(),h='',sres=null;
+ E.cur=Math.min(E.c.length-1,Math.max(E.cur,E.e.i+BRK.N+10));
+ ST.n++;ST.no.n++;
+ if(ri.ci!==null){sres=sim(ri.ci);ST.no.wouldEnter++;if(sres.R>0)ST.no.wouldWin++}
+ h+='<div class="res n"><p><b>No entraste.</b> '+when()+'</p><p><b>Qué pasó:</b> '+ri.why+'</p>';
+ if(sres)h+='<p>Si hubieras seguido la regla, habrías entrado en '+usd(sres.entry)+' (vela +'+(ri.ci-E.e.i+1)+') y la operación acabó en <b>'+rstr(sres.R)+'</b> ('+sres.kind+').</p>';
+ else h+='<p>Según la regla, <b>no entrar era coherente</b>: no se cumplían las condiciones.'+(ri.run>=BRK.N?' (Aun así la ruptura siguió: la regla filtra, y a veces se pierde alguna buena.)':'')+'</p>';
+ h+=lesson()+'</div>';save('btcx-st',ST);$('#result').innerHTML=h;E.pos=null;render()}
+function finish(o){var E=EX,pos=E.pos,e=E.e,ri=ruleInfo(),R=e.d*(o.exit-pos.entry)/pos.dist;if(o.kind==='objetivo')R=1;
+ E.done=true;E.cur=Math.min(E.c.length-1,Math.max(E.cur,o.idx)+6);
+ var kPos=pos.m-e.i+1,grp=(ri.ci!==null&&pos.m>=ri.ci)?'reg':'pre';
+ ST.n++;ST.ent++;ST[grp].n++;if(R>0)ST[grp].w++;ST[grp].R+=R;save('btcx-st',ST);
+ var win=R>0,h='<div class="res '+(win?'w':'l')+'"><p><b>'+(win?'✅ Ganaste':'❌ Perdiste')+' '+rstr(R)+'</b> ('+money(R)+' con tu riesgo de práctica de '+f2(CAP*RISK/100)+' $) · salida por <b>'+(o.kind==='stop'?'stop (cierre de vuelta al otro lado)':o.kind==='objetivo'?'objetivo':o.kind==='tiempo'?'tiempo (48 velas)':'salida manual')+'</b> tras '+(o.idx-pos.m)+' vela'+(o.idx-pos.m===1?'':'s')+'.</p>'
+ +'<p>'+when()+'</p><p><b>Tu entrada:</b> '+usd(pos.entry)+' en la vela +'+kPos+' tras la ruptura.</p><p><b>La regla:</b> '+ri.why+'</p>';
+ if(ri.ci===null)h+='<p>'+(win?'Ganaste, pero la regla no habría entrado: aquí tuviste suerte, no ventaja.':'Entraste donde la regla no entra: justo el tipo de falsa ruptura que quiere evitar.')+'</p>';
+ else if(pos.m<ri.ci)h+='<p>Entraste <b>antes</b> de la confirmación (vela +'+kPos+' frente a +'+BRK.N+'): más barato, pero con más riesgo de falsa ruptura.</p>';
+ else h+='<p>Entraste <b>con la confirmación o después</b>: más seguro, pero más lejos del nivel.</p>';
+ h+=lesson()+'</div>';$('#result').innerHTML=h;E.pos=pos;render()}
+function when(){var E=EX;return'📅 <b>Caso real:</b> ruptura el '+TZD.format(new Date(E.c[E.e.i].t))+' (hora de Madrid).'}
+function lesson(){return'<p class="note" style="margin-top:6px">Recuerda: un caso no demuestra nada. Mira «Tu progreso» tras 20-30 ejercicios. Es solo práctica y no es consejo financiero.</p>'}
+function stats(){var wr=function(o){return o.n?Math.round(100*o.w/o.n)+' %':'—'};
+ $('#stats').innerHTML='<div class="stat">Ejercicios<b>'+ST.n+'</b></div><div class="stat">Con entrada<b>'+ST.ent+'</b></div><div class="stat">R total<b>'+rstr((ST.pre.R+ST.reg.R))+'</b></div>';
+ $('#stat2').innerHTML='Entrando <b>antes</b> de la confirmación (o donde la regla no entra): '+ST.pre.n+' · aciertos '+wr(ST.pre)+' · '+rstr(ST.pre.R)+'<br>Entrando <b>con la confirmación o después</b>: '+ST.reg.n+' · aciertos '+wr(ST.reg)+' · '+rstr(ST.reg.R)+'<br>Casos en los que no entraste: '+ST.no.n+' (la regla habría entrado en '+ST.no.wouldEnter+' y ganado en '+ST.no.wouldWin+')'}
+$('#help').onchange=render;
+$('#rst').onclick=function(){if(confirm('¿Borrar tu progreso de ejercicios?')){ST={n:0,ent:0,pre:{n:0,w:0,R:0},reg:{n:0,w:0,R:0},no:{n:0,wouldEnter:0,wouldWin:0}};save('btcx-st',ST);stats()}};
+window.__x={get EX(){return EX},ruleInfo:ruleInfo,sim:sim,newEx:newEx,ST:function(){return ST}};
+stats();newEx();
+})();
+</script></body></html>
