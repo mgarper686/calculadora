@@ -38,7 +38,7 @@ svg{width:100%;height:auto;display:block;background:#10161f;border-radius:10px}
 #fw.on{display:flex}#fw.ghost{opacity:.55}
 #fwh{cursor:move;touch-action:none;user-select:none;display:flex;gap:6px;align-items:center;padding:6px 8px;background:#1b2436;font-size:13px}
 #fwh button{padding:3px 10px;border-radius:8px;font-weight:800}
-#chart svg,#fwb svg{cursor:pointer}#fwb{flex:1;min-height:0;overflow:hidden;padding:2px}#fwb svg{width:100%;height:100%;display:block}
+#chart svg,#fwb svg{cursor:crosshair}#hvt{display:none;position:fixed;z-index:70;pointer-events:none;background:#0b0f16;border:1px solid #f0b429;border-radius:8px;padding:6px 9px;font-size:12px;line-height:1.45;color:#e8edf6;box-shadow:0 6px 20px #000b;max-width:260px}#fwb{flex:1;min-height:0;overflow:hidden;padding:2px}#fwb svg{width:100%;height:100%;display:block}
 #fwr{position:absolute;right:0;bottom:0;width:26px;height:26px;cursor:nwse-resize;touch-action:none;background:linear-gradient(135deg,transparent 55%,#7a63ff 55%,#7a63ff 62%,transparent 62%,transparent 72%,#7a63ff 72%,#7a63ff 79%,transparent 79%)}
 @media(min-width:900px){main{max-width:1180px}.cc{display:flex;gap:14px;align-items:flex-start}.cc .cl{flex:1 1 56%;min-width:0}.cc #chart svg{max-height:calc(100vh - 130px)}.cc .cr{flex:1 1 44%;min-width:0;margin-top:0!important;max-height:calc(56vw*1.1);max-height:760px;overflow:auto;position:sticky;top:50px}}
 </style></head><body>
@@ -49,7 +49,7 @@ svg{width:100%;height:auto;display:block;background:#10161f;border-radius:10px}
 <div class="top"><div><div class="price" id="px">—</div><div class="chg" id="chg"></div></div><div style="text-align:right"><div id="st" class="live p">Conectando…</div><div class="note" id="srcn"></div></div></div>
 <div id="flash"></div>
 <div class="card"><div class="row"><span class="note">Velas de:</span><button class="tfb" data-tf="5m">5 min</button><button class="tfb" data-tf="15m">15 min</button><button class="tfb" data-tf="1h">1 hora</button><span class="note" style="margin-left:auto">Zoom:</span><button id="zm" style="padding:7px 13px;font-weight:800">−</button><button id="zp" style="padding:7px 13px;font-weight:800">＋</button><button id="fwo" style="padding:7px 12px;font-weight:800;background:#3a2f7a" title="Gráfico en ventana que puedes mover y agrandar">⤢ Ampliar</button></div></div>
-<div class="card cc" style="padding:6px"><div class="cl"><div id="chart"></div><div class="note" style="margin-top:4px">Gráfico real. La última vela (borde discontinuo) se está formando ahora. Las etiquetas de colores son lo que <b>creo</b> que pasó en cada vela (🐋 = suposición por volumen alto: no veo quién compra). Rayas: <span style="color:#9fb0cc">grises = niveles automáticos</span>, <span class="liq">azules = 💧 liquidez (varios toques) y 🐋 zonas donde entró dinero grande</span>, <span style="color:var(--gold)">doradas = las tuyas</span>. 📌 <b>Toca una vela</b> para marcarla: queda una raya fija con su volumen, apertura y cierre (tócala otra vez para quitarla).</div></div><div class="cr" style="margin-top:8px;padding:0 4px 4px"><b style="font-size:13px">🧠 Lectura de las últimas velas</b><div id="reads"></div><div id="mks" style="margin-top:8px;border-top:1px solid #2a3447;padding-top:6px"></div></div></div>
+<div class="card cc" style="padding:6px"><div class="cl"><div id="chart"></div><div class="note" style="margin-top:4px">Gráfico real. La última vela (borde discontinuo) se está formando ahora. Las etiquetas de colores son lo que <b>creo</b> que pasó en cada vela (🐋 = suposición por volumen alto: no veo quién compra). Rayas: <span style="color:#9fb0cc">grises = niveles automáticos</span>, <span class="liq">azules = 💧 liquidez (varios toques) y 🐋 zonas donde entró dinero grande</span>, <span style="color:var(--gold)">doradas = las tuyas</span>. 🖱️ <b>Pasa el ratón</b> por una vela y verás su volumen, apertura y cierre mientras estés encima. 📌 Si <b>haces clic</b>, la marcas y se queda fija (otro clic la quita).</div></div><div class="cr" style="margin-top:8px;padding:0 4px 4px"><b style="font-size:13px">🧠 Lectura de las últimas velas</b><div id="reads"></div><div id="mks" style="margin-top:8px;border-top:1px solid #2a3447;padding-top:6px"></div></div></div>
 <div class="card" id="pf"><h2>🧪 Operar en práctica <span class="note">(dinero ficticio, precio real en directo)</span></h2>
 <div class="stats" id="pfs"></div>
 <div class="row" style="margin-top:8px"><select id="qty" style="flex:0 0 auto"><option value="0.001">0,001 BTC</option><option value="0.002">0,002 BTC</option><option value="0.005">0,005 BTC</option><option value="0.01">0,01 BTC</option></select>
@@ -268,7 +268,7 @@ function drawChart(){var cs=S.cs,ZN=CFG.zoom||20,N=Math.min(ZN,cs.length),v=cs.s
   s+='<line x1="'+(lcx+bw/2+1)+'" x2="'+px0+'" y1="'+yy+'" y2="'+ly2+'" stroke="'+tcol+'" stroke-width="1"/><rect x="'+px0+'" y="'+py+'" width="'+pw+'" height="'+ph+'" rx="5" fill="#0b0f16" stroke="'+tcol+'" stroke-width="1" opacity=".97"/>';
   ln2.forEach(function(r,k){s+='<text x="'+(px0+5)+'" y="'+(py+9+LHt*(k+.55))+'" font-size="8.3" '+(r.b?'font-weight="800" ':'')+'fill="'+r.c+'">'+r.t+'</text>'})}
  s+='<rect x="'+(W-R)+'" y="'+(yy-7)+'" width="'+R+'" height="14" rx="3" fill="'+cc+'"/><text x="'+(W-R+3)+'" y="'+(yy+3.5)+'" font-size="9.5" font-weight="800" fill="#fff">'+p(last.c)+'</text></svg>';
- $('#chart').innerHTML=s;fwSync(s);
+ $('#chart').innerHTML=s;fwSync(s);hvShow();
  $('#reads').innerHTML=reads.slice(0,7).map(function(r){return'<div style="padding:4px 0;border-top:1px solid #222b3b"><span class="t" style="color:var(--mut);font-size:11.5px">'+hm(r.t)+(r.forming?' · ahora':'')+'</span> <b style="color:'+TC[r.I.tone]+'">'+r.I.tag+'</b><div class="note" style="color:#b7c2d6">'+r.I.long+(r.forming?' <i>(vela en formación: puede cambiar)</i>':'')+'</div></div>'}).join('')||'<div class="note">Sin velas especiales ahora mismo: movimiento normal.</div>'}
 
 /* ===== marcas fijas sobre velas (se tocan en el gráfico) ===== */
@@ -293,6 +293,20 @@ function mkUi(){var el=$('#mks');if(!el)return;var l=mkList().slice().sort(funct
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-mk]');if(b){var l=mkList(),i=l.indexOf(+b.getAttribute('data-mk'));if(i>=0)l.splice(i,1);save('btcr-mk',MK);if(S.cs.length)drawChart();mkUi();return}
  if(e.target.id==='mkClr'){MK[CFG.tf]=[];save('btcr-mk',MK);if(S.cs.length)drawChart();mkUi();return}
  if(e.target.closest&&(e.target.closest('#chart')||e.target.closest('#fwb')))mkToggle(e)});
+
+/* ===== al pasar el ratón por una vela: datos mientras estés encima ===== */
+var HV=null;
+function hvHide(){HV=null;var t=$('#hvt');if(t)t.style.display='none';$$('.hvl').forEach(function(n){n.remove()})}
+function hvShow(){if(!HV||!S.geo)return;var G=S.geo,k=-1,i;for(i=0;i<G.v.length;i++)if(G.v[i].t===HV.t){k=i;break}if(k<0)return hvHide();
+ ['#chart','#fwb'].forEach(function(sel){var svg=$(sel+' svg');if(!svg)return;$$(sel+' .hvl').forEach(function(n){n.remove()});var cx=G.L+G.cw*(k+.5),ln=document.createElementNS('http://www.w3.org/2000/svg','line');ln.setAttribute('class','hvl');ln.setAttribute('x1',cx);ln.setAttribute('x2',cx);ln.setAttribute('y1',0);ln.setAttribute('y2',svg.viewBox.baseVal.height);ln.setAttribute('stroke','#ffffff');ln.setAttribute('stroke-opacity','.55');ln.setAttribute('stroke-dasharray','2 2');ln.setAttribute('pointer-events','none');svg.appendChild(ln)});
+ var x=G.v[k],idx=S.cs.length-G.v.length+k,I=mkInfo(x,idx,S.cs,k===G.v.length-1),d=(I.pc>=0?'+':'−')+Math.abs(I.pc).toFixed(2).replace('.',',')+'%',t=$('#hvt');
+ if(!t){t=document.createElement('div');t.id='hvt';document.body.appendChild(t)}
+ t.innerHTML='<b>'+hm(x.t)+'</b> '+(I.up?'🟩':'🟥')+(I.forming?' <i>(formándose)</i>':'')+'<br>Apertura <b>'+usd(x.o)+'</b><br>Cierre'+(I.forming?' (ahora)':'')+' <b>'+usd(x.c)+'</b> ('+d+')<br>Máx '+usd(x.h)+' · Mín '+usd(x.l)+'<br>Volumen <b>'+fv(x.v)+' BTC</b> ('+I.vr.toFixed(1).replace('.',',')+'× lo normal)';
+ t.style.display='block';var w=t.offsetWidth,h=t.offsetHeight,px=HV.x+16,py=HV.y+16;if(px+w>innerWidth-4)px=HV.x-w-16;if(py+h>innerHeight-4)py=HV.y-h-16;t.style.left=Math.max(4,px)+'px';t.style.top=Math.max(4,py)+'px'}
+document.addEventListener('pointermove',function(e){if(e.pointerType!=='mouse')return;var svg=e.target.closest&&(e.target.closest('#chart svg')||e.target.closest('#fwb svg'));if(!svg||!S.geo){if(HV)hvHide();return}
+ var m=svg.getScreenCTM();if(!m)return;var pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;var q=pt.matrixTransform(m.inverse()),G=S.geo;if(q.x<G.L||q.x>=G.L+G.cw*G.N){if(HV)hvHide();return}
+ var x=G.v[Math.floor((q.x-G.L)/G.cw)];if(!x){if(HV)hvHide();return}HV={t:x.t,x:e.clientX,y:e.clientY};hvShow()});
+document.addEventListener('mouseleave',hvHide);addEventListener('blur',hvHide);
 
 /* ===== liquidez: qué hay y qué puede pasar ===== */
 function agoT(t){if(!t)return'';var m=Math.max(0,Math.round((Date.now()-t)/60000));return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'}
