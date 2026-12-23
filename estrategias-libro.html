@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Estrategias del libro «Leones contra gacelas» (práctica)</title>
+<style>
+:root{--bg:#0f141d;--panel:#171e2b;--panel2:#1e2736;--ink:#e8edf6;--mut:#8b97ab;--line:#2a3447;--up:#26b36b;--down:#e5534b;--acc:#7c5cff;--gold:#f0b429;--liq:#4dd4ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:880px;margin:0 auto;padding:12px 12px 80px}
+h1{font-size:21px;margin:8px 0 4px}h2{font-size:17px;margin:0 0 8px}h3{font-size:14px;margin:12px 0 4px;color:var(--gold)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0}
+.note{font-size:13px;color:var(--mut)}.warn{background:#2a2410;border:1px solid #6b5a1c;color:#ffe9a8;border-radius:12px;padding:10px 12px;font-size:13.5px;margin:10px 0}
+details{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin:10px 0;padding:0}
+summary{cursor:pointer;padding:12px 14px;font-weight:700;font-size:15.5px;list-style:none}summary::-webkit-details-marker{display:none}
+summary:after{content:"＋";float:right;color:var(--acc)}details[open] summary:after{content:"−"}
+.in{padding:0 14px 14px}
+ul{margin:4px 0 4px 18px;padding:0}li{margin:2px 0}
+.tag{display:inline-block;font-size:11.5px;padding:2px 8px;border-radius:8px;background:var(--panel2);color:var(--mut);margin-right:4px}
+.tag.ok{background:#12301f;color:#7be0a8}.tag.no{background:#3a1816;color:#ff9b94}.tag.wa{background:#3a3010;color:#ffd978}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mut);font-weight:600}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+label{display:block;font-size:12.5px;color:var(--mut);margin:8px 0 3px}
+input,select,button{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%}
+button{cursor:pointer;width:auto;font-weight:700}button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.res{background:var(--panel2);border-radius:12px;padding:10px 12px;margin-top:10px;font-size:14px}.res b{color:var(--gold)}
+.ck label{display:flex;gap:8px;align-items:flex-start;color:var(--ink);font-size:14px;margin:5px 0;cursor:pointer}.ck input{width:auto;margin-top:3px}
+.bar{height:8px;border-radius:5px;background:var(--panel2);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--up);width:0}
+.up{color:var(--up)}.down{color:var(--down)}
+html.emb body>div:first-child{display:none!important}</style><script>if(self!==top)document.documentElement.classList.add('emb')</script></head><body>
+<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px;background:#0b0f16;border-bottom:1px solid #2a3447;font:600 13px -apple-system,system-ui,sans-serif"><a href="inicio.html" style="background:#7c5cff;color:#fff;padding:7px 12px;border-radius:10px;text-decoration:none">🏠 Inicio</a><a href="mercado-tomates.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🍅 Tomates</a><a href="mercado-monedas.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🪙 Monedas</a><a href="broker-tomates.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">📈 Broker en vivo</a><a href="broker-bitcoin.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">₿ Bitcoin real (en directo)</a><a href="broker-ejercicios.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🎯 Ejercicios</a><a href="estrategias-libro.html" style="background:#7c5cff;color:#fff;padding:7px 12px;border-radius:10px;text-decoration:none">📚 Estrategias del libro</a></div>
+<main>
+<h1>📚 Estrategias del libro «Leones contra gacelas»</h1>
+<div class="note">Resumen propio (con mis palabras) de las ideas del libro, con herramientas para practicar en acciones, forex, futuros e índices.</div>
+<div class="warn"><b>Solo práctica, no es consejo financiero.</b> El libro es de principios de los 2000 y habla sobre todo de futuros europeos. La parte de «forex» y «cripto» es una <b>adaptación mía, sin probar</b>. Los números de abajo con Bitcoin son una prueba nuestra de un solo año (bajista) y con una comisión supuesta.</div>
+
+<div class="card"><h2>🧭 ¿Qué opera el autor?</h2>
+<ul>
+<li><b>Futuros sobre índices europeos:</b> CAC 40 (su favorito para probar sistemas), Ibex 35 y Mini Ibex, Eurostoxx 50 y DAX. También cita el Bund (bono alemán) y el bono nocional español.</li>
+<li><b>Acciones</b> (sobre todo españolas, como Telefónica o Endesa) y algo de <b>opciones</b> sobre el Mini Ibex y sobre acciones.</li>
+<li><b>Futuros sobre divisas, metales, petróleo y granos</b> los describe como mercados que existen, pero no desarrolla sistemas de forex; en su juventud operó futuros de granos americanos.</li>
+<li><b>Escala de tiempo:</b> intradía (barras de 5 a 60 minutos) para estocásticos y sistemas; diarias o semanales para tendencias con medias móviles.</li>
+</ul>
+<div class="note">Traducción a tus mercados: los índices europeos los puedes seguir con CFD o ETF; el forex y las acciones siguen las mismas reglas de riesgo, pero sus horarios y costes son distintos. Comprueba siempre las condiciones de tu bróker.</div></div>
+
+<h2 id="estrategias" style="margin-top:18px">Las estrategias</h2>
+
+<details id="s1"><summary>1. Ruptura de nivel y pull-back (retesteo) <span class="tag wa">Cripto: sin ventaja clara</span></summary><div class="in">
+<h3>La idea</h3><p>Un soporte que se rompe hacia abajo pasa a ser resistencia, y una resistencia que se rompe hacia arriba pasa a ser soporte. Tras la ruptura, el precio suele volver a tocar el nivel antes de seguir: es el <b>pull-back</b>. Si el nivel aguanta, la ruptura queda confirmada. Si el precio lo recupera con facilidad, era falsa. También valen como niveles los números redondos.</p>
+<h3>Reglas prácticas</h3><ul><li>Marca niveles con varios toques o números redondos.</li><li>Espera el cierre más allá del nivel y luego el retroceso.</li><li>Entra solo si el nivel aguanta; stop al otro lado del nivel, con margen.</li></ul>
+<h3>Dónde aplicarla (adaptación mía)</h3><ul><li><b>Índices y acciones:</b> niveles de máximos/mínimos y números redondos (10.000, 2.000...).</li><li><b>Forex:</b> niveles redondos (1,1000, 1,0500) funcionan como imanes; sin probar.</li></ul>
+<h3>Qué encontramos en Bitcoin (15 min, 1 año)</h3><p class="note">Con 4 cierres + volumen ≥1,5× + retesteo: −0,26 R por operación con comisión (azar: −0,31) y +0,03 R sin comisión. No hay ventaja demostrable.</p>
+<div class="ck" data-k="s1"><h3>Lista antes de entrar</h3>
+<label><input type="checkbox"> El nivel tiene al menos 2 o 3 toques, o es un número redondo</label>
+<label><input type="checkbox"> Hubo cierre claro más allá del nivel (no solo una mecha)</label>
+<label><input type="checkbox"> El precio ha vuelto a tocar el nivel (pull-back)</label>
+<label><input type="checkbox"> El nivel ha aguantado: vela que cierra del lado bueno</label>
+<label><input type="checkbox"> Stop puesto al otro lado del nivel y riesgo ≤ 0,5–1 % del capital</label>
+<div class="bar"><i></i></div><div class="note cnt"></div></div>
+</div></details>
+
+<details id="s2"><summary>2. Cruce de dos medias móviles <span class="tag ok">Lenta: algo de señal</span><span class="tag no">Rápida: pierde</span></summary><div class="in">
+<h3>La idea</h3><p>Se usan dos medias de distinta longitud: se compra cuando la corta cruza hacia arriba a la larga, y se vende (o se va en corto) cuando cruza hacia abajo. El libro pone de ejemplo dos exponenciales de 10 y 20 en gráfico diario y, como filtro de tendencia mayor, una media simple de 200.</p>
+<h3>Virtud y defecto según el autor</h3><ul><li>Si hay una gran tendencia, estás dentro y a favor, y se gana mucho.</li><li>Con el mercado lateral da señales falsas seguidas. Hay que filtrarlas.</li><li>Filtros que cita: que la media sea atravesada un % mínimo, que la barra entera quede fuera de la media, o exigir varias barras seguidas.</li></ul>
+<h3>Dónde aplicarla (adaptación mía)</h3><ul><li><b>Índices, acciones, forex:</b> gráficos diarios o de 1 hora, que dan menos señales falsas que los de 15 minutos.</li><li>Útil solo en mercados con tendencia; en rangos estrechos, mejor apartarse.</li></ul>
+<h3>Qué encontramos en Bitcoin (1 año, con comisión)</h3>
+<p class="note">Medias 10/20 en 15 min: gana solo el 24 % de las veces y pierde en las dos mitades del año. Medias 50/200 en 1 hora: 43 operaciones, +48,6 % acumulado, pero casi todo viene de los cortos en un año que cayó un 46 %, así que no demuestra que sirva en general.</p>
+<div class="ck" data-k="s2"><h3>Lista antes de entrar</h3>
+<label><input type="checkbox"> El mercado está en tendencia, no lateral</label>
+<label><input type="checkbox"> El cruce ocurrió al cierre de la barra, no durante ella</label>
+<label><input type="checkbox"> Pasa el filtro (penetración mínima o varias barras seguidas)</label>
+<label><input type="checkbox"> Está a favor de la tendencia mayor (media de 200)</label>
+<label><input type="checkbox"> Tengo stop y acepto una racha de varias señales falsas</label>
+<div class="bar"><i></i></div><div class="note cnt"></div></div>
+</div></details>
+
+<details id="s3"><summary>3. Estocástico 80/20 intradía <span class="tag no">Cripto: pierde con comisión</span></summary><div class="in">
+<h3>La idea</h3><p>Cuando el estocástico entra en sobrecompra (por encima de 80) o sobreventa (por debajo de 20), el precio suele estar en un tramo fuerte y rápido. La idea es aprovechar ese último tramo, que según el autor es el más violento, y salir pronto.</p>
+<h3>Parámetros que sugiere</h3><ul><li>Estocástico lento de 14 periodos, suavizado K de 5 o 6 y D de 3.</li><li>Comprar al entrar en 80, vender (corto) al entrar en 20.</li><li>Salida: un objetivo corto, el cruce de las dos líneas, o cuando el estocástico vuelve a cruzar el nivel de entrada.</li><li>En futuros europeos, mejores horas: desde la apertura hasta las 11:30 aprox. y desde las 14:00–14:30 (hora de España). En mitad de la sesión da muchas señales falsas.</li></ul>
+<h3>Dónde aplicarla (adaptación mía)</h3><ul><li><b>Índices europeos:</b> en esas franjas horarias.</li><li><b>Forex:</b> en las horas de más movimiento (apertura de Londres y Nueva York); sin probar.</li></ul>
+<h3>Qué encontramos en Bitcoin</h3><p class="note">Siguiendo el movimiento: −0,23 R por operación; al revés: −0,16 R; sin comisión ronda 0. No hay ventaja.</p>
+<div class="ck" data-k="s3"><h3>Lista antes de entrar</h3>
+<label><input type="checkbox"> Estoy en una franja de buen movimiento (apertura o tarde)</label>
+<label><input type="checkbox"> El estocástico acaba de cruzar 80 o 20 en la dirección que opero</label>
+<label><input type="checkbox"> Hay objetivo corto definido antes de entrar</label>
+<label><input type="checkbox"> Stop definido y comisiones/spread asumibles frente al objetivo</label>
+<div class="bar"><i></i></div><div class="note cnt"></div></div>
+</div></details>
+
+<details id="s4"><summary>4. Punto y figura con «reversal» grande <span class="tag">Sin probar</span></summary><div class="in">
+<h3>La idea</h3><p>Hay especuladores que, una vez dentro, aguantan mientras el precio no se mueva en contra un tramo mínimo grande. En el gráfico de punto y figura esto se hace con una caja pequeña y un reversal grande (el ejemplo del libro: cajas de 10 puntos y reversal de 10 cajas, en barras de 5 minutos). No sales hasta que aparece una columna contraria que supera el extremo de la anterior.</p>
+<h3>Qué hay que hacer</h3><ul><li>Probar combinaciones de tamaño de caja y reversal para cada mercado.</li><li>Un reversal muy grande da menos señales y más largas; hay que encontrar el punto medio.</li></ul>
+<h3>Dónde aplicarla</h3><p class="note">En cualquier mercado con tendencias largas. Esta página no tiene gráfico de punto y figura todavía: no lo hemos probado.</p>
+</div></details>
+
+<details id="s5"><summary>5. Diversificar varios sistemas poco relacionados <span class="tag">Dato del autor, no verificado</span></summary><div class="in">
+<h3>La idea</h3><p>En vez de repetir el mismo sistema, combinar varios que se complementen (por ejemplo, uno de estocástico y otro de seguir tendencia). Si se contradicen, la posición se reduce o se cierra, porque suele ser señal de mercado indeciso.</p>
+<h3>Lo que cuenta el autor</h3><p>Con cuatro sistemas poco correlacionados sobre el CAC (3 años de barras de 30 minutos), el drawdown medio por contrato bajó de unos 720 puntos por sistema a unos 300 al combinarlos. Es su medición, no la hemos comprobado.</p>
+<div class="ck" data-k="s5"><h3>Lista</h3>
+<label><input type="checkbox"> Los sistemas se basan en ideas distintas (tendencia, oscilador...)</label>
+<label><input type="checkbox"> Sé qué hago si se contradicen: reducir o salir</label>
+<label><input type="checkbox"> El riesgo total de todos juntos no supera mi límite</label>
+<div class="bar"><i></i></div><div class="note cnt"></div></div>
+</div></details>
+
+<details id="s6" open><summary>6. Gestión del dinero y disciplina <span class="tag ok">Lo más sólido del libro</span></summary><div class="in">
+<ul>
+<li><b>Corta las pérdidas, deja correr las ganancias.</b> Lo importante no es acertar la entrada, sino saber salir. Con un porcentaje bajo de aciertos puedes ganar si lo que ganas de media supera bastante lo que pierdes.</li>
+<li><b>Asume que habrá rachas malas.</b> Ningún sistema se libra. Busca el menor drawdown posible aunque sacrifiques rentabilidad.</li>
+<li><b>Capital de colchón:</b> el autor pide tener al menos tres veces el peor drawdown histórico del sistema antes de empezar (dos veces y media si tienes experiencia).</li>
+<li><b>No entres justo tras una buena racha</b> ni abandones en la mala: es el error más común.</li>
+<li><b>No «mejores» el sistema por impulso.</b> Tu peor enemigo eres tú: aguantar pérdidas, cortar ganancias pronto y ver techos y suelos en todas partes.</li>
+<li><b>No existe el sistema perfecto.</b> Solo trabajo, disciplina y paciencia.</li>
+</ul>
+<div class="ck" data-k="s6"><h3>Antes de cada operación</h3>
+<label><input type="checkbox"> Sé cuánto dinero pierdo si salta el stop y es ≤ 0,5–1 % de mi capital</label>
+<label><input type="checkbox"> El stop está puesto antes de entrar y no lo voy a alejar</label>
+<label><input type="checkbox"> La ganancia posible es al menos 1,5–2 veces el riesgo</label>
+<label><input type="checkbox"> No estoy operando por rabia, aburrimiento ni para recuperar</label>
+<label><input type="checkbox"> Apuntaré la operación en el diario</label>
+<div class="bar"><i></i></div><div class="note cnt"></div></div>
+</div></details>
+
+<h2 style="margin-top:20px">🛠️ Herramientas</h2>
+
+<div class="card" id="calc"><h2>1. Tamaño de posición (acciones, forex, futuros, índices)</h2>
+<div class="grid">
+<div><label for="pt">Mercado</label><select id="pt"></select></div>
+<div><label for="pc">Capital</label><input id="pc" type="number" value="350" step="any"></div>
+<div><label for="pr">Riesgo por operación (%)</label><input id="pr" type="number" value="0.5" step="0.1"></div>
+<div><label for="pv">Valor de 1 punto de precio por unidad</label><input id="pv" type="number" value="1" step="any"></div>
+<div><label for="pe">Precio de entrada</label><input id="pe" type="number" value="45450" step="any"></div>
+<div><label for="ps">Precio del stop</label><input id="ps" type="number" value="45200" step="any"></div>
+</div>
+<div class="res" id="pres" aria-live="polite"></div>
+<div class="note">Los valores por punto son orientativos y pueden haber cambiado: confírmalos con tu bróker. El resultado está en la misma moneda que el valor por punto; si tu cuenta está en otra moneda, conviértelo.</div></div>
+
+<div class="card"><h2>2. Expectativa: ¿sale a cuenta tu método?</h2>
+<div class="grid">
+<div><label for="ew">% de aciertos</label><input id="ew" type="number" value="40" step="1"></div>
+<div><label for="ea">Ganancia media (en R)</label><input id="ea" type="number" value="2" step="0.1"></div>
+<div><label for="el">Pérdida media (en R)</label><input id="el" type="number" value="1" step="0.1"></div>
+<div><label for="ec">Coste por operación (en R)</label><input id="ec" type="number" value="0.1" step="0.05"></div>
+</div>
+<div class="res" id="eres" aria-live="polite"></div>
+<div class="note">1 R es lo que arriesgas en una operación. Si el stop es muy corto, las comisiones pesan muchos R.</div></div>
+
+<div class="card"><h2>3. Simulador de ruina (mil historias posibles)</h2>
+<div class="grid">
+<div><label for="rw">% de aciertos</label><input id="rw" type="number" value="45" step="1"></div>
+<div><label for="rk">Ganancia media / pérdida media</label><input id="rk" type="number" value="1.5" step="0.1"></div>
+<div><label for="rr">Riesgo por operación (%)</label><input id="rr" type="number" value="0.5" step="0.1"></div>
+<div><label for="rn">Nº de operaciones</label><input id="rn" type="number" value="200" step="10"></div>
+<div><label for="rd">Caída que llamo «ruina» (%)</label><input id="rd" type="number" value="50" step="5"></div>
+</div>
+<div style="margin-top:10px"><button class="pri" id="rgo">▶ Simular 3.000 historias</button></div>
+<div class="res" id="rres" aria-live="polite">Pulsa simular.</div>
+<div class="note">Cada historia reparte aciertos y fallos al azar con tus datos. Sirve para ver cuánto puede doler una mala racha. Es un cálculo mío, más fiable que la fórmula simplificada del libro. No tiene en cuenta comisiones ni deslizamientos.</div></div>
+
+<div class="card" id="diario"><h2>4. Diario de operaciones</h2>
+<div class="grid">
+<div><label for="dm">Mercado</label><input id="dm" placeholder="CAC40, EURUSD, BTC..."></div>
+<div><label for="ds">Estrategia</label><select id="ds"><option>Ruptura + pull-back</option><option>Cruce de medias</option><option>Estocástico 80/20</option><option>Punto y figura</option><option>Otra</option></select></div>
+<div><label for="dd">Dirección</label><select id="dd"><option value="1">Compra (largo)</option><option value="-1">Venta (corto)</option></select></div>
+<div><label for="de">Entrada</label><input id="de" type="number" step="any"></div>
+<div><label for="dst">Stop</label><input id="dst" type="number" step="any"></div>
+<div><label for="dx">Salida</label><input id="dx" type="number" step="any"></div>
+</div>
+<label for="dn">Nota (por qué entré, qué aprendí)</label><input id="dn">
+<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button class="pri" id="dadd">Añadir</button><button id="dcsv">Descargar CSV</button><button id="dclr">Borrar todo</button></div>
+<div class="res" id="dsum" aria-live="polite"></div>
+<div style="overflow-x:auto"><table id="dtab"></table></div>
+<div class="note">Se guarda solo en este navegador. Con 50–100 operaciones apuntadas verás si tu método funciona o si solo has tenido suerte.</div></div>
+
+<div class="card"><h2>📊 Nuestra prueba con Bitcoin (resumen)</h2>
+<div class="note">23-12-2025 a 23-12-2026, velas de 15 min, año con caída de −46 %. Comisión supuesta de 0,05 % por lado. Una sola operación abierta a la vez.</div>
+<table><tr><th>Estrategia</th><th class="num">Operaciones</th><th class="num">Resultado</th></tr>
+<tr><td>Ruptura + 4 cierres + volumen + retesteo (1:1)</td><td class="num">402</td><td class="num down">−0,26 R</td></tr>
+<tr><td>Entradas al azar con las mismas reglas</td><td class="num">20.000</td><td class="num down">−0,31 R</td></tr>
+<tr><td>Estocástico 80/20 (a favor / en contra)</td><td class="num">1.341 / 1.404</td><td class="num down">−0,23 / −0,16 R</td></tr>
+<tr><td>Cruce de medias 10/20 (15 min)</td><td class="num">1.587</td><td class="num down">−189 %</td></tr>
+<tr><td>Cruce de medias 50/200 (1 hora)</td><td class="num">43</td><td class="num up">+48,6 % (casi todo cortos)</td></tr></table>
+<div class="note">Conclusión honesta: en 15 minutos y con comisiones, ninguna entrada rápida batió al azar. Lo que sí queda en pie es el control del riesgo.</div></div>
+
+<div class="note" style="margin-top:14px">Basado en las ideas del libro «Leones contra gacelas». Resumen propio con fines educativos. Es solo práctica y no es consejo financiero.</div>
+</main>
+<script>
+var $=function(s){return document.querySelector(s)},$$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+function ld(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function f(n,d){return isFinite(n)?n.toLocaleString('es-ES',{maximumFractionDigits:d===undefined?2:d,minimumFractionDigits:0}):'—'}
+var CK=ld('lcg-ck',{});
+$$('.ck').forEach(function(box){var k=box.getAttribute('data-k'),cs=$$('[data-k="'+k+'"] input'),st=CK[k]||[];
+ function upd(){var n=cs.filter(function(c){return c.checked}).length;box.querySelector('.bar i').style.width=(n/cs.length*100)+'%';box.querySelector('.cnt').textContent=n+' de '+cs.length+' condiciones cumplidas'+(n===cs.length?' · puedes valorar la entrada':n>=cs.length-1?' · casi':' · mejor esperar')}
+ cs.forEach(function(c,i){c.checked=!!st[i];c.addEventListener('change',function(){CK[k]=cs.map(function(x){return x.checked});sv('lcg-ck',CK);upd()})});upd()});
+var MK=[['Acciones (1 por acción)',1,'acciones'],['Forex EURUSD (1 lote = 100.000)',100000,'lotes'],['Futuro CAC 40 (10 €/punto)',10,'contratos'],['Futuro Ibex 35 (10 €/punto)',10,'contratos'],['Futuro Mini Ibex (1 €/punto)',1,'contratos'],['Futuro Eurostoxx 50 (10 €/punto)',10,'contratos'],['Futuro DAX (25 €/punto)',25,'contratos'],['Futuro Bund (1.000 €/punto)',1000,'contratos'],['Bitcoin CFD (1 $ por punto y BTC)',1,'BTC'],['Personalizado',1,'unidades']];
+$('#pt').innerHTML=MK.map(function(m,i){return'<option value="'+i+'">'+m[0]+'</option>'}).join('');
+function pos(){var m=MK[+$('#pt').value],cap=+$('#pc').value,rk=+$('#pr').value/100,v=+$('#pv').value,e=+$('#pe').value,s=+$('#ps').value,d=Math.abs(e-s),r=$('#pres');
+ if(!(cap>0&&rk>0&&v>0&&d>0)){r.textContent='Rellena capital, riesgo, entrada y stop distintos.';return}
+ var risk=cap*rk,raw=risk/(d*v),cont=m[2]==='contratos'||m[2]==='lotes'||m[2]==='acciones',u=cont?Math.floor(raw*(m[2]==='lotes'?100:1))/(m[2]==='lotes'?100:1):raw,real=u*d*v,nom=u*e*v,dir=e>s?'compra (largo)':'venta (corto)',tg=e>s?e+2*d:e-2*d;
+ r.innerHTML='Dinero que arriesgas: <b>'+f(risk)+'</b><br>Distancia al stop: <b>'+f(d,4)+'</b> puntos de precio ('+dir+')<br>Tamaño máximo: <b>'+f(u,m[2]==='BTC'||m[2]==='unidades'?4:2)+' '+m[2]+'</b>'+(u<=0?' · <span class="down">ni la unidad mínima cabe en tu riesgo: con ese capital y ese riesgo no puedes operar este mercado: acerca el stop, sube el riesgo con cuidado o elige un mercado más pequeño</span>':'')+'<br>Pérdida real si salta el stop: <b>'+f(real)+'</b><br>Valor total de la posición: <b>'+f(nom)+'</b>'+(nom>cap?' · <span class="down">mayor que tu capital: requiere apalancamiento</span>':'')+'<br>Objetivo 2:1 (idea): <b>'+f(tg,4)+'</b>'}
+$('#pt').value='8';$('#pt').addEventListener('change',function(){$('#pv').value=MK[+$('#pt').value][1];pos()});['#pc','#pr','#pv','#pe','#ps'].forEach(function(s){$(s).addEventListener('input',pos)});pos();
+function exp(){var w=+$('#ew').value/100,a=+$('#ea').value,l=+$('#el').value,c=+$('#ec').value,E=w*a-(1-w)*l-c,be=(l+c)/(a+l)*100,r=$('#eres');
+ r.innerHTML='Expectativa por operación: <b class="'+(E>0?'up':'down')+'">'+f(E)+' R</b> ('+(E>0?'sale a cuenta si los datos son reales':'pierdes dinero a la larga')+')<br>Con esos premios necesitas acertar al menos el <b>'+f(be,1)+' %</b> para no perder.<br>En 100 operaciones: <b>'+f(E*100,1)+' R</b>'}
+['#ew','#ea','#el','#ec'].forEach(function(s){$(s).addEventListener('input',exp)});exp();
+function sim(){var w=+$('#rw').value/100,k=+$('#rk').value,r=+$('#rr').value/100,n=Math.max(1,Math.floor(+$('#rn').value)),dd=+$('#rd').value/100,N=3000,ruin=0,fin=[],mdd=[],i,j;
+ for(i=0;i<N;i++){var c=1,pk=1,md=0,hit=false;for(j=0;j<n;j++){c*=Math.random()<w?1+r*k:1-r;if(c>pk)pk=c;var d=1-c/pk;if(d>md)md=d;if(1-c>=dd)hit=true}if(hit)ruin++;fin.push(c);mdd.push(md)}
+ fin.sort(function(a,b){return a-b});mdd.sort(function(a,b){return a-b});var q=function(a,p){return a[Math.floor(p*(a.length-1))]},E=w*k-(1-w);
+ $('#rres').innerHTML='Expectativa del método: <b class="'+(E>0?'up':'down')+'">'+f(E)+' R</b> por operación<br>Probabilidad de llegar a perder el '+f(dd*100,0)+' % del capital: <b>'+f(ruin/N*100,1)+' %</b><br>Capital final (mala suerte / normal / buena suerte): <b>'+f(q(fin,.05)*100,0)+' % / '+f(q(fin,.5)*100,0)+' % / '+f(q(fin,.95)*100,0)+' %</b> del inicial<br>Peor bache típico: <b>−'+f(q(mdd,.5)*100,0)+' %</b> (en el 5 % de los casos más malos, −'+f(q(mdd,.95)*100,0)+' %)'}
+$('#rgo').addEventListener('click',sim);
+var DI=ld('lcg-diary',[]);
+function rOf(t){var risk=(t.e-t.s)*t.d;return risk>0?(t.x-t.e)*t.d/risk:null}
+function dui(){var tb=$('#dtab'),rs=DI.map(rOf).filter(function(x){return x!==null}),n=rs.length,w=rs.filter(function(x){return x>0}).length,tot=rs.reduce(function(a,b){return a+b},0),mx=0,cur=0;rs.forEach(function(x){if(x<0){cur++;mx=Math.max(mx,cur)}else cur=0});
+ $('#dsum').innerHTML=n?'Operaciones: <b>'+n+'</b> · Aciertos: <b>'+f(w/n*100,0)+' %</b> · Media: <b class="'+(tot>0?'up':'down')+'">'+f(tot/n)+' R</b> · Total: <b>'+f(tot)+' R</b> · Peor racha: <b>'+mx+'</b> pérdidas seguidas'+(n<30?'<br><span class="note">Pocas operaciones aún: no saques conclusiones antes de 50–100.</span>':''):'Aún no hay operaciones.';
+ tb.innerHTML='<tr><th>Fecha</th><th>Mercado</th><th>Estrategia</th><th>Dir.</th><th class="num">Ent.</th><th class="num">Stop</th><th class="num">Sal.</th><th class="num">R</th><th></th></tr>'+DI.slice().reverse().map(function(t,i){var r=rOf(t),ix=DI.length-1-i;return'<tr><td>'+t.f+'</td><td>'+esc(t.m)+'</td><td>'+esc(t.st)+'</td><td>'+(t.d>0?'L':'C')+'</td><td class="num">'+t.e+'</td><td class="num">'+t.s+'</td><td class="num">'+t.x+'</td><td class="num '+(r>0?'up':'down')+'">'+(r===null?'—':f(r))+'</td><td><button data-del="'+ix+'" aria-label="Borrar">✕</button></td></tr>'+(t.n?'<tr><td colspan="9" class="note">'+esc(t.n)+'</td></tr>':'')}).join('')}
+function esc(s){return String(s||'').replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+$('#dadd').addEventListener('click',function(){var e=+$('#de').value,s=+$('#dst').value,x=+$('#dx').value,d=+$('#dd').value;if(!(e>0&&s>0&&x>0)||(e-s)*d<=0){$('#dsum').innerHTML='<span class="down">Revisa entrada, stop y salida: en una compra el stop va por debajo de la entrada y en una venta por encima.</span>';return}
+ DI.push({f:new Date().toLocaleDateString('es-ES'),m:$('#dm').value||'—',st:$('#ds').value,d:d,e:e,s:s,x:x,n:$('#dn').value});sv('lcg-diary',DI);['#de','#dst','#dx','#dn'].forEach(function(q){$(q).value=''});dui()});
+$('#dtab').addEventListener('click',function(ev){var b=ev.target.closest('[data-del]');if(!b)return;DI.splice(+b.getAttribute('data-del'),1);sv('lcg-diary',DI);dui()});
+$('#dclr').addEventListener('click',function(){if(DI.length&&confirm('¿Borrar todo el diario?')){DI=[];sv('lcg-diary',DI);dui()}});
+$('#dcsv').addEventListener('click',function(){var rows=[['fecha','mercado','estrategia','direccion','entrada','stop','salida','R','nota']].concat(DI.map(function(t){return[t.f,t.m,t.st,t.d>0?'largo':'corto',t.e,t.s,t.x,rOf(t),t.n]})),csv=rows.map(function(r){return r.map(function(c){return'"'+String(c===null||c===undefined?'':c).replace(/"/g,'""')+'"'}).join(',')}).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='diario-operaciones.csv';a.click()});
+dui();
+</script></body></html>

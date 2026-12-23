@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Liquidez y trampas, paso a paso (práctica)</title>
+<style>
+:root{--bg:#0f141d;--panel:#171e2b;--panel2:#1e2736;--ink:#e8edf6;--mut:#8b97ab;--line:#2a3447;--up:#26b36b;--down:#e5534b;--acc:#7c5cff;--gold:#f0b429;--liq:#4dd4ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,system-ui,Segoe UI,Roboto,sans-serif}
+html.emb body>div:first-child{display:none!important}
+main{max-width:860px;margin:0 auto;padding:12px 12px 70px}
+h1{font-size:20px;margin:8px 0 4px}.note{font-size:13px;color:var(--mut)}
+button{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:600}
+button[aria-pressed="true"]{background:#2d2358;border-color:var(--acc);color:#d9d0ff}button:disabled{opacity:.4;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0}
+.ts{font-size:11.5px;fill:#8b97ab}.th{font-size:12.5px;font-weight:700}
+.tx{font-size:14.5px;line-height:1.6;color:#c9d3e4;margin:0}.ti{font-size:16px;font-weight:700;margin:0 0 6px}
+.chip{display:inline-block;font-size:12px;padding:3px 10px;border-radius:8px;background:var(--panel2);color:var(--mut);margin:0 6px 6px 0}
+.chip.ok{background:#12301f;color:#7be0a8}.chip.no{background:#3a1816;color:#ff9b94}.chip.wa{background:#3a3010;color:#ffd978}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}td{padding:4px 0;border-bottom:1px solid var(--line)}td+td{text-align:right}
+.warn{background:#2a2410;border:1px solid #6b5a1c;color:#ffe9a8;border-radius:12px;padding:8px 12px;font-size:13px;margin:10px 0}
+</style><script>if(self!==top)document.documentElement.classList.add('emb')</script></head><body>
+<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px;background:#0b0f16;border-bottom:1px solid #2a3447;font:600 13px -apple-system,system-ui,sans-serif"><a href="inicio.html" style="background:#7c5cff;color:#fff;padding:7px 12px;border-radius:10px;text-decoration:none">🏠 Inicio</a><a href="mercado-tomates.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🍅 Tomates</a><a href="broker-bitcoin.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">₿ Bitcoin real</a><a href="broker-ejercicios.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">🎯 Ejercicios</a></div>
+<main>
+<h1>💧 Liquidez y trampas, paso a paso</h1>
+<div class="note">Elige una lección y avanza con «Siguiente». Los dibujos son ejemplos inventados para entender la idea, no operaciones reales.</div>
+<div class="row" id="lessons" role="group" aria-label="Lección"></div>
+<div class="row" id="scen" role="group" aria-label="Escenario"></div>
+<svg id="ch" viewBox="0 0 715 370" width="100%" role="img" aria-label="Gráfico de velas del ejemplo"><title>Velas del ejemplo</title></svg>
+<div id="chips" style="margin:6px 0 0"></div>
+<div class="box"><p class="ti" id="ti"></p><p class="tx" id="tx"></p><div id="ex"></div></div>
+<div style="display:flex;align-items:center;gap:10px">
+<button id="pv">← Anterior</button><span id="st" class="note" style="flex:1;text-align:center"></span><button id="nx">Siguiente →</button></div>
+<div class="warn">Es solo práctica y no es consejo financiero. Una trampa no se ve hasta que ya ha pasado: lo que sí puedes hacer es esperar confirmación y poner siempre el stop.</div>
+</main>
+<script>
+var $=function(s){return document.querySelector(s)},NS='http://www.w3.org/2000/svg',ch=$('#ch');
+var P0=45050,P1=46050,LV=45400,SUP=45200;
+function fm(n){return n.toLocaleString('es-ES')}
+var BASE=[[45250,45330,45230,45300,1],[45300,45396,45280,45290,1.1],[45290,45320,45220,45240,.9],[45240,45300,45200,45280,.8],[45280,45398,45270,45330,1.2],[45330,45345,45260,45270,.9],[45270,45330,45250,45310,.8],[45310,45397,45300,45340,1.1]];
+var BREAK=[[45340,45540,45330,45520,3.2],[45520,45590,45500,45560,1.6],[45560,45640,45550,45610,1.3],[45610,45630,45570,45590,1.1]];
+var L=[
+{id:'liq',name:'1. Liquidez',scen:[{n:'Ejemplo',lv:[{p:LV,t:'Nivel 45.400',c:'#BA7517'}],
+ candles:BASE.concat([[45340,45360,45300,45350,.9],[45350,45470,45340,45365,3.0],[45365,45380,45290,45300,2.0],[45300,45310,45220,45240,1.8]]),
+ steps:[
+ {n:8,t:'El nivel donde el precio se detiene',x:'Es como el puesto del mercado: cada vez que el precio sube a 45.400, la gente vende y baja. Lo ha hecho tres veces. Cuantas más veces rebota, más gente se fija en ese nivel y más órdenes se quedan esperando allí.',m:[{k:'num',i:1,v:'1'},{k:'num',i:4,v:'2'},{k:'num',i:7,v:'3'}]},
+ {n:8,t:'¿Qué hay justo por encima?',x:'Encima del nivel esperan dos tipos de órdenes: los stops de los que vendieron en corto (si el precio sube, les obliga a comprar) y las órdenes de los que quieren comprar si rompe. A todo ese dinero esperando se le llama liquidez.',m:[{k:'zone',a:45405,b:45470,v:'Aquí esperan órdenes (liquidez)',c:'#4dd4ff'}]},
+ {n:10,t:'El precio va a buscarlas',x:'Una vela sube de golpe por encima del nivel, con un volumen muy alto (3 veces lo normal). Está ejecutando esas órdenes: los stops de los cortos compran a la fuerza, y los de ruptura compran también.',m:[{k:'tag',i:9,v:'Barrida de stops',c:'#BA7517',d:'a'}]},
+ {n:11,t:'Y luego se da la vuelta',x:'La vela cierra otra vez por debajo del nivel. Una vez ejecutadas las órdenes de arriba, ya no queda combustible para seguir subiendo. Esta mecha larga con cierre dentro se llama barrida de stops, y es la señal de que puede ser una trampa.',m:[{k:'tag',i:9,v:'Cierra abajo',c:'#E24B4A',d:'b'}]},
+ {n:12,t:'Qué hacer con esto',x:'No persigas la subida de la mecha. Espera a ver cómo cierra la vela. Si el precio cierra otra vez dentro, el movimiento fue una barrida. Las zonas de liquidez sirven para saber dónde puede haber un giro brusco, no para adivinar la dirección.',m:[]}]}]},
+{id:'bull',name:'2. Trampa alcista',scen:[{n:'Ejemplo',lv:[{p:LV,t:'Nivel 45.400',c:'#BA7517'}],
+ candles:BASE.concat([[45340,45480,45330,45470,.9],[45470,45500,45440,45480,.8],[45480,45490,45290,45300,2.8],[45300,45310,45230,45240,2.0],[45240,45260,45170,45180,1.7]]),
+ steps:[
+ {n:8,t:'El precio llega al techo',x:'Otra vez el nivel de 45.400, donde el precio ha rebotado ya tres veces. Muchos compradores esperan que esta vez lo rompa.',m:[{k:'num',i:1,v:'1'},{k:'num',i:4,v:'2'},{k:'num',i:7,v:'3'}]},
+ {n:9,t:'Parece una ruptura',x:'Una vela cierra por encima del nivel. Mucha gente piensa «¡ha roto!» y compra. Pero fíjate en la barra de abajo: el volumen es normal o bajo (0,9 veces lo habitual). Entró poco dinero.',m:[{k:'tag',i:8,v:'Volumen bajo',c:'#BA7517',d:'a'}]},
+ {n:10,t:'Los compradores entran',x:'La vela siguiente también cierra arriba, pero sigue sin volumen. Los que compraron la ruptura ya están dentro, con sus stops justo por debajo del nivel.',m:[{k:'tag',i:9,v:'Compran aquí',c:'#26b36b',d:'a'}]},
+ {n:11,t:'Se da la vuelta: es la trampa',x:'De repente una vela roja grande vuelve por debajo del nivel, con el volumen más alto (2,8 veces). Los que compraron arriba ven que el precio ya no está donde entraron y se ponen nerviosos.',m:[{k:'tag',i:10,v:'Trampa alcista',c:'#E24B4A',d:'a'}]},
+ {n:13,t:'Los atrapados salen',x:'Los stops de los compradores atrapados saltan y se convierten en ventas, empujando el precio aún más abajo. Por eso la caída suele ser rápida: los propios atrapados la alimentan.',m:[{k:'zone',a:45240,b:45300,v:'Stops de los compradores atrapados',c:'#4dd4ff'}]},
+ {n:13,t:'Cómo evitarla',x:'1) Espera varios cierres seguidos por encima. 2) Exige volumen alto en la primera vela. 3) Entra en el retesteo, no en el primer impulso. 4) Pon siempre el stop al otro lado del nivel. No siempre funciona, y no todas las rupturas con poco volumen fallan, pero son las más sospechosas.',m:[]}]}]},
+{id:'bear',name:'3. Trampa bajista',scen:[{n:'Ejemplo',lv:[{p:SUP,t:'Soporte 45.200',c:'#BA7517'}],
+ candles:[[45400,45420,45300,45330,1],[45330,45360,45202,45250,1.1],[45250,45330,45240,45310,.9],[45310,45350,45260,45290,.8],[45290,45310,45205,45240,1.2],[45240,45300,45230,45280,.9],[45280,45320,45250,45300,.8],[45300,45330,45201,45230,1.1],[45230,45240,45090,45130,.9],[45130,45160,45080,45120,.8],[45120,45360,45100,45340,2.9],[45340,45450,45330,45440,2.0],[45440,45560,45430,45550,1.8]],
+ steps:[
+ {n:8,t:'El precio llega al suelo',x:'Ahora al revés: el precio ha caído a 45.200 tres veces y siempre ha rebotado. Muchos vendedores en corto esperan que esta vez lo rompa hacia abajo.',m:[{k:'num',i:1,v:'1'},{k:'num',i:4,v:'2'},{k:'num',i:7,v:'3'}]},
+ {n:9,t:'Parece que rompe a la baja',x:'Una vela cierra por debajo del soporte con volumen bajo. Los que venden en corto entran, con sus stops justo por encima del nivel.',m:[{k:'tag',i:8,v:'Volumen bajo',c:'#BA7517',d:'b'}]},
+ {n:10,t:'Siguen entrando vendedores',x:'Otra vela cierra por debajo. Parece confirmarse. Pero nadie fuerte está empujando: el volumen sigue bajo.',m:[{k:'tag',i:9,v:'Venden aquí',c:'#E24B4A',d:'b'}]},
+ {n:11,t:'Se da la vuelta: trampa bajista',x:'Una vela verde grande, con volumen 2,9 veces el normal, devuelve el precio por encima del soporte. Entró mucho dinero comprando justo donde todos vendían.',m:[{k:'tag',i:10,v:'Trampa bajista',c:'#26b36b',d:'a'}]},
+ {n:13,t:'Los cortos atrapados compran',x:'Los stops de los que vendieron en corto saltan y se convierten en compras, empujando el precio aún más arriba. El suelo falso se llama trampa bajista y suele terminar en un rebote fuerte.',m:[{k:'zone',a:45240,b:45300,v:'Stops de los cortos atrapados',c:'#4dd4ff'}]},
+ {n:13,t:'Cómo evitarla',x:'Mismo remedio en espejo: espera varios cierres seguidos por debajo con volumen alto, entra en el retesteo y pon el stop al otro lado del nivel. Y recuerda que el resultado no está garantizado.',m:[]}]}]},
+{id:'rup',name:'4. Ruptura fiable',scen:[
+ {n:'Ruptura buena: gana',lv:[{p:LV,t:'Nivel 45.400',c:'#BA7517'}],candles:BASE.concat(BREAK,[[45590,45600,45470,45480,.8],[45480,45485,45390,45415,.9],[45415,45460,45400,45450,1.3],[45450,45620,45440,45600,1.4],[45600,45780,45590,45760,1.2],[45760,45960,45750,45950,1.5]]),res:'win',plan:1},
+ {n:'Ruptura buena: pierde',lv:[{p:LV,t:'Nivel 45.400',c:'#BA7517'}],candles:BASE.concat(BREAK,[[45590,45600,45470,45480,.8],[45480,45485,45390,45415,.9],[45415,45460,45400,45450,1.3],[45450,45460,45330,45350,1.2],[45350,45360,45250,45270,1.4],[45270,45280,45190,45200,1.6]]),res:'lose',plan:1},
+ {n:'Ruptura falsa',lv:[{p:LV,t:'Nivel 45.400',c:'#BA7517'}],candles:BASE.concat(BREAK,[[45590,45600,45460,45470,.9],[45470,45480,45340,45360,1.6],[45360,45370,45290,45300,1.9],[45300,45310,45230,45240,1.5],[45240,45260,45170,45180,1.4],[45180,45210,45110,45130,1.3]]),res:'fake'},
+ {n:'El precio no vuelve',lv:[{p:LV,t:'Nivel 45.400',c:'#BA7517'}],candles:BASE.concat(BREAK,[[45590,45680,45580,45660,1.3],[45660,45750,45650,45720,1.2],[45720,45830,45710,45800,1.2],[45800,45920,45790,45900,1.1],[45900,45990,45880,45970,1],[45970,46030,45950,46000,1]]),res:'miss'}]}
+];
+L[3].steps=function(s){var r=s.res,b=[
+ {n:8,t:'1. Hay un nivel de liquidez',x:'El precio ha rebotado tres veces en 45.400. Ahí se acumulan órdenes. Todavía no hacemos nada, solo marcamos el nivel.',m:[{k:'num',i:1,v:'1'},{k:'num',i:4,v:'2'},{k:'num',i:7,v:'3'}]},
+ {n:9,t:'2. La primera vela rompe, con volumen',x:'Una vela cierra por encima del nivel con 3,2 veces el volumen normal. Es la señal buena, pero una vela sola no basta: todavía no entres.',m:[{k:'tag',i:8,v:'Volumen ×3,2',c:'#0F6E56',d:'a'}]},
+ {n:12,t:'3. Varios cierres seguidos',x:'Las tres velas siguientes también cierran por encima: 4 cierres seguidos. En un año de datos reales de Bitcoin, tras 4 cierres la ruptura seguía en pie el 91 % de las veces. Aun así, esperamos un paso más.',m:[{k:'num',i:8,v:'1'},{k:'num',i:9,v:'2'},{k:'num',i:10,v:'3'},{k:'num',i:11,v:'4'}]},
+ {n:12,t:'4. No persigas el precio',x:'El precio ya está lejos del nivel. Entrar aquí obliga a un stop lejano, y arriesgas mucho para ganar poco. La regla es esperar el retesteo: que vuelva a tocar el nivel.',m:[{k:'dist'}]}];
+ if(r==='win'||r==='lose'){b.push({n:15,t:'5. El retesteo aguanta',x:'El precio baja a tocar 45.400, la mecha llega al nivel y la vela cierra otra vez por encima. El antiguo techo funciona ahora de suelo.',m:[{k:'ring',i:13,v:'retesteo',c:'#185FA5'}]},
+  {n:15,t:'6. Plan antes de entrar',x:'Se decide todo antes de comprar: entrada 45.450, stop 45.200, objetivo 45.950 (el doble del riesgo). Con 350 $ y 0,5 % de riesgo: 1,75 $ ÷ 250 = 0,007 BTC (unos 318 $). Si toca el stop pierdes 1,75 $; si llega al objetivo ganas 3,50 $.',m:[{k:'plan'}]},
+  {n:18,t:r==='win'?'7. Resultado: gana +3,50 $':'7. Resultado: pierde −1,75 $',x:r==='win'?'El precio llegó a 45.950. La ruptura buena se confirmó y sales con el doble de lo arriesgado.':'El nivel no aguantó y el precio tocó el stop. Pierdes lo que ya habías aceptado, ni un euro más. El filtro no asegura ganar: pasa lo uno o lo otro.',m:[{k:'plan'}]})}
+ else if(r==='fake'){b.push({n:15,t:'5. El retesteo falla',x:'El precio vuelve a 45.400 y una vela cierra por debajo con más volumen. La ruptura era falsa (trampa alcista). Sin retesteo que aguante, no hay entrada.',m:[{k:'ring',i:13,v:'cierra debajo',c:'#A32D2D'}]},
+  {n:15,t:'6. Decisión: no entrar',x:'No hay plan porque no hay entrada. Quien compró en la primera vela con volumen está ahora en pérdidas, pendiente de su stop.',m:[]},
+  {n:18,t:'7. Resultado: 0 $ perdidos',x:'El filtro te dejó fuera de una ruptura falsa. Es su único trabajo.',m:[]})}
+ else{b.push({n:15,t:'5. El precio no vuelve',x:'El precio sigue subiendo y no regresa al nivel. Esperamos un retesteo que no llegó.',m:[]},
+  {n:15,t:'6. Decisión: no entrar',x:'Sin retesteo no entras, aunque el precio siga subiendo. Perseguirlo rompería la regla.',m:[]},
+  {n:18,t:'7. Resultado: 0 $, un tren perdido',x:'Ni ganas ni pierdes. Es el coste del filtro: a veces dejas pasar una subida buena.',m:[]})}
+ return b};
+L[3].dyn=1;
+var li=0,si=0,st=0;
+function Y(p){return 18+(P1-p)/(P1-P0)*250}
+function el(t,a,txt){var e=document.createElementNS(NS,t);for(var k in a)e.setAttribute(k,a[k]);if(txt!==undefined)e.textContent=txt;ch.appendChild(e);return e}
+function cur(){var l=L[li],s=l.scen[si];return {s:s,steps:l.dyn?l.steps(s):s.steps}}
+function draw(){var c=cur(),step=c.steps[st],d=c.s.candles.slice(0,step.n),W=30,x0=18,i;
+ while(ch.childNodes.length>1)ch.removeChild(ch.lastChild);
+ for(i=0;i<=4;i++){var p=P0+(P1-P0)*i/4;el('line',{x1:10,x2:600,y1:Y(p),y2:Y(p),stroke:'#2a3447','stroke-width':.5});el('text',{x:606,y:Y(p)+4,class:'ts'},fm(Math.round(p/10)*10))}
+ c.s.lv.forEach(function(l){el('line',{x1:10,x2:600,y1:Y(l.p),y2:Y(l.p),stroke:l.c,'stroke-width':1.5,'stroke-dasharray':'6 4'});el('text',{x:606,y:Y(l.p)-5,class:'th',fill:l.c},l.t)});
+ (step.m||[]).forEach(function(m){if(m.k==='zone'){el('rect',{x:10,y:Y(m.b),width:590,height:Y(m.a)-Y(m.b),fill:m.c,opacity:.14});el('text',{x:16,y:Y(m.b)+13,class:'th',fill:m.c},m.v)}});
+ d.forEach(function(k,j){var cx=x0+j*W+W/2,up=k[3]>=k[0],col=up?'#1D9E75':'#E24B4A',bt=Math.max(k[0],k[3]),bb=Math.min(k[0],k[3]);
+  el('line',{x1:cx,x2:cx,y1:Y(k[1]),y2:Y(k[2]),stroke:col,'stroke-width':2});el('rect',{x:cx-9,y:Y(bt),width:18,height:Math.max(2,Y(bb)-Y(bt)),fill:col,rx:1.5});
+  var vh=Math.min(58,k[4]/3.4*58);el('rect',{x:cx-9,y:352-vh,width:18,height:vh,fill:col,opacity:.45,rx:1.5})});
+ var vy=352-1.5/3.4*58;el('line',{x1:10,x2:600,y1:vy,y2:vy,stroke:'#8b97ab','stroke-width':.8,'stroke-dasharray':'3 3'});el('text',{x:606,y:vy+4,class:'ts'},'1,5× normal');el('text',{x:606,y:340,class:'ts'},'Volumen');
+ (step.m||[]).forEach(function(m){var k=d[m.i];
+  if(m.k==='num'&&k){var cx=x0+m.i*W+W/2;el('circle',{cx:cx,cy:Y(k[1])-14,r:9,fill:'none',stroke:'#7aa7ff','stroke-width':1.5});el('text',{x:cx,y:Y(k[1])-10,'text-anchor':'middle',class:'th',fill:'#7aa7ff'},m.v)}
+  if(m.k==='tag'&&k){var cx2=x0+m.i*W+W/2,above=m.d==='a',yy=above?Y(k[1])-30:Y(k[2])+26;el('text',{x:Math.min(cx2,520),y:yy,'text-anchor':'middle',class:'th',fill:m.c},m.v);el('line',{x1:cx2,x2:cx2,y1:above?yy+4:yy-12,y2:above?Y(k[1])-4:Y(k[2])+4,stroke:m.c,'stroke-width':1})}
+  if(m.k==='ring'&&k){var cx3=x0+m.i*W+W/2;el('circle',{cx:cx3,cy:Y(k[3]>k[0]?k[2]:k[1]),r:13,fill:'none',stroke:m.c,'stroke-width':1.5});el('text',{x:cx3,y:Y(k[2])+32,'text-anchor':'middle',class:'th',fill:m.c},m.v)}
+  if(m.k==='dist'){var cx4=x0+11*W+W/2+16;el('line',{x1:cx4,x2:cx4,y1:Y(LV),y2:Y(45590),stroke:'#E24B4A','stroke-width':1.5});el('text',{x:cx4+8,y:(Y(LV)+Y(45590))/2+4,class:'th',fill:'#E24B4A'},'lejos del nivel')}
+  if(m.k==='plan'){[[45450,'Entrada','#7aa7ff'],[45200,'Stop','#E24B4A'],[45950,'Objetivo','#1D9E75']].forEach(function(l){el('line',{x1:x0+14*W,x2:600,y1:Y(l[0]),y2:Y(l[0]),stroke:l[2],'stroke-width':1.3});el('text',{x:x0+14*W+4,y:Y(l[0])-4,class:'th',fill:l[2]},l[1]+' '+fm(l[0]))})}})}
+function chips(){var c=cur(),box=$('#chips');box.innerHTML='';if(li!==3)return;var r=c.s.res,s=st,a=[];
+ a.push(s>=1?['Volumen ×3,2 (≥1,5×)','ok']:['Volumen primera vela','']);a.push(s>=2?['4 cierres seguidos','ok']:s===1?['1 de 4 cierres','wa']:['Cierres seguidos','']);
+ a.push(s>=4?(r==='win'||r==='lose'?['Retesteo aguanta','ok']:r==='fake'?['Retesteo falla','no']:['No hay retesteo','wa']):['Retesteo','']);a.push(s>=5?(r==='win'||r==='lose'?['Entrar','ok']:['No entrar','no']):['Decisión','']);
+ box.innerHTML=a.map(function(x){return'<span class="chip '+x[1]+'">'+x[0]+'</span>'}).join('')}
+function render(){var c=cur(),step=c.steps[st];draw();chips();$('#ti').textContent=step.t;$('#tx').textContent=step.x;$('#st').textContent='Paso '+(st+1)+' de '+c.steps.length;$('#pv').disabled=st===0;$('#nx').disabled=st===c.steps.length-1;
+ $('#lessons').innerHTML=L.map(function(l,i){return'<button data-l="'+i+'" aria-pressed="'+(i===li)+'">'+l.name+'</button>'}).join('');
+ var sc=L[li].scen;$('#scen').innerHTML=sc.length>1?sc.map(function(s,i){return'<button data-s="'+i+'" aria-pressed="'+(i===si)+'">'+s.n+'</button>'}).join(''):'';$('#ex').innerHTML=''}
+$('#lessons').addEventListener('click',function(e){var b=e.target.closest('[data-l]');if(!b)return;li=+b.getAttribute('data-l');si=0;st=0;render()});
+$('#scen').addEventListener('click',function(e){var b=e.target.closest('[data-s]');if(!b)return;si=+b.getAttribute('data-s');st=0;render()});
+$('#pv').onclick=function(){if(st>0){st--;render()}};$('#nx').onclick=function(){if(st<cur().steps.length-1){st++;render()}};
+var h=(location.hash||'').slice(1),k=L.findIndex(function(l){return l.id===h});if(k>=0)li=k;
+render();
+</script></body></html>

@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Señales del libro: DAX y CAC 40 (práctica)</title>
+<style>
+:root{--bg:#0f141d;--panel:#171e2b;--panel2:#1e2736;--ink:#e8edf6;--mut:#8b97ab;--line:#2a3447;--up:#26b36b;--down:#e5534b;--acc:#7c5cff;--gold:#f0b429;--liq:#4dd4ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,system-ui,Segoe UI,Roboto,sans-serif}
+html.emb body>div:first-child{display:none!important}
+main{max-width:960px;margin:0 auto;padding:12px 12px 80px}
+h1{font-size:20px;margin:8px 0 4px}h2{font-size:16.5px;margin:0 0 8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0}
+.note{font-size:13px;color:var(--mut)}.warn{background:#2a2410;border:1px solid #6b5a1c;color:#ffe9a8;border-radius:12px;padding:9px 12px;font-size:13px;margin:10px 0}
+button,select,input{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 11px}
+button{cursor:pointer;font-weight:700}button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button[aria-pressed="true"]{background:#2d2358;border-color:var(--acc);color:#d9d0ff}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.sig{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;background:var(--panel2)}
+.sig.buy{border-color:#1d6b45;background:#10241a}.sig.sell{border-color:#7a2a26;background:#291514}.sig.wait{border-color:#6b5a1c;background:#26200e}
+.big{font-size:16px;font-weight:800}.tg{display:inline-block;font-size:12px;padding:2px 8px;border-radius:8px;background:#0b0f16;color:var(--mut);margin-right:5px}
+.lv{display:flex;flex-wrap:wrap;gap:14px;margin:6px 0;font-size:14px}.lv b{color:var(--gold)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mut);font-weight:600}.num{text-align:right;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.down{color:var(--down)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}input{width:100%}
+details summary{cursor:pointer;font-weight:700;padding:2px 0}
+svg text{font-size:10px;fill:#8b97ab}
+</style><script>if(self!==top)document.documentElement.classList.add('emb')</script></head><body>
+<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px;background:#0b0f16;border-bottom:1px solid #2a3447;font:600 13px -apple-system,system-ui,sans-serif"><a href="inicio.html" style="background:#7c5cff;color:#fff;padding:7px 12px;border-radius:10px;text-decoration:none">🏠 Inicio</a><a href="dax.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">DAX</a><a href="estrategias-libro.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">📚 Libro</a></div>
+<main>
+<h1>📡 Señales del libro: DAX y CAC 40</h1>
+<div class="note">Aplico las reglas de «Leones contra gacelas» a las velas guardadas del índice y te digo qué señal hay. Tú las apuntas y marcas si se cumplieron.</div>
+<div class="warn"><b>Solo práctica y no es consejo financiero.</b> En nuestras pruebas con Bitcoin ninguna de estas reglas dio una ventaja clara con comisiones. Aquí puedes ver qué pasó en el DAX y el CAC, pero eso no garantiza el futuro. Las velas se actualizan solas varias veces al día (no es tiempo real).</div>
+
+<div class="card"><div class="row"><b>Índice:</b><button id="bd" aria-pressed="true">DAX</button><button id="bc" aria-pressed="false">CAC 40</button><button id="rf" class="pri">↻ Recargar datos</button></div>
+<div class="note" id="stt">Cargando…</div></div>
+
+<div class="card"><h2>🚦 Señales de ahora</h2><div id="sigs"></div><div id="cons"></div></div>
+
+<div class="card"><h2>📈 Gráfico</h2><div class="row"><button data-tf="d" aria-pressed="true">Diario</button><button data-tf="h1" aria-pressed="false">1 hora</button><button data-tf="m15" aria-pressed="false">15 min</button></div><div id="chart"></div><div class="note" id="chn"></div></div>
+
+<details class="card"><summary>⚙️ Parámetros (puedes cambiarlos)</summary>
+<div class="grid" style="margin-top:8px">
+<div><label for="pc">Comisión por lado (%)</label><input id="pc" type="number" step="0.005" value="0.01"></div>
+<div><label for="ps">Estocástico: stop y objetivo (%)</label><input id="ps" type="number" step="0.05" value="0.25"></div>
+<div><label for="pb">Pull-back: margen del stop (%)</label><input id="pb" type="number" step="0.05" value="0.2"></div>
+<div><label for="pr">Pull-back: objetivo (veces el riesgo)</label><input id="pr" type="number" step="0.5" value="2"></div>
+<div><label for="pa">Medias: stop (veces el ATR)</label><input id="pa" type="number" step="0.5" value="2"></div>
+<div><label for="pw">Estocástico: 2.ª franja desde</label><input id="pw" value="14:30"></div>
+</div><div class="note">Franjas del estocástico (el libro las recomienda para futuros europeos, hora de España): desde la apertura (09:00) hasta las 11:30, y desde la hora indicada hasta las 17:15.</div></details>
+
+<div class="card"><h2>🧪 Qué pasó con estas reglas en este índice</h2><div id="bt"></div>
+<div class="note">Simulación con las velas guardadas, una operación a la vez y con la comisión indicada. R es lo que arriesgas por operación. Pocas operaciones significan poca fiabilidad.</div></div>
+
+<div class="card" id="reg"><h2>📒 Mis señales</h2>
+<div id="rsum" class="note"></div>
+<div style="overflow-x:auto"><table id="rtab"></table></div>
+<div class="row"><button id="rcsv">Descargar CSV</button><button id="rclr">Borrar todo</button></div>
+<div class="note">Se guarda en este navegador. «Auto» es lo que dicen las velas guardadas; «Mi marca» es lo que tú decides.</div></div>
+</main>
+<script>
+var $=function(s){return document.querySelector(s)},$$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+function ld(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function f(n,d){return isFinite(n)?n.toLocaleString('es-ES',{maximumFractionDigits:d===undefined?2:d,minimumFractionDigits:d===undefined?0:d}):'—'}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var TZ=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+function mp(t){var o={};TZ.formatToParts(new Date(t*1000)).forEach(function(p){o[p.type]=p.value});return{d:o.year+'-'+o.month+'-'+o.day,h:+o.hour,m:+o.minute,mm:(+o.hour)*60+(+o.minute),lab:o.day+'/'+o.month+' '+o.hour+':'+o.minute}}
+var IX={DAX:{file:'historial-dax.json',name:'DAX'},CAC:{file:'historial-cac.json',name:'CAC 40'}},cur='DAX',DATA={},TF='d',PR=ld('sig-params',{c:.01,s:.25,b:.2,r:2,a:2,w:'14:30'});
+var ST=[['cross','Cruce de medias 10/20 (diario)'],['stoch','Estocástico 80/20 (15 min)'],['pull','Ruptura con pull-back (1 hora)']];
+function P(){PR.c=+$('#pc').value;PR.s=+$('#ps').value;PR.b=+$('#pb').value;PR.r=+$('#pr').value;PR.a=+$('#pa').value;PR.w=$('#pw').value||'14:30';sv('sig-params',PR);return PR}
+function wMin(){var a=(PR.w||'14:30').split(':');return (+a[0])*60+(+a[1]||0)}
+/* ---- indicadores ---- */
+function ema(a,p){var k=2/(p+1),o=[],i;for(i=0;i<a.length;i++)o.push(i?a[i]*k+o[i-1]*(1-k):a[i]);return o}
+function sma(a,p){var o=[],s=0,i;for(i=0;i<a.length;i++){s+=a[i];if(i>=p)s-=a[i-p];o.push(i>=p-1?s/p:null)}return o}
+function atr(b,p){var tr=b.map(function(x,i){return i?Math.max(x[2]-x[3],Math.abs(x[2]-b[i-1][4]),Math.abs(x[3]-b[i-1][4])):x[2]-x[3]});return sma(tr,p)}
+function daily(h1){var m={},ord=[];h1.forEach(function(b){var d=mp(b[0]).d,x=m[d];if(!x){m[d]=x=[b[0],b[1],b[2],b[3],b[4],d,b[0]];ord.push(d)}else{x[2]=Math.max(x[2],b[2]);x[3]=Math.min(x[3],b[3]);x[4]=b[4];x[6]=b[0]}});return ord.map(function(d){return m[d]})}
+function cleanDaily(dl){var last=dl[dl.length-1],n=mp(Date.now()/1000);if(last&&last[5]===n.d&&mp(last[6]).h<17)return dl.slice(0,-1);return dl}
+/* ---- simulación genérica ---- */
+function simB(bars,i,dir,stop,tgt,maxH,sameDay,cost){var e=bars[i][4],risk=Math.abs(e-stop),d0=mp(bars[i][0]).d,j,R=null,end=Math.min(bars.length-1,i+maxH),state='open';
+ for(j=i+1;j<=end;j++){if(sameDay&&mp(bars[j][0]).d!==d0){j--;break}var b=bars[j];if(dir===1){if(b[3]<=stop){R=-1;state='stop';break}if(b[2]>=tgt){R=Math.abs(tgt-e)/risk;state='tgt';break}}else{if(b[2]>=stop){R=-1;state='stop';break}if(b[3]<=tgt){R=Math.abs(tgt-e)/risk;state='tgt';break}}}
+ if(R===null){j=Math.min(j,end);if(j<=i)return{R:0,state:'open',j:i,gross:0};R=(bars[j][4]-e)*dir/risk;state=(j>=bars.length-1&&j===end&&end===bars.length-1&&(!sameDay||mp(bars[j][0]).d===mp(Date.now()/1000).d))&&(end-i<maxH)?'open':'time'}
+ return{R:R-2*cost*e/risk,gross:R,state:state,j:j}}
+/* ---- señales ---- */
+function sCross(dl){var c=dl.map(function(x){return x[4]}),a=ema(c,10),b=ema(c,20),s2=sma(c,200),at=atr(dl,14),out=[],i;
+ for(i=21;i<dl.length;i++){var up=a[i]>b[i]&&a[i-1]<=b[i-1],dn=a[i]<b[i]&&a[i-1]>=b[i-1];if(!up&&!dn||!at[i])continue;var dir=up?1:-1,e=c[i],st=e-dir*PR.a*at[i];out.push({i:i,t:dl[i][0],dir:dir,entry:e,stop:st,target:null,tf:'d',trend:s2[i]==null?null:(dir===1?e>s2[i]:e<s2[i])})}
+ return{sigs:out,a:a,b:b,s2:s2,at:at,c:c}}
+function evalCross(dl,sg,cost){var c=dl.map(function(x){return x[4]}),a=ema(c,10),b=ema(c,20),risk=Math.abs(sg.entry-sg.stop),j;
+ for(j=sg.i+1;j<dl.length;j++){var x=dl[j];if(sg.dir===1?x[3]<=sg.stop:x[2]>=sg.stop)return{R:-1-2*cost*sg.entry/risk,state:'stop',j:j};var cu=a[j]>b[j]&&a[j-1]<=b[j-1],cd=a[j]<b[j]&&a[j-1]>=b[j-1];if(sg.dir===1?cd:cu){var R=(x[4]-sg.entry)*sg.dir/risk;return{R:R-2*cost*sg.entry/risk,state:'cross',j:j}}}
+ var l=dl[dl.length-1][4];return{R:(l-sg.entry)*sg.dir/risk,state:'open',j:dl.length-1}}
+function stochS(bars){var raw=[],i,j;for(i=0;i<bars.length;i++){if(i<13){raw.push(50);continue}var hh=-1,ll=1e12;for(j=i-13;j<=i;j++){hh=Math.max(hh,bars[j][2]);ll=Math.min(ll,bars[j][3])}raw.push(hh>ll?(bars[i][4]-ll)/(hh-ll)*100:50)}var K=sma(raw,5).map(function(x){return x==null?50:x}),D=sma(K,3).map(function(x){return x==null?50:x});return{K:K,D:D}}
+function inWin(t){var m=mp(t).mm;return (m>=540&&m<=690)||(m>=wMin()&&m<=1035)}
+function sStoch(m15){var s=stochS(m15),out=[],i,pct=PR.s/100;for(i=20;i<m15.length;i++){var up=s.K[i]>80&&s.K[i-1]<=80,dn=s.K[i]<20&&s.K[i-1]>=20;if(!up&&!dn||!inWin(m15[i][0]))continue;var dir=up?1:-1,e=m15[i][4];out.push({i:i,t:m15[i][0],dir:dir,entry:e,stop:e*(1-dir*pct),target:e*(1+dir*pct),tf:'m15'})}return{sigs:out,K:s.K,D:s.D}}
+function levels(h1,K){var out=[],i,j;for(i=K;i<h1.length-K;i++){[1,-1].forEach(function(side){var L=side===1?h1[i][2]:h1[i][3],ok=true;for(j=i-K;j<=i+K;j++){if(j===i)continue;if(side===1?h1[j][2]>L:h1[j][3]<L){ok=false;break}}if(ok)out.push({i:i,side:side,L:L})})}return out}
+function sPull(h1){var lv=levels(h1,8),sigs=[],wait=[],active=[],n=h1.length;lv.forEach(function(v){var b=-1,j,end=Math.min(n-1,v.i+8+400);for(j=v.i+9;j<=end;j++){if(v.side===1?h1[j][4]>v.L:h1[j][4]<v.L){b=j;break}}
+  if(b<0){if(v.i+8+400>=n-1)active.push(v);return}
+  var done=false;for(j=b+1;j<=Math.min(n-1,b+30);j++){var x=h1[j];if(v.side===1?x[4]<=v.L:x[4]>=v.L){done=true;break}var touch=v.side===1?x[3]<=v.L*1.0005:x[2]>=v.L*0.9995;if(touch){var dir=v.side,e=x[4],st=v.L*(1-dir*PR.b/100);if(Math.abs(e-st)<=0){done=true;break}sigs.push({i:j,t:x[0],dir:dir,entry:e,stop:st,target:e+dir*PR.r*Math.abs(e-st),tf:'h1',L:v.L,b:b});done=true;break}}
+  if(!done&&b+30>=n-1)wait.push({L:v.L,side:v.side,b:b,t:h1[b][0]})});
+ sigs.sort(function(a,b){return a.i-b.i});return{sigs:sigs,wait:wait,active:active}}
+/* ---- backtest ---- */
+function runBT(sigs,evalFn){var busy=-1,Rs=[],idx=[];sigs.forEach(function(s){if(s.i<=busy)return;var r=evalFn(s);if(r.state==='open')return;busy=r.j;Rs.push(r.R);idx.push(s.i)});return stats(Rs,idx)}
+function stats(Rs,idx){var n=Rs.length;if(!n)return{n:0};var s=Rs.reduce(function(a,b){return a+b},0),w=Rs.filter(function(x){return x>0}).length,gp=0,gl=0;Rs.forEach(function(x){if(x>0)gp+=x;else gl-=x});return{n:n,win:w/n*100,avg:s/n,tot:s,pf:gl>0?gp/gl:null}}
+/* ---- estado de hoy ---- */
+function today(D){var cost=PR.c/100,out=[],now=Date.now()/1000;
+ var dl=cleanDaily(D.daily),c=sCross(dl),last=dl[dl.length-1],lastC=c.sigs[c.sigs.length-1],tr=c.a[c.a.length-1]>c.b[c.b.length-1]?1:-1;
+ if(lastC&&dl.length-1-lastC.i<=2){var ev=evalCross(dl,lastC,cost);out.push({k:'cross',dir:lastC.dir,state:ev.state==='open'?'on':'off',title:(lastC.dir===1?'🟢 Compra':'🔴 Venta')+' (cruce de medias)',why:'La media de 10 días cruzó '+(lastC.dir===1?'hacia arriba':'hacia abajo')+' a la de 20 el '+mp(lastC.t).d+'. '+(lastC.trend===null?'':lastC.trend?'Va a favor de la tendencia larga (media de 200).':'Va contra la tendencia larga (media de 200): es más dudosa.'),sig:lastC,detail:'Salida: cuando vuelva a cruzar al otro lado, o si salta el stop.'})}
+ else out.push({k:'cross',dir:0,state:'none',title:'⚪ Sin señal nueva',why:'La media de 10 días está '+(tr===1?'por encima':'por debajo')+' de la de 20 (tendencia '+(tr===1?'alcista':'bajista')+'). Última señal: '+(lastC?(lastC.dir===1?'compra':'venta')+' el '+mp(lastC.t).d:'ninguna')+'.',sig:null});
+ var m=D.m15,sg=sStoch(m),ls=sg.sigs[sg.sigs.length-1],lt=m[m.length-1],fresh=now-lt[0]<3600*3;
+ if(ls&&m.length-1-ls.i<=2&&fresh)out.push({k:'stoch',dir:ls.dir,state:'on',title:(ls.dir===1?'🟢 Compra':'🔴 Venta')+' (estocástico)',why:'El estocástico entró en '+(ls.dir===1?'sobrecompra (>80)':'sobreventa (<20)')+' a las '+mp(ls.t).lab+', dentro de una franja buena. Salida rápida: objetivo corto.',sig:ls,detail:'Estocástico K = '+f(sg.K[sg.K.length-1],0)+'.'});
+ else out.push({k:'stoch',dir:0,state:'none',title:'⚪ Sin señal ahora',why:'Estocástico K = '+f(sg.K[sg.K.length-1],0)+' (señal si cruza 80 o 20 dentro de la franja 09:00–11:30 o '+(PR.w||'14:30')+'–17:15). '+(fresh?'':'Las velas guardadas son de '+mp(lt[0]).lab+': el mercado puede estar cerrado.'),sig:null});
+ var pl=sPull(D.h1),lp=pl.sigs[pl.sigs.length-1],lh=D.h1[D.h1.length-1];
+ if(lp&&D.h1.length-1-lp.i<=3)out.push({k:'pull',dir:lp.dir,state:'on',title:(lp.dir===1?'🟢 Compra':'🔴 Venta')+' (pull-back)',why:'Tras romper '+f(lp.L,0)+', el precio volvió a tocarlo y aguantó. Stop al otro lado del nivel; objetivo '+PR.r+' veces el riesgo.',sig:lp,detail:''});
+ else if(pl.wait.length){var w=pl.wait[pl.wait.length-1];out.push({k:'pull',dir:0,state:'wait',title:'🟡 Esperando el pull-back',why:'El precio rompió '+f(w.L,0)+' ('+(w.side===1?'hacia arriba':'hacia abajo')+'). Aún no ha vuelto a tocarlo: según el libro, hay que esperar ese retroceso y que el nivel aguante.',sig:null})}
+ else{var px=lh[4],up=pl.active.filter(function(v){return v.L>px}).sort(function(a,b){return a.L-b.L})[0],dn=pl.active.filter(function(v){return v.L<px}).sort(function(a,b){return b.L-a.L})[0];out.push({k:'pull',dir:0,state:'none',title:'⚪ Sin señal',why:'Niveles cercanos sin romper: '+(up?'resistencia ~'+f(up.L,0):'—')+' · '+(dn?'soporte ~'+f(dn.L,0):'—')+'.',sig:null})}
+ return out}
+function consensus(T){var b=T.filter(function(x){return x.dir===1&&x.state==='on'}).length,s=T.filter(function(x){return x.dir===-1&&x.state==='on'}).length;
+ if(b&&s)return'⚠️ <b>Los sistemas se contradicen</b> ('+b+' compra, '+s+' venta). El libro dice: posición reducida o cerrada cuando hay contradicción, porque suele indicar un mercado indeciso.';
+ if(b+s===0)return'Ningún sistema da señal ahora: <b>mejor esperar</b>.';
+ return'Los sistemas con señal coinciden en <b>'+(b?'compra':'venta')+'</b> ('+(b||s)+' de 3). Aun así, nada garantiza que se cumpla.'}
+/* ---- registro ---- */
+var REG=ld('sig-libro',[]);
+function keyOf(x){return cur+'|'+x.k+'|'+x.sig.t+'|'+x.sig.dir}
+function addSig(x){var s=x.sig,k=keyOf(x);if(REG.some(function(r){return r.key===k}))return flash('Esa señal ya está en tu registro.');REG.push({key:k,idx:cur,st:x.k,ts:s.t,dir:s.dir,entry:s.entry,stop:s.stop,target:s.target,tf:s.tf,mine:null,note:''});sv('sig-libro',REG);regUi()}
+function evalRec(r){var D=DATA[r.idx];if(!D)return null;var cost=PR.c/100,bars=r.tf==='d'?cleanDaily(D.daily):r.tf==='m15'?D.m15:D.h1,i=-1,j;for(j=bars.length-1;j>=0;j--)if(bars[j][0]===r.ts){i=j;break}if(i<0)return null;
+ if(r.st==='cross')return evalCross(bars,{i:i,dir:r.dir,entry:r.entry,stop:r.stop},cost);
+ var rr=simB(bars,i,r.dir,r.stop,r.target,r.st==='stoch'?16:48,r.st==='stoch',cost);return rr}
+function stLab(e){if(!e)return'sin datos';return e.state==='tgt'?'<span class="up">Cumplida</span>':e.state==='stop'?'<span class="down">Fallida (stop)</span>':e.state==='cross'?(e.R>0?'<span class="up">Cumplida (cierre)</span>':'<span class="down">Fallida (cierre)</span>'):e.state==='time'?(e.R>0?'<span class="up">Caducada +</span>':'<span class="down">Caducada −</span>'):'En curso'}
+function regUi(){var rows=REG.slice().sort(function(a,b){return b.ts-a.ts}),ok=0,no=0;
+ $('#rtab').innerHTML='<tr><th>Señal</th><th>Estrategia</th><th class="num">Entrada</th><th class="num">Stop</th><th class="num">Obj.</th><th>Auto</th><th>Mi marca</th><th></th></tr>'+(rows.length?rows.map(function(r){var e=evalRec(r);if(r.mine===true)ok++;if(r.mine===false)no++;var nm=ST.filter(function(s){return s[0]===r.st})[0][1];
+  return'<tr><td>'+mp(r.ts).lab+'<br>'+(r.dir===1?'🟢 Compra':'🔴 Venta')+' '+esc(IX[r.idx].name)+'</td><td>'+nm+'</td><td class="num">'+f(r.entry,1)+'</td><td class="num">'+f(r.stop,1)+'</td><td class="num">'+(r.target?f(r.target,1):'—')+'</td><td>'+stLab(e)+(e&&e.R!==undefined?'<br><span class="note">'+(e.R>0?'+':'')+f(e.R,2)+' R</span>':'')+'</td><td><button data-m="1" data-k="'+r.key+'" aria-pressed="'+(r.mine===true)+'">✔</button> <button data-m="0" data-k="'+r.key+'" aria-pressed="'+(r.mine===false)+'">✖</button></td><td><button data-d="'+r.key+'" aria-label="Borrar">🗑</button></td></tr>'}).join(''):'<tr><td colspan="8" class="note">Aún no has apuntado ninguna. Pulsa «Apuntar esta señal» en una señal de arriba.</td></tr>');
+ var done=ok+no;$('#rsum').innerHTML=REG.length?'Apuntadas: <b>'+REG.length+'</b> · Marcadas por ti: <b>'+done+'</b>'+(done?' · Se cumplieron: <b class="up">'+ok+'</b> · No se cumplieron: <b class="down">'+no+'</b> ('+f(ok/done*100,0)+' %)':''):'Todavía no hay señales apuntadas.'}
+$('#rtab').addEventListener('click',function(e){var m=e.target.closest('[data-m]'),d=e.target.closest('[data-d]');if(m){var r=REG.filter(function(x){return x.key===m.getAttribute('data-k')})[0],v=m.getAttribute('data-m')==='1';r.mine=r.mine===v?null:v;sv('sig-libro',REG);regUi()}if(d){REG=REG.filter(function(x){return x.key!==d.getAttribute('data-d')});sv('sig-libro',REG);regUi()}});
+$('#rclr').onclick=function(){if(REG.length&&confirm('¿Borrar todas las señales apuntadas?')){REG=[];sv('sig-libro',REG);regUi()}};
+$('#rcsv').onclick=function(){var rows=[['fecha','indice','estrategia','direccion','entrada','stop','objetivo','auto','mi_marca']].concat(REG.map(function(r){var e=evalRec(r);return[mp(r.ts).lab,IX[r.idx].name,r.st,r.dir===1?'compra':'venta',r.entry,r.stop,r.target||'',e?e.state+' '+f(e.R,2)+'R':'',r.mine===true?'si':r.mine===false?'no':'']})),csv=rows.map(function(r){return r.map(function(c){return'"'+String(c).replace(/"/g,'""')+'"'}).join(',')}).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='mis-senales.csv';a.click()};
+function flash(t){$('#stt').textContent=t}
+/* ---- pintar ---- */
+var TD=[];
+function sigsUi(D){TD=today(D);$('#sigs').innerHTML=TD.map(function(x,i){var cls=x.state==='on'?(x.dir===1?'buy':'sell'):x.state==='wait'?'wait':'',s=x.sig,nm=ST.filter(function(a){return a[0]===x.k})[0][1];
+ return'<div class="sig '+cls+'"><span class="tg">'+nm+'</span><div class="big">'+x.title+'</div><div class="note" style="color:#c9d3e4">'+x.why+(x.detail?' '+x.detail:'')+'</div>'+(s&&x.state!=='none'?'<div class="lv"><span>Entrada ≈ <b>'+f(s.entry,1)+'</b></span><span>Stop <b>'+f(s.stop,1)+'</b></span>'+(s.target?'<span>Objetivo <b>'+f(s.target,1)+'</b></span>':'<span>Objetivo: cruce contrario</span>')+'<span class="note">Señal: '+mp(s.t).lab+'</span></div><button data-add="'+i+'">📌 Apuntar esta señal</button>':'')+'</div>'}).join('');
+ $('#cons').innerHTML='<div class="note" style="margin-top:6px">'+consensus(TD)+'</div>'}
+$('#sigs').addEventListener('click',function(e){var b=e.target.closest('[data-add]');if(b)addSig(TD[+b.getAttribute('data-add')])});
+function btUi(D){var cost=PR.c/100,dl=cleanDaily(D.daily),c=sCross(dl),sg=sStoch(D.m15),pl=sPull(D.h1);
+ var R=[['Cruce de medias 10/20 (diario, 2 años)',runBT(c.sigs,function(s){return evalCross(dl,s,cost)})],['  … solo las señales a favor de la media de 200',runBT(c.sigs.filter(function(s){return s.trend}),function(s){return evalCross(dl,s,cost)})],['Estocástico 80/20 (15 min, '+f(D.m15.length/26,0)+' días aprox.)',runBT(sg.sigs,function(s){return simB(D.m15,s.i,s.dir,s.stop,s.target,16,true,cost)})],['Ruptura con pull-back (1 hora, 2 años)',runBT(pl.sigs,function(s){return simB(D.h1,s.i,s.dir,s.stop,s.target,48,false,cost)})]];
+ $('#bt').innerHTML='<table><tr><th>Regla</th><th class="num">Operaciones</th><th class="num">Aciertos</th><th class="num">Media</th><th class="num">Total</th></tr>'+R.map(function(r){var s=r[1];return s.n?'<tr><td>'+r[0]+'</td><td class="num">'+s.n+'</td><td class="num">'+f(s.win,0)+' %</td><td class="num '+(s.avg>0?'up':'down')+'">'+(s.avg>0?'+':'')+f(s.avg,2)+' R</td><td class="num '+(s.tot>0?'up':'down')+'">'+(s.tot>0?'+':'')+f(s.tot,1)+' R</td></tr>':'<tr><td>'+r[0]+'</td><td colspan="4" class="note">sin operaciones</td></tr>'}).join('')+'</table>'}
+function chartUi(D){var bars=TF==='d'?cleanDaily(D.daily):TF==='h1'?D.h1:D.m15,N=TF==='d'?90:TF==='h1'?100:100,v=bars.slice(-N),W=700,H=260,L=6,Rm=56,T=8,B=18,i;if(v.length<5){$('#chart').innerHTML='<div class="note">Sin datos.</div>';return}
+ var hi=-1e12,lo=1e12;v.forEach(function(b){hi=Math.max(hi,b[2]);lo=Math.min(lo,b[3])});var ov=[];
+ if(TF==='d'){var c=sCross(cleanDaily(D.daily)),off=bars.length-v.length;ov=[[c.a,'#4dd4ff'],[c.b,'#f0b429'],[c.s2,'#8b97ab']].map(function(o){return[o[0].slice(off),o[1]]});ov.forEach(function(o){o[0].forEach(function(x){if(x!=null){hi=Math.max(hi,x);lo=Math.min(lo,x)}})})}
+ var lines=[];TD.forEach(function(x){var s=x.sig;if(s&&x.state==='on'&&s.tf===TF){[[s.entry,'#e8edf6','Entrada'],[s.stop,'#e5534b','Stop']].concat(s.target?[[s.target,'#26b36b','Objetivo']]:[]).forEach(function(l){lines.push(l);hi=Math.max(hi,l[0]);lo=Math.min(lo,l[0])})}});
+ var pad=(hi-lo)*.05;hi+=pad;lo-=pad;var Y=function(p){return T+(hi-p)/(hi-lo)*(H-T-B)},cw=(W-L-Rm)/v.length,s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Gráfico de velas">';
+ for(i=0;i<=4;i++){var p=lo+(hi-lo)*i/4;s+='<line x1="'+L+'" x2="'+(W-Rm)+'" y1="'+Y(p)+'" y2="'+Y(p)+'" stroke="#2a3447" stroke-width=".5"/><text x="'+(W-Rm+4)+'" y="'+(Y(p)+3)+'">'+f(p,0)+'</text>'}
+ v.forEach(function(b,k){var cx=L+cw*(k+.5),up=b[4]>=b[1],col=up?'#26b36b':'#e5534b';s+='<line x1="'+cx+'" x2="'+cx+'" y1="'+Y(b[2])+'" y2="'+Y(b[3])+'" stroke="'+col+'"/><rect x="'+(cx-cw*.35)+'" y="'+Y(Math.max(b[1],b[4]))+'" width="'+(cw*.7)+'" height="'+Math.max(1,Y(Math.min(b[1],b[4]))-Y(Math.max(b[1],b[4])))+'" fill="'+col+'"/>';if(k%Math.ceil(v.length/6)===0)s+='<text x="'+cx+'" y="'+(H-4)+'" text-anchor="middle">'+mp(b[0]).lab.slice(0,TF==='d'?5:11)+'</text>'});
+ ov.forEach(function(o){var d='';o[0].forEach(function(x,k){if(x!=null)d+=(d?'L':'M')+(L+cw*(k+.5))+' '+Y(x)});s+='<path d="'+d+'" fill="none" stroke="'+o[1]+'" stroke-width="1.3"/>'});
+ lines.forEach(function(l){s+='<line x1="'+L+'" x2="'+(W-Rm)+'" y1="'+Y(l[0])+'" y2="'+Y(l[0])+'" stroke="'+l[1]+'" stroke-dasharray="5 3"/><text x="'+(L+4)+'" y="'+(Y(l[0])-3)+'" fill="'+l[1]+'">'+l[2]+' '+f(l[0],0)+'</text>'});
+ $('#chart').innerHTML=s+'</svg>';$('#chn').textContent=TF==='d'?'Azul: media 10 · naranja: media 20 · gris: media 200 (diarias).':'Velas guardadas de '+IX[cur].name+'. Las líneas aparecen cuando hay una señal activa en esta escala.'}
+function status(D){var m=D.m15[D.m15.length-1],h=D.h1[D.h1.length-1];$('#stt').innerHTML='<b>'+IX[cur].name+'</b> · datos guardados: '+(D.updated?esc(D.updated.replace('T',' ').replace('Z',' UTC')):'—')+' · última vela de 15 min: '+mp(m[0]).lab+' · última de 1 hora: '+mp(h[0]).lab+' · último precio: <b>'+f(m[4],1)+'</b>'}
+function load(){var I=IX[cur];$('#stt').textContent='Cargando '+I.name+'…';$('#sigs').innerHTML='';$('#bt').innerHTML='';$('#chart').innerHTML='';
+ fetch(I.file+'?t='+Date.now()).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){if(!j.h1||!j.h1.length||!j.m15||!j.m15.length)throw new Error('vacío');j.daily=daily(j.h1);DATA[cur]=j;status(j);sigsUi(j);btUi(j);chartUi(j);regUi()}).catch(function(e){
+  $('#stt').innerHTML='<span class="down">No hay datos de '+I.name+' todavía.</span>';
+  $('#sigs').innerHTML=cur==='CAC'?'<div class="sig wait"><div class="big">🟡 Falta activar el CAC 40</div><div class="note" style="color:#c9d3e4">Para tener velas del CAC 40 hay que añadir al repositorio la misma tarea automática que ya usa el DAX. En el zip van los dos archivos (<code>update_cac.py</code> y <code>update-cac.yml</code>) y las instrucciones en <code>LEEME-CAC.txt</code>. Cuando la tarea se ejecute por primera vez, esta página se llena sola.</div></div>':'<div class="note">No se pudo leer '+I.file+' ('+esc(e.message)+').</div>';regUi()})}
+$('#bd').onclick=function(){cur='DAX';$('#bd').setAttribute('aria-pressed',true);$('#bc').setAttribute('aria-pressed',false);load()};$('#bc').onclick=function(){cur='CAC';$('#bc').setAttribute('aria-pressed',true);$('#bd').setAttribute('aria-pressed',false);load()};
+$('#rf').onclick=load;$$('[data-tf]').forEach(function(b){b.onclick=function(){TF=b.getAttribute('data-tf');$$('[data-tf]').forEach(function(x){x.setAttribute('aria-pressed',x===b)});if(DATA[cur]){chartUi(DATA[cur])}}});
+$('#pc').value=PR.c;$('#ps').value=PR.s;$('#pb').value=PR.b;$('#pr').value=PR.r;$('#pa').value=PR.a;$('#pw').value=PR.w;
+['#pc','#ps','#pb','#pr','#pa','#pw'].forEach(function(s){$(s).addEventListener('change',function(){P();if(DATA[cur]){sigsUi(DATA[cur]);btUi(DATA[cur]);chartUi(DATA[cur]);regUi()}})});
+P();load();setInterval(function(){if(!document.hidden)load()},15*60*1000);
+</script></body></html>
