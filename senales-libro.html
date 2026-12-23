@@ -165,7 +165,7 @@ function tmHtml(ix,x){var tm=timing(ix,x);if(!tm)return'';var col=tm.st==='ahora
 $('#pan').addEventListener('click',function(e){var b=e.target.closest('[data-c]');if(b){var a=b.getAttribute('data-c').split('|');showDet(a[0],a[1])}});
 
 /* ---- avisos ---- */
-var BELL=ld('sig-bell',{on:false,topic:''}),T0=document.title,FL=0;
+var BELL=ld('sig-bell',{on:false,topic:''});if(!BELL.topic){try{BELL.topic=localStorage.getItem('ntfy-topic')||''}catch(e){}}var T0=document.title,FL=0;
 function bellUi(){var b=$('#bl');b.textContent=BELL.on?'🔔 Avisos activados':'🔕 Avisos desactivados';b.setAttribute('aria-pressed',BELL.on);$('#nt').value=BELL.topic||'';
  $('#bs').textContent=BELL.on?('Suena y vibra al aparecer una señal'+(window.Notification&&Notification.permission==='granted'?', con notificación del sistema':window.Notification&&Notification.permission==='denied'?' (notificaciones del navegador bloqueadas)':'')+(BELL.topic?' y llega a tu móvil (ntfy)':'')+'. Mantén esta pestaña abierta.'):''}
 function beep(){try{var C=window.__ac||(window.__ac=new (window.AudioContext||window.webkitAudioContext)()),t=C.currentTime;[0,.25,.5].forEach(function(d){var o=C.createOscillator(),g=C.createGain();o.frequency.value=880;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.25,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.2);o.connect(g);g.connect(C.destination);o.start(t+d);o.stop(t+d+.22)})}catch(e){}}
@@ -177,8 +177,8 @@ function alertSig(txt,title){if(!BELL.on)return;beep();try{navigator.vibrate&&na
 function sigTxt(x){var s=x.sig;return(s.dir===1?'🟢 COMPRA ':'🔴 VENTA ')+IX[x.ix].name+' · '+CELL[x.k]+' · entrada ≈ '+f(s.entry,1)+' · stop '+f(s.stop,1)+(s.target?' · objetivo '+f(s.target,1):' · salida: cruce contrario')}
 $('#bl').onclick=function(){BELL.on=!BELL.on;sv('sig-bell',BELL);if(BELL.on){try{window.Notification&&Notification.permission==='default'&&Notification.requestPermission().then(bellUi)}catch(e){}beep()}bellUi()};
 $('#bt').onclick=function(){var was=BELL.on;BELL.on=true;alertSig('Esto es una prueba: así avisará cuando salga una señal.','Prueba de aviso');BELL.on=was;if(!window.Notification)$('#bs').textContent='Este navegador no admite notificaciones del sistema; sonará y verás el aviso en la página.'};
-$('#ng').onclick=function(){var a='abcdefghijkmnpqrstuvwxyz23456789',r='',i;try{var u=new Uint8Array(12);crypto.getRandomValues(u);for(i=0;i<12;i++)r+=a[u[i]%a.length]}catch(e){for(i=0;i<12;i++)r+=a[Math.floor(Math.random()*a.length)]}BELL.topic='senales-'+r;sv('sig-bell',BELL);bellUi()};
-$('#nt').onchange=function(){BELL.topic=this.value.trim().replace(/[^A-Za-z0-9_-]/g,'');sv('sig-bell',BELL);bellUi()};
+$('#ng').onclick=function(){var a='abcdefghijkmnpqrstuvwxyz23456789',r='',i;try{var u=new Uint8Array(12);crypto.getRandomValues(u);for(i=0;i<12;i++)r+=a[u[i]%a.length]}catch(e){for(i=0;i<12;i++)r+=a[Math.floor(Math.random()*a.length)]}BELL.topic='senales-'+r;try{localStorage.setItem('ntfy-topic',BELL.topic)}catch(e){}sv('sig-bell',BELL);bellUi()};
+$('#nt').onchange=function(){BELL.topic=this.value.trim().replace(/[^A-Za-z0-9_-]/g,'');try{localStorage.setItem('ntfy-topic',BELL.topic)}catch(e){}sv('sig-bell',BELL);bellUi()};
 bellUi();
 function autolog(){var n=0,nw=[];ORD.forEach(function(k){(TDS[k]||[]).forEach(function(x){if(x.state==='on'&&x.sig){x.ix=k;x.auto=true;if(addSig(x)){n++;nw.push(x)}}})});if(nw.length)alertSig(nw.map(sigTxt).join('\n'),nw.length>1?nw.length+' señales nuevas':'Nueva señal: '+IX[nw[0].ix].name);return n}
 function refresh(){$('#stt').textContent='Cargando…';ERR={};
