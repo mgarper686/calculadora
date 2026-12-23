@@ -28,6 +28,9 @@ svg text{font-size:10px;fill:#8b97ab}select{max-width:200px}
 <div class="note">Reglas de «Leones contra gacelas» aplicadas a cada mercado. Cuando una regla se cumple, la señal se apunta sola abajo.</div>
 <div class="warn"><b>Solo práctica y no es consejo financiero.</b> En nuestras pruebas con Bitcoin estas reglas no dieron ventaja clara con comisiones. Los datos se guardan varias veces al día; no son tiempo real.</div>
 <div class="card"><div class="row"><b>Panel</b><button id="rf" class="pri">↻ Recargar</button><span class="note" id="stt"></span></div>
+<div class="row" style="margin-top:8px"><button id="bl" aria-pressed="false">🔕 Avisos desactivados</button><button id="bt">Probar aviso</button><span class="note" id="bs"></span></div>
+<details id="ntf" style="margin-top:6px"><summary class="note" style="cursor:pointer">📱 Aviso en el móvil aunque la página esté cerrada o en segundo plano (opcional, ntfy)</summary><div class="note" style="margin:6px 0">1) Instala la app gratuita <b>ntfy</b> (iPhone o Android). 2) Pulsa «Generar tema» y copia ese nombre en la app: «Suscribirse a un tema». 3) Activa los avisos arriba. El nombre es una especie de contraseña: no lo compartas. Se enviará a ntfy.sh solo el texto de la señal. <b>La página tiene que seguir abierta en algún aparato</b> (el cálculo se hace aquí): ntfy solo hace llegar el aviso al móvil.</div><div class="row"><input id="nt" placeholder="nombre del tema" aria-label="Tema ntfy" style="max-width:260px"><button id="ng">Generar tema</button></div></details>
+<div id="ban" role="alert" style="display:none;margin-top:8px"></div>
 <div style="overflow-x:auto"><table id="pan"></table></div>
 <div id="det"></div>
 <details style="margin-top:8px"><summary class="note">¿Qué significa cada regla?</summary><div class="note">
@@ -160,11 +163,28 @@ function showDet(ix,k){var T=TDS[ix];if(!T)return;var x=T.filter(function(a){ret
  $('#det').innerHTML='<div class="sig '+cl+'"><span class="tg">'+IX[ix].name+' · '+CELL[k]+'</span><div class="big">'+x.title+'</div><div class="note" style="color:#c9d3e4">'+x.why+(x.detail?' '+x.detail:'')+'</div>'+(s&&x.state==='on'?'<div class="lv"><span>Entrada ≈ <b>'+f(s.entry,2)+'</b></span><span>Stop <b>'+f(s.stop,2)+'</b></span>'+(s.target?'<span>Objetivo <b>'+f(s.target,2)+'</b></span>':'<span>Objetivo: cruce contrario</span>')+'<span class="note">Señal: '+mp(s.t).lab+'</span></div>'+tmHtml(ix,x)+'<div class="note">Apuntada automáticamente en «Mis señales».</div>':'')+'</div>'}
 function tmHtml(ix,x){var tm=timing(ix,x);if(!tm)return'';var col=tm.st==='ahora'?'#26b36b':tm.st==='esperar'?'#f0b429':'#e5534b',ico=tm.st==='ahora'?'✅ Entrada ahora':tm.st==='esperar'?'⏳ Aún no':'⌛ Entrada pasada';return'<div style="margin:6px 0;padding:7px 10px;border-radius:10px;border:1px solid '+col+'"><b style="color:'+col+'">'+ico+'</b><div class="note" style="color:#c9d3e4">⏱ '+tm.txt+(tm.warn?'<br>⚠ '+tm.warn:'')+'</div></div>'}
 $('#pan').addEventListener('click',function(e){var b=e.target.closest('[data-c]');if(b){var a=b.getAttribute('data-c').split('|');showDet(a[0],a[1])}});
-function autolog(){var n=0;ORD.forEach(function(k){(TDS[k]||[]).forEach(function(x){if(x.state==='on'&&x.sig){x.ix=k;x.auto=true;if(addSig(x))n++}})});return n}
+
+/* ---- avisos ---- */
+var BELL=ld('sig-bell',{on:false,topic:''}),T0=document.title,FL=0;
+function bellUi(){var b=$('#bl');b.textContent=BELL.on?'🔔 Avisos activados':'🔕 Avisos desactivados';b.setAttribute('aria-pressed',BELL.on);$('#nt').value=BELL.topic||'';
+ $('#bs').textContent=BELL.on?('Suena y vibra al aparecer una señal'+(window.Notification&&Notification.permission==='granted'?', con notificación del sistema':window.Notification&&Notification.permission==='denied'?' (notificaciones del navegador bloqueadas)':'')+(BELL.topic?' y llega a tu móvil (ntfy)':'')+'. Mantén esta pestaña abierta.'):''}
+function beep(){try{var C=window.__ac||(window.__ac=new (window.AudioContext||window.webkitAudioContext)()),t=C.currentTime;[0,.25,.5].forEach(function(d){var o=C.createOscillator(),g=C.createGain();o.frequency.value=880;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.25,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.2);o.connect(g);g.connect(C.destination);o.start(t+d);o.stop(t+d+.22)})}catch(e){}}
+function alertSig(txt,title){if(!BELL.on)return;beep();try{navigator.vibrate&&navigator.vibrate([200,100,200,100,300])}catch(e){}
+ try{if(window.Notification&&Notification.permission==='granted'){var n=new Notification(title||'Nueva señal',{body:txt,tag:'sig-'+txt.slice(0,30),requireInteraction:true});n.onclick=function(){window.focus();n.close()}}}catch(e){}
+ if(BELL.topic){try{fetch('https://ntfy.sh/'+encodeURIComponent(BELL.topic),{method:'POST',body:txt,headers:{'Title':(title||'Nueva senal').normalize('NFD').replace(/[^\x20-\x7E]/g,''),'Priority':'high','Tags':'chart_with_upwards_trend'}}).catch(function(){})}catch(e){}}
+ var bn=$('#ban');bn.className='warn';bn.style.display='block';bn.innerHTML='🔔 <b>'+esc(title||'Nueva señal')+'</b> · '+esc(txt);
+ clearInterval(FL);var on=true;FL=setInterval(function(){document.title=(on?'🔔 SEÑAL · ':'')+T0;on=!on},900);document.addEventListener('visibilitychange',function h(){if(!document.hidden){clearInterval(FL);document.title=T0;document.removeEventListener('visibilitychange',h)}})}
+function sigTxt(x){var s=x.sig;return(s.dir===1?'🟢 COMPRA ':'🔴 VENTA ')+IX[x.ix].name+' · '+CELL[x.k]+' · entrada ≈ '+f(s.entry,1)+' · stop '+f(s.stop,1)+(s.target?' · objetivo '+f(s.target,1):' · salida: cruce contrario')}
+$('#bl').onclick=function(){BELL.on=!BELL.on;sv('sig-bell',BELL);if(BELL.on){try{window.Notification&&Notification.permission==='default'&&Notification.requestPermission().then(bellUi)}catch(e){}beep()}bellUi()};
+$('#bt').onclick=function(){var was=BELL.on;BELL.on=true;alertSig('Esto es una prueba: así avisará cuando salga una señal.','Prueba de aviso');BELL.on=was;if(!window.Notification)$('#bs').textContent='Este navegador no admite notificaciones del sistema; sonará y verás el aviso en la página.'};
+$('#ng').onclick=function(){var a='abcdefghijkmnpqrstuvwxyz23456789',r='',i;try{var u=new Uint8Array(12);crypto.getRandomValues(u);for(i=0;i<12;i++)r+=a[u[i]%a.length]}catch(e){for(i=0;i<12;i++)r+=a[Math.floor(Math.random()*a.length)]}BELL.topic='senales-'+r;sv('sig-bell',BELL);bellUi()};
+$('#nt').onchange=function(){BELL.topic=this.value.trim().replace(/[^A-Za-z0-9_-]/g,'');sv('sig-bell',BELL);bellUi()};
+bellUi();
+function autolog(){var n=0,nw=[];ORD.forEach(function(k){(TDS[k]||[]).forEach(function(x){if(x.state==='on'&&x.sig){x.ix=k;x.auto=true;if(addSig(x)){n++;nw.push(x)}}})});if(nw.length)alertSig(nw.map(sigTxt).join('\n'),nw.length>1?nw.length+' señales nuevas':'Nueva señal: '+IX[nw[0].ix].name);return n}
 function refresh(){$('#stt').textContent='Cargando…';ERR={};
  Promise.all(ORD.map(function(k){return loadOne(k).then(function(){TDS[k]=today(DATA[k])}).catch(function(e){ERR[k]=e.message||String(e);delete DATA[k];delete TDS[k]})})).then(function(){autolog();panel();regUi();if(!DATA[CH.ix]&&DATA.DAX)CH.ix='DAX';var q=$('#chi');if(q)q.value=CH.ix;renderChart()})}
 $('#rf').onclick=function(){window.__ACC=null;refresh()};
-P();refresh();setInterval(function(){if(!document.hidden){window.__ACC=null;refresh()}},15*60*1000);
+P();refresh();setInterval(function(){if(!document.hidden||BELL.on){window.__ACC=null;refresh()}},15*60*1000);
 
 /* ---- gráfico ---- */
 var CH={ix:'CAC',view:'cross',t:0};
