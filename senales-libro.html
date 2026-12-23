@@ -20,7 +20,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:6px 5px;b
 .up{color:var(--up)}.down{color:var(--down)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}input{width:100%}
 details summary{cursor:pointer;font-weight:700;padding:2px 0}
-svg text{font-size:10px;fill:#8b97ab}
+svg text{font-size:10px;fill:#8b97ab}select{max-width:200px}
 </style><script>if(self!==top)document.documentElement.classList.add('emb')</script></head><body>
 <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px;background:#0b0f16;border-bottom:1px solid #2a3447;font:600 13px -apple-system,system-ui,sans-serif"><a href="inicio.html" style="background:#7c5cff;color:#fff;padding:7px 12px;border-radius:10px;text-decoration:none">🏠 Inicio</a><a href="dax.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">DAX</a><a href="estrategias-libro.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">📚 Libro</a></div>
 <main>
@@ -35,6 +35,8 @@ svg text{font-size:10px;fill:#8b97ab}
 <b>Estocástico (15 min):</b> el estocástico cruza el 80 (compra) o el 20 (venta), solo en las franjas 09:00–11:30 y 14:30–17:15. Salida rápida.<br>
 <b>Pull-back (1 h):</b> el precio rompe un nivel y vuelve a tocarlo sin perderlo. Stop al otro lado, objetivo 2 veces el riesgo.<br>
 Solo DAX y CAC 40 tienen velas de 15 min y 1 h. El resto usa solo la regla diaria.</div></details></div>
+<div class="card" id="chc"><div class="row"><b>📈 Gráfico con las medias</b><select id="chi" aria-label="Mercado"></select><button data-v="cross" aria-pressed="true">Cruce 10/20</button><button data-v="stoch" aria-pressed="false">Estocástico</button><button data-v="pull" aria-pressed="false">Pull-back</button></div>
+<div class="note" id="chs"></div><div id="cv"></div><div id="cvn" style="margin-top:6px"></div></div>
 <div class="card" id="reg"><h2>📒 Mis señales</h2>
 <div id="rsum" class="note"></div>
 <div style="overflow-x:auto"><table id="rtab"></table></div>
@@ -136,7 +138,58 @@ function showDet(ix,k){var T=TDS[ix];if(!T)return;var x=T.filter(function(a){ret
 $('#pan').addEventListener('click',function(e){var b=e.target.closest('[data-c]');if(b){var a=b.getAttribute('data-c').split('|');showDet(a[0],a[1])}});
 function autolog(){var n=0;ORD.forEach(function(k){(TDS[k]||[]).forEach(function(x){if(x.state==='on'&&x.sig){x.ix=k;x.auto=true;if(addSig(x))n++}})});return n}
 function refresh(){$('#stt').textContent='Cargando…';ERR={};
- Promise.all(ORD.map(function(k){return loadOne(k).then(function(){TDS[k]=today(DATA[k])}).catch(function(e){ERR[k]=e.message||String(e);delete DATA[k];delete TDS[k]})})).then(function(){autolog();panel();regUi()})}
+ Promise.all(ORD.map(function(k){return loadOne(k).then(function(){TDS[k]=today(DATA[k])}).catch(function(e){ERR[k]=e.message||String(e);delete DATA[k];delete TDS[k]})})).then(function(){autolog();panel();regUi();if(!DATA[CH.ix]&&DATA.DAX)CH.ix='DAX';var q=$('#chi');if(q)q.value=CH.ix;renderChart()})}
 $('#rf').onclick=function(){window.__ACC=null;refresh()};
 P();refresh();setInterval(function(){if(!document.hidden){window.__ACC=null;refresh()}},15*60*1000);
+
+/* ---- gráfico ---- */
+var CH={ix:'CAC',view:'cross',t:0};
+function drawChart(o){var W=760,L=6,R=58,T=8,B=20,PH=o.osc?200:250,OH=o.osc?70:0,GAP=o.osc?16:0,H=T+PH+GAP+OH+B,n=o.bars.length+(o.fut||0),cw=(W-L-R)/n,hi=-1e18,lo=1e18,i;
+ o.bars.forEach(function(b){hi=Math.max(hi,b[2]);lo=Math.min(lo,b[3])});
+ (o.lines||[]).forEach(function(l){l.pts.forEach(function(p){if(p[1]!=null){hi=Math.max(hi,p[1]);lo=Math.min(lo,p[1])}})});
+ (o.hl||[]).forEach(function(h){if(h.v!=null){hi=Math.max(hi,h.v);lo=Math.min(lo,h.v)}});
+ var pad=(hi-lo)*.05||1;hi+=pad;lo-=pad;
+ var Y=function(p){return T+(hi-p)/(hi-lo)*PH},X=function(k){return L+cw*(k+.5)},s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Gráfico">';
+ for(i=0;i<=4;i++){var p=lo+(hi-lo)*i/4;s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(p)+'" y2="'+Y(p)+'" stroke="#2a3447" stroke-width=".5"/><text x="'+(W-R+4)+'" y="'+(Y(p)+3)+'">'+f(p,p>1000?0:p>50?1:4)+'</text>'}
+ if(o.fut){var bx=L+cw*o.bars.length;s+='<rect x="'+bx+'" y="'+T+'" width="'+(W-R-bx)+'" height="'+PH+'" fill="#7c5cff" opacity=".07"/><text x="'+(bx+4)+'" y="'+(T+10)+'">proyección</text>'}
+ o.bars.forEach(function(b,k){var cx=X(k),up=b[4]>=b[1],col=up?'#26b36b':'#e5534b';s+='<line x1="'+cx+'" x2="'+cx+'" y1="'+Y(b[2])+'" y2="'+Y(b[3])+'" stroke="'+col+'"/><rect x="'+(cx-cw*.34)+'" y="'+Y(Math.max(b[1],b[4]))+'" width="'+(cw*.68)+'" height="'+Math.max(1,Y(Math.min(b[1],b[4]))-Y(Math.max(b[1],b[4])))+'" fill="'+col+'"/>'});
+ (o.hl||[]).forEach(function(h){if(h.v==null)return;s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(h.v)+'" y2="'+Y(h.v)+'" stroke="'+h.col+'" stroke-dasharray="'+(h.dash||'5 3')+'"/><text x="'+(L+4)+'" y="'+(Y(h.v)-3)+'" fill="'+h.col+'">'+h.label+'</text>'});
+ (o.lines||[]).forEach(function(l){var d='',first=true;l.pts.forEach(function(p){if(p[1]==null)return;d+=(first?'M':'L')+X(p[0])+' '+Y(p[1]);first=false});s+='<path d="'+d+'" fill="none" stroke="'+l.col+'" stroke-width="'+(l.w||1.4)+'"'+(l.dash?' stroke-dasharray="'+l.dash+'"':'')+'/>'});
+ (o.marks||[]).forEach(function(m){var x=X(m.i),buy=m.dir===1,y=buy?Y(m.low)+12:Y(m.high)-12,col=m.col||(buy?'#26b36b':'#e5534b');
+  s+='<polygon points="'+(buy?x+','+(y-7)+' '+(x-6)+','+(y+3)+' '+(x+6)+','+(y+3):x+','+(y+7)+' '+(x-6)+','+(y-3)+' '+(x+6)+','+(y-3))+'" fill="'+col+'" stroke="#0b0f16"/>'+(m.txt?'<text x="'+x+'" y="'+(buy?y+14:y-8)+'" text-anchor="middle" fill="'+col+'">'+m.txt+'</text>':'')});
+ if(o.cx){var cxx=X(o.cx.i);s+='<circle cx="'+cxx+'" cy="'+Y(o.cx.v)+'" r="6" fill="none" stroke="#f0b429" stroke-width="2"/><text x="'+(cxx-6)+'" y="'+(Y(o.cx.v)-10)+'" text-anchor="end" fill="#f0b429">cruce estimado</text>'}
+ if(o.osc){var y0=T+PH+GAP,V=function(v){return y0+(100-v)/100*OH};s+='<rect x="'+L+'" y="'+y0+'" width="'+(W-L-R)+'" height="'+OH+'" fill="#0b0f16" opacity=".5"/>';[80,20].forEach(function(v){s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+V(v)+'" y2="'+V(v)+'" stroke="#8b97ab" stroke-dasharray="4 3" stroke-width=".7"/><text x="'+(W-R+4)+'" y="'+(V(v)+3)+'">'+v+'</text>'});
+  [[o.osc.K,'#4dd4ff'],[o.osc.D,'#f0b429']].forEach(function(q){var d='';q[0].forEach(function(v,k){d+=(k?'L':'M')+X(k)+' '+V(v)});s+='<path d="'+d+'" fill="none" stroke="'+q[1]+'" stroke-width="1.3"/>'})}
+ var st=Math.ceil(n/7);for(i=0;i<o.bars.length;i+=st)s+='<text x="'+X(i)+'" y="'+(H-5)+'" text-anchor="middle">'+o.lab(o.bars[i])+'</text>';
+ if(o.fut)for(i=o.bars.length+st-1;i<n;i+=st)s+='<text x="'+X(i)+'" y="'+(H-5)+'" text-anchor="middle">+'+(i-o.bars.length+1)+'</text>';
+ return s+'</svg>'}
+function chartView(){var k=CH.ix,D=DATA[k];if(!D)return{svg:'<div class="note">Sin datos de '+IX[k].name+'.</div>',txt:''};
+ var v=CH.view,T=TDS[k]||[];
+ if(v!=='cross'&&!D.m15)v='cross';
+ if(v==='cross'){var dl=cleanDaily(D.daily),c=dl.map(function(x){return x[4]}),a=ema(c,10),b=ema(c,20),s2=sma(c,200),N=Math.min(110,dl.length),off=dl.length-N,F=25,last=c.length-1,k10=2/11,k20=2/21,e10=a[last],e20=b[last],P=c[last],sg=Math.sign(e10-e20)||1,pa=[],pb=[],x10=e10,x20=e20,nc=-1,j;
+  for(j=1;j<=150;j++){x10=k10*P+(1-k10)*x10;x20=k20*P+(1-k20)*x20;if(j<=F){pa.push([N-1+j,x10]);pb.push([N-1+j,x20])}if(nc<0&&Math.sign(x10-x20)!==sg){nc=j;var cv=(x10+x20)/2}}
+  var sl=function(arr){return arr.slice(off).map(function(v,i){return[i,v]})},marks=[];
+  for(j=Math.max(off,1);j<dl.length;j++){var up=a[j]>b[j]&&a[j-1]<=b[j-1],dn=a[j]<b[j]&&a[j-1]>=b[j-1];if(up||dn)marks.push({i:j-off,dir:up?1:-1,low:dl[j][3],high:dl[j][2],txt:mp(dl[j][0]).d.slice(5)})}
+  var hl=[],cs=T.filter(function(x){return x.k==='cross'})[0];
+  if(cs&&cs.state==='on'&&cs.sig){hl.push({v:cs.sig.entry,col:'#e8edf6',label:'Entrada '+f(cs.sig.entry,1)});hl.push({v:cs.sig.stop,col:'#e5534b',label:'Stop '+f(cs.sig.stop,1)})}
+  var pst=((1-k20)*e20-(1-k10)*e10)/(k10-k20);if(Math.abs(pst/P-1)<.05)hl.push({v:pst,col:'#b9a6ff',label:'Cruce mañana si cierra en '+f(pst,1),dash:'2 4'});
+  var svg=drawChart({bars:dl.slice(off),fut:F,lines:[{pts:sl(a),col:'#4dd4ff'},{pts:sl(b),col:'#f0b429'},{pts:sl(s2),col:'#8b97ab',w:1},{pts:[[N-1,e10]].concat(pa),col:'#4dd4ff',dash:'4 3'},{pts:[[N-1,e20]].concat(pb),col:'#f0b429',dash:'4 3'}],marks:marks,hl:hl,cx:nc>0&&nc<=F?{i:N-1+nc,v:cv}:null,lab:function(b){return mp(b[0]).d.slice(5)}});
+  var estado=sg>0?'La media de 10 está <b>por encima</b> de la de 20 (tendencia alcista)':'La media de 10 está <b>por debajo</b> de la de 20 (tendencia bajista)',gap=Math.abs(e10-e20);
+  var txt='<div class="note" style="color:#c9d3e4"><span style="color:#4dd4ff">━ media 10</span> · <span style="color:#f0b429">━ media 20</span> · <span style="color:#8b97ab">━ media 200</span> · ▲▼ cruces pasados · discontinua = proyección si el precio se queda en '+f(P,1)+'.<br>'+estado+' (separación '+f(gap,1)+' puntos).<br><b>Dónde se cruzarían:</b> '+(nc>0?'si el precio no se mueve, hacia el cruce '+(sg>0?'bajista':'alcista')+' en ≈ <b>'+nc+' velas diarias</b>, cerca de <b>'+f(cv,1)+'</b>.':'si el precio no se mueve, no se cruzan en 150 días: hace falta un movimiento del precio.')+'<br><b>Mañana:</b> se cruzarían si el cierre diario fuera '+(sg>0?'por debajo':'por encima')+' de <b>'+f(pst,1)+'</b> (cierre actual '+f(P,1)+').</div>';
+  return{svg:svg,txt:txt}}
+ if(v==='stoch'){var m=D.m15,sg2=sStoch(m),st=stochS(m),N2=Math.min(150,m.length),o2=m.length-N2,mk=sg2.sigs.filter(function(q){return q.i>=o2}).map(function(q){return{i:q.i-o2,dir:q.dir,low:q.entry*.9993,high:q.entry*1.0007,txt:mp(q.t).lab.slice(6)}});
+  var svg2=drawChart({bars:m.slice(o2),marks:mk,osc:{K:st.K.slice(o2),D:st.D.slice(o2)},lab:function(b){return mp(b[0]).lab}}),Kv=st.K[st.K.length-1];
+  return{svg:svg2,txt:'<div class="note" style="color:#c9d3e4"><span style="color:#4dd4ff">━ K</span> · <span style="color:#f0b429">━ D</span> · líneas de 80 y 20. ▲▼ = señales del estocástico en franja válida (09:00–11:30 y '+(PR.w||'14:30')+'–17:15). Ahora K = <b>'+f(Kv,0)+'</b>: '+(Kv>80?'sobrecompra':Kv<20?'sobreventa':'zona neutra, sin señal')+'.</div>'}}
+ var h=D.h1,N3=Math.min(150,h.length),o3=h.length-N3,pl=sPull(h),hl3=[],mk3=[];
+ pl.wait.slice(-2).forEach(function(w){hl3.push({v:w.L,col:'#f0b429',label:'roto, espera retroceso '+f(w.L,0)})});
+ pl.active.filter(function(q){return q.i>=o3}).slice(-4).forEach(function(q){hl3.push({v:q.L,col:'#8b97ab',label:(q.side===1?'resistencia ':'soporte ')+f(q.L,0),dash:'2 4'})});
+ var ls=pl.sigs[pl.sigs.length-1];if(ls&&h.length-1-ls.i<=48){hl3.push({v:ls.stop,col:'#e5534b',label:'Stop '+f(ls.stop,0)});hl3.push({v:ls.target,col:'#26b36b',label:'Objetivo '+f(ls.target,0)})}
+ pl.sigs.filter(function(q){return q.i>=o3}).forEach(function(q){mk3.push({i:q.i-o3,dir:q.dir,low:h[q.i][3],high:h[q.i][2],txt:mp(q.t).lab.slice(6)})});
+ return{svg:drawChart({bars:h.slice(o3),hl:hl3,marks:mk3,lab:function(b){return mp(b[0]).lab}}),txt:'<div class="note" style="color:#c9d3e4">Velas de 1 hora. Amarillo: nivel roto esperando retroceso. Gris punteado: niveles sin romper. ▲▼ señales de pull-back; si hay una reciente, se ven su stop y su objetivo.</div>'}}
+function renderChart(){var r=chartView();$('#cv').innerHTML=r.svg;$('#cvn').innerHTML=r.txt;var D=DATA[CH.ix],l=D?(D.m15&&CH.view!=='cross'?D.m15[D.m15.length-1][0]:D.daily[D.daily.length-1][6]):0;$('#chs').textContent='Se redibuja cada 15 s · último dato guardado: '+(l?mp(l).lab:'—')+' · comprobado a las '+new Date().toLocaleTimeString('es-ES')+'. Las velas se actualizan cuando GitHub guarda datos nuevos (cada ~15 min); no es tiempo real.'}
+function chInit(){var o=ORD.map(function(k){return'<option value="'+k+'">'+IX[k].name+'</option>'}).join('');$('#chi').innerHTML=o;$('#chi').value=CH.ix;
+ $('#chi').onchange=function(){CH.ix=this.value;renderChart()};
+ Array.prototype.forEach.call(document.querySelectorAll('[data-v]'),function(b){b.onclick=function(){CH.view=b.getAttribute('data-v');Array.prototype.forEach.call(document.querySelectorAll('[data-v]'),function(x){x.setAttribute('aria-pressed',x===b)});renderChart()}})}
+function chTick(){if(document.hidden)return;var k=CH.ix;if(IX[k].x)window.__ACC=null;loadOne(k).then(function(){TDS[k]=today(DATA[k]);delete ERR[k];panel();autolog();regUi();renderChart()}).catch(function(){renderChart()})}
+chInit();setInterval(chTick,15000);
 </script></body></html>
