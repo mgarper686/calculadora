@@ -35,14 +35,17 @@ svg text{font-size:10px;fill:#8b97ab}select{max-width:200px}
 <b>Estocástico (15 min):</b> el estocástico cruza el 80 (compra) o el 20 (venta), solo en las franjas 09:00–11:30 y 14:30–17:15. Salida rápida.<br>
 <b>Pull-back (1 h):</b> el precio rompe un nivel y vuelve a tocarlo sin perderlo. Stop al otro lado, objetivo 2 veces el riesgo.<br>
 Solo DAX y CAC 40 tienen velas de 15 min y 1 h. El resto usa solo la regla diaria.</div></details></div>
-<div class="card" id="chc"><div class="row"><b>📈 Gráfico con las medias</b><select id="chi" aria-label="Mercado"></select><button data-v="cross" aria-pressed="true">Cruce 10/20</button><button data-v="stoch" aria-pressed="false">Estocástico</button><button data-v="pull" aria-pressed="false">Pull-back</button></div>
+<div class="card" id="chc"><div class="row"><b>📈 Gráfico con las medias</b><select id="chi" aria-label="Mercado"></select><button data-v="cross" aria-pressed="true">Cruce 10/20</button><button data-v="stoch" aria-pressed="false">Estocástico</button><button data-v="pull" aria-pressed="false">Pull-back</button><button id="chz" class="pri">⤢ Ampliar</button></div>
 <div class="note" id="chs"></div><div id="cv"></div><div id="cvn" style="margin-top:6px"></div></div>
 <div class="card" id="reg"><h2>📒 Mis señales</h2>
 <div id="rsum" class="note"></div>
 <div style="overflow-x:auto"><table id="rtab"></table></div>
 <div class="row"><button id="rcsv">Descargar CSV</button><button id="rclr">Borrar todo</button></div>
 <div class="note">«Auto» es lo que dicen las velas guardadas; «Mi marca» es lo que decides tú. Se guarda en este navegador.</div></div>
-</main>
+</main><div id="ov" style="display:none;position:fixed;inset:0;z-index:50;background:#0f141d;flex-direction:column">
+<div class="row" style="padding:8px 10px;margin:0;border-bottom:1px solid var(--line);flex:0 0 auto"><b id="ovt" style="flex:1 1 auto"></b><button id="ovm" aria-label="Alejar">−</button><span id="ovp" class="note">100 %</span><button id="ovp2" aria-label="Acercar">+</button><button id="ovx" class="pri">✕ Cerrar</button></div>
+<div id="ovb" style="flex:1 1 auto;overflow:auto;padding:6px"></div><div id="ovn" class="note" style="flex:0 0 auto;padding:6px 10px;max-height:28vh;overflow:auto"></div></div>
+
 <script>
 var $=function(s){return document.querySelector(s)},$$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
 function ld(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
@@ -192,4 +195,13 @@ function chInit(){var o=ORD.map(function(k){return'<option value="'+k+'">'+IX[k]
  Array.prototype.forEach.call(document.querySelectorAll('[data-v]'),function(b){b.onclick=function(){CH.view=b.getAttribute('data-v');Array.prototype.forEach.call(document.querySelectorAll('[data-v]'),function(x){x.setAttribute('aria-pressed',x===b)});renderChart()}})}
 function chTick(){if(document.hidden)return;var k=CH.ix;if(IX[k].x)window.__ACC=null;loadOne(k).then(function(){TDS[k]=today(DATA[k]);delete ERR[k];panel();autolog();regUi();renderChart()}).catch(function(){renderChart()})}
 chInit();setInterval(chTick,15000);
+var OV={on:false,z:100};
+function ovDraw(first){if(!OV.on)return;var sl=$('#ovb').scrollLeft,r=chartView();$('#ovb').innerHTML='<div style="width:'+OV.z+'%;min-width:'+(OV.z>100?0:Math.min(760,innerWidth*0.98))+'px">'+r.svg+'</div>';$('#ovn').innerHTML=r.txt;$('#ovb').scrollLeft=first?1e6:sl;$('#ovp').textContent=OV.z+' %';$('#ovt').textContent=IX[CH.ix].name+' · '+({cross:'Cruce 10/20',stoch:'Estocástico',pull:'Pull-back'}[CH.view])}
+function ovOpen(){OV.on=true;OV.z=innerWidth<700?250:100;$('#ov').style.display='flex';ovDraw(true)}
+function ovClose(){OV.on=false;$('#ov').style.display='none'}
+$('#chz').onclick=ovOpen;$('#cv').onclick=ovOpen;$('#cv').style.cursor='zoom-in';$('#ovx').onclick=ovClose;
+$('#ovp2').onclick=function(){OV.z=Math.min(500,OV.z+50);ovDraw(true)};$('#ovm').onclick=function(){OV.z=Math.max(100,OV.z-50);ovDraw(true)};
+document.addEventListener('keydown',function(e){if(e.key==='Escape')ovClose()});
+var _rc=renderChart;renderChart=function(){_rc();ovDraw()};
+
 </script></body></html>
