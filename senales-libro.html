@@ -96,8 +96,8 @@ function stats(Rs,idx){var n=Rs.length;if(!n)return{n:0};var s=Rs.reduce(functio
 /* ---- estado de hoy ---- */
 function today(D){var cost=PR.c/100,out=[],now=Date.now()/1000;
  var dl=cleanDaily(D.daily),c=sCross(dl),last=dl[dl.length-1],lastC=c.sigs[c.sigs.length-1],tr=c.a[c.a.length-1]>c.b[c.b.length-1]?1:-1;
- if(lastC&&dl.length-1-lastC.i<=2){var ev=evalCross(dl,lastC,cost);out.push({k:'cross',dir:lastC.dir,state:ev.state==='open'?'on':'off',title:(lastC.dir===1?'🟢 Compra':'🔴 Venta')+' (cruce de medias)',why:'La media de 10 días cruzó '+(lastC.dir===1?'hacia arriba':'hacia abajo')+' a la de 20 el '+mp(lastC.t).d+'. '+(lastC.trend===null?'':lastC.trend?'Va a favor de la tendencia larga (media de 200).':'Va contra la tendencia larga (media de 200): es más dudosa.'),sig:lastC,detail:'Salida: cuando vuelva a cruzar al otro lado, o si salta el stop.'})}
- else out.push({k:'cross',dir:0,state:'none',title:'⚪ Sin señal nueva',why:'La media de 10 días está '+(tr===1?'por encima':'por debajo')+' de la de 20 (tendencia '+(tr===1?'alcista':'bajista')+'). Última señal: '+(lastC?(lastC.dir===1?'compra':'venta')+' el '+mp(lastC.t).d:'ninguna')+'.',sig:null});
+ if(lastC&&dl.length-1-lastC.i<=2){var ev=evalCross(dl,lastC,cost);out.push({k:'cross',tr:tr,dir:lastC.dir,state:ev.state==='open'?'on':'off',title:(lastC.dir===1?'🟢 Compra':'🔴 Venta')+' (cruce de medias)',why:'La media de 10 días cruzó '+(lastC.dir===1?'hacia arriba':'hacia abajo')+' a la de 20 el '+mp(lastC.t).d+'. '+(lastC.trend===null?'':lastC.trend?'Va a favor de la tendencia larga (media de 200).':'Va contra la tendencia larga (media de 200): es más dudosa.'),sig:lastC,detail:'Salida: cuando vuelva a cruzar al otro lado, o si salta el stop.'})}
+ else out.push({k:'cross',tr:tr,dir:0,state:'none',title:'⚪ Sin señal nueva',why:'La media de 10 días está '+(tr===1?'por encima':'por debajo')+' de la de 20 (tendencia '+(tr===1?'alcista':'bajista')+'). Última señal: '+(lastC?(lastC.dir===1?'compra':'venta')+' el '+mp(lastC.t).d:'ninguna')+'.',sig:null});
  if(!D.m15)return out.concat([{k:'stoch',dir:0,state:'na'},{k:'pull',dir:0,state:'na'}]);
  var m=D.m15,sg=sStoch(m),ls=sg.sigs[sg.sigs.length-1],lt=m[m.length-1],fresh=now-lt[0]<3600*3;
  if(ls&&m.length-1-ls.i<=2&&fresh)out.push({k:'stoch',dir:ls.dir,state:'on',title:(ls.dir===1?'🟢 Compra':'🔴 Venta')+' (estocástico)',why:'El estocástico entró en '+(ls.dir===1?'sobrecompra (>80)':'sobreventa (<20)')+' a las '+mp(ls.t).lab+', dentro de una franja buena. Salida rápida: objetivo corto.',sig:ls,detail:'Estocástico K = '+f(sg.K[sg.K.length-1],0)+'.'});
@@ -107,10 +107,16 @@ function today(D){var cost=PR.c/100,out=[],now=Date.now()/1000;
  else if(pl.wait.length){var w=pl.wait[pl.wait.length-1];out.push({k:'pull',dir:0,state:'wait',title:'🟡 Esperando el pull-back',why:'El precio rompió '+f(w.L,0)+' ('+(w.side===1?'hacia arriba':'hacia abajo')+'). Aún no ha vuelto a tocarlo: según el libro, hay que esperar ese retroceso y que el nivel aguante.',sig:null})}
  else{var px=lh[4],up=pl.active.filter(function(v){return v.L>px}).sort(function(a,b){return a.L-b.L})[0],dn=pl.active.filter(function(v){return v.L<px}).sort(function(a,b){return b.L-a.L})[0];out.push({k:'pull',dir:0,state:'none',title:'⚪ Sin señal',why:'Niveles cercanos sin romper: '+(up?'resistencia ~'+f(up.L,0):'—')+' · '+(dn?'soporte ~'+f(dn.L,0):'—')+'.',sig:null})}
  return out}
-function consensus(T){var b=T.filter(function(x){return x.dir===1&&x.state==='on'}).length,s=T.filter(function(x){return x.dir===-1&&x.state==='on'}).length;
- if(b&&s)return'⚠️ <b>Los sistemas se contradicen</b> ('+b+' compra, '+s+' venta). El libro dice: posición reducida o cerrada cuando hay contradicción, porque suele indicar un mercado indeciso.';
- if(b+s===0)return'Ningún sistema da señal ahora: <b>mejor esperar</b>.';
- return'Los sistemas con señal coinciden en <b>'+(b?'compra':'venta')+'</b> ('+(b||s)+' de 3). Aun así, nada garantiza que se cumpla.'}
+function consensus(T){var on=T.filter(function(x){return x.state==='on'&&x.dir}),b=on.filter(function(x){return x.dir===1}).length,s=on.filter(function(x){return x.dir===-1}).length,cr=T.filter(function(x){return x.k==='cross'})[0],tr=cr?(cr.tr||cr.dir||0):0,n=b+s,nm=function(d){return d===1?'compra':'venta'},trT=tr===1?'alcista':tr===-1?'bajista':'';
+ var note='';
+ if(b&&s){var may=b>s?1:-1,mi=Math.min(b,s),ma=Math.max(b,s);
+  return'⚠️ <b>Los sistemas se contradicen</b> ('+b+' compra, '+s+' venta). '+(ma>mi?'Hay mayoría de '+nm(may)+' ('+ma+' contra '+mi+'), pero con un sistema en contra: <b>mejor esperar</b> o, como mucho, posición reducida.':'Empate: <b>mejor esperar</b>.')+' El libro dice: posición reducida o cerrada cuando hay contradicción, porque suele indicar un mercado indeciso.'}
+ if(n===0)return'Ningún sistema da señal ahora: <b>mejor esperar</b>.'+(trT?' La tendencia diaria (cruce 10/20) es '+trT+'.':'');
+ var d=b?1:-1,txt='Los sistemas con señal coinciden en <b>'+nm(d)+'</b> ('+n+' de 3). Aun así, nada garantiza que se cumpla.';
+ if(tr&&tr!==d)txt+=' ⚠️ <b>Va contra la tendencia diaria ('+trT+')</b>: el cruce 10/20 del diario no lo respalda. Según el libro, <b>mejor esperar</b> o posición reducida.';
+ else if(!tr)txt+='';
+ else if(n===1)txt+=' Solo un sistema da señal: confianza baja.';
+ return txt}
 /* ---- registro ---- */
 var REG=ld('sig-libro',[]),CUR=null;
 function keyOf(x){return x.ix+'|'+x.k+'|'+x.sig.t+'|'+x.sig.dir}
