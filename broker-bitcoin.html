@@ -211,7 +211,7 @@ function ingest(cs){var n=cs.length,last=cs[n-1],prevPrice=S.price;
  checkCross(prevPrice,S.price);pfStopCheck();render()}
 function onClose(c,idx,cs){var m='🕯️ Cerró la vela de las '+hm(c.t)+' en '+usd(c.c)+' ('+(c.c>=c.o?'🟩 verde':'🟥 roja')+'). ',cross=[];
  S.lv.forEach(function(l){if(c.o<l.p&&c.c>=l.p)cross.push('<b>por encima</b> de '+lname(l));else if(c.o>l.p&&c.c<=l.p)cross.push('<b>por debajo</b> de '+lname(l))});
- if(cross.length)m+='Cerró '+cross.join(' y ')+' → <b>ruptura confirmada en '+TF[CFG.tf].n+'</b> (ojo: puede volver a probar el nivel).';
+ if(cross.length)m+='Cerró '+cross.join(' y ')+' → <b>cierre al otro lado en '+TF[CFG.tf].n+'</b>: aún <b>no</b> es ruptura confirmada (faltan los 4 cierres con volumen y el retest).';
  addLog(m,true);sigClose(c,idx,cs);sigCloseS(c,idx,cs)}
 
 /* ===== lectura de cada vela: qué creo que ha pasado ===== */
@@ -383,15 +383,17 @@ function brkEv(c,dir){var n=c.length,K=BRK.K,lv=[],ev=[],i,k,q,piv;
 function brkState(cs){var c=cs.slice(0,-1),m=c.length,best=null;if(m<2*BRK.K+3)return null;
  [1,-1].forEach(function(d){var ev=brkEv(c,d),e=ev[ev.length-1];if(!e||m-1-e.i>14)return;
   var run=0,j,fail=null;for(j=e.i;j<m;j++){var ok=d===1?c[j].c>e.p:c[j].c<e.p;if(ok)run++;else{fail=j;break}}
-  var st=fail!==null?'fail':(run>=BRK.N?(e.vr>=BRK.V?'ok':'lowv'):'go');
-  var o={d:d,e:e,run:run,st:st,fail:fail,ago:m-1-e.i};if(!best||e.i>best.e.i)best=o});
+  var rt=null;if(fail===null&&run>=BRK.N)for(j=e.i+BRK.N;j<m;j++){if(d===1?c[j].l<=e.p*1.001:c[j].h>=e.p*.999){rt=j;break}}
+  var st=fail!==null?'fail':(run>=BRK.N?(e.vr>=BRK.V?(rt!==null?'ok':'wait'):'lowv'):'go');
+  var o={d:d,e:e,run:run,st:st,fail:fail,rt:rt,rtT:rt!==null?c[rt].t:null,ago:m-1-e.i};if(!best||e.i>best.e.i)best=o});
  return best}
 function brkTxt(B){var vr=B.e.vr,vtxt='volumen de la 1ª vela <b>×'+vr.toFixed(1).replace('.',',')+'</b> '+(vr>=BRK.V?'✅ (≥1,5×)':'⚠️ (bajo: menos fiable)'),up=B.d===1,lv=usd(B.e.p),px=S.price,h='',r=Math.min(B.run,6),pr=BRK.P[r];
  var side=up?'por encima':'por debajo',back=up?(px<B.e.p):(px>B.e.p);
  h+='<b>'+(up?'▲ Ruptura al alza':'▼ Ruptura a la baja')+' del nivel '+lv+'</b> · hace '+B.ago+' vela'+(B.ago===1?'':'s')+'.';
  if(B.st==='fail')h+='<br>❌ <b>FALLIDA:</b> tras '+B.run+' cierre'+(B.run===1?'':'s')+' '+side+', una vela cerró de vuelta al otro lado. Era una ruptura falsa; no entrar con ella.';
  else{h+='<br>Velas seguidas '+side+' (cerradas): <b>'+B.run+(B.run>=BRK.N?' ✓':' / '+BRK.N)+'</b> · '+vtxt+'.';
-  if(B.st==='ok')h+='<br>✅ <b>RUPTURA CONFIRMADA</b> (4 cierres + volumen). Es la combinación con más acierto del último año, aun así cerca del 52 %: no es una garantía.'+(up?' Stop orientativo: cierre bajo '+lv+'.':' Para cortos o para NO comprar: el nivel '+lv+' ya es resistencia.');
+  if(B.st==='ok')h+='<br>✅ <b>RUPTURA CONFIRMADA CON RETEST</b>: tras los 4 cierres con volumen, el precio volvió a tocar '+lv+' y cerró del lado bueno. Es la entrada prudente, pero no es una garantía: en el año de datos de Bitcoin no mostró ventaja segura.'+(up?' Stop orientativo: cierre bajo '+lv+'.':' Para cortos o para NO comprar: el nivel '+lv+' ya es resistencia.');
+  else if(B.st==='wait')h+='<br>🟡 <b>RUPTURA SIN CONFIRMAR: espera el retest.</b> Ya hay 4 cierres con volumen, pero falta que el precio vuelva a tocar '+lv+' y cierre '+(up?'por encima':'por debajo')+'. Si no vuelve, es mejor no entrar. Si cierra al otro lado, la ruptura era falsa.';
   else if(B.st==='lowv')h+='<br>⚠️ Ya van '+BRK.N+' cierres pero con volumen bajo en la primera vela: confirmación débil.';
   else h+='<br>⏳ <b>EN CURSO</b>: faltan '+(BRK.N-B.run)+' cierre'+(BRK.N-B.run===1?'':'s')+'.';
   if(pr)h+='<br><span class="note">Último año: tras '+r+' cierre'+(r===1?'':'s')+' seguido'+(r===1?'':'s')+', la siguiente vela también cerró fuera el <b>'+pr+' %</b> de las veces.</span>';
@@ -402,9 +404,9 @@ function brkUi(){var el=$('#brk');if(!el)return;var B=brkState(S.cs),h='';
  else h=brkTxt(B);
  if(CFG.tf!=='15m')h+='<div class="note" style="margin-top:6px">Ojo: la estadística se hizo con velas de 15 min. En '+TF[CFG.tf].n+' úsalo solo como orientación.</div>';
  el.innerHTML=h;
- if(B){var key=B.d+'|'+B.e.t+'|'+B.st;if(S.brkKey!==key){var old=S.brkKey;S.brkKey=key;if(old!==undefined){if(B.st==='ok')addLog('✅ <b>CONFIRMADA por la 💧 RUPTURA DE LIQUIDEZ</b>: ruptura '+(B.d===1?'al alza':'a la baja')+' de '+usd(B.e.p)+': '+BRK.N+' cierres seguidos con volumen alto en la 1ª vela.'+planShort(planFor(B.d,S.price||S.cs[S.cs.length-1].c,B.e.p)),true);else if(B.st==='fail')addLog('❌ Ruptura '+(B.d===1?'al alza':'a la baja')+' de '+usd(B.e.p)+' FALLIDA tras '+B.run+' cierre'+(B.run===1?'':'s')+'.',true)}}}}
+ if(B){var key=B.d+'|'+B.e.t+'|'+B.st;if(S.brkKey!==key){var old=S.brkKey;S.brkKey=key;if(old!==undefined){if(B.st==='wait')addLog('🟡 <b>Ruptura '+(B.d===1?'al alza':'a la baja')+' de '+usd(B.e.p)+' SIN CONFIRMAR</b>: '+BRK.N+' cierres con volumen alto. Falta el <b>retest</b> (que vuelva a tocar el nivel y cierre del lado bueno). Si no vuelve, mejor no entrar.',true);else if(B.st==='ok')addLog('✅ <b>CONFIRMADA por la 💧 RUPTURA DE LIQUIDEZ</b>: ruptura '+(B.d===1?'al alza':'a la baja')+' de '+usd(B.e.p)+' con retest superado.'+planShort(planFor(B.d,S.price||S.cs[S.cs.length-1].c,B.e.p)),true);else if(B.st==='fail')addLog('❌ Ruptura '+(B.d===1?'al alza':'a la baja')+' de '+usd(B.e.p)+' FALLIDA tras '+B.run+' cierre'+(B.run===1?'':'s')+'.',true)}}}}
 function brkLine(){var B=brkState(S.cs);if(!B)return'';var ic=B.d===1?'▲':'▼';
- return'<p><b>💧 Ruptura de liquidez:</b> '+ic+' '+usd(B.e.p)+' · '+(B.st==='fail'?'❌ falsa ('+B.run+' cierre'+(B.run===1?'':'s')+')':B.st==='ok'?'✅ CONFIRMADA ('+B.run+' cierres + volumen)':B.st==='lowv'?'⚠️ '+B.run+' cierres, volumen bajo':'⏳ '+B.run+'/'+BRK.N+' cierres')+'.</p>'}
+ return'<p><b>💧 Ruptura de liquidez:</b> '+ic+' '+usd(B.e.p)+' · '+(B.st==='fail'?'❌ falsa ('+B.run+' cierre'+(B.run===1?'':'s')+')':B.st==='ok'?'✅ CONFIRMADA con retest':B.st==='wait'?'🟡 4 cierres + volumen · espera retest':B.st==='lowv'?'⚠️ '+B.run+' cierres, volumen bajo':'⏳ '+B.run+'/'+BRK.N+' cierres')+'.</p>'}
 
 function planFor(side,entry,stop){var d=Math.abs(entry-stop);if(!(entry>0)||d/entry<.0004)return null;if(side===1&&stop>=entry)return null;if(side===-1&&stop<=entry)return null;return{side:side,entry:entry,stop:stop,tg:side===1?entry+d:entry-d,pct:d/entry*100}}
 function planLine(pl,src){if(!pl)return'<div class="note">'+src+': el precio está pegado al stop; no se puede calcular un plan razonable ahora.</div>';
@@ -413,7 +415,7 @@ function planShort(pl){return pl?' Entrada ≈ '+usd(pl.entry)+' · stop '+usd(p
 
 /* ===== qué confirmación hay activa: velas, ruptura o ambas ===== */
 function confInfo(){var cf=S.sig.conf,sc=S.sig.sconf,B=brkState(S.cs),v=!!(cf&&cf.state==='ok'),vS=!!(sc&&sc.state==='ok'),r=!!(B&&B.st==='ok'),rd=r?B.d:0,vs=cf&&cf.state==='wait'?'wait':(v?'ok':''),rtxt='';
- if(B){rtxt=B.st==='ok'?'✅ '+(B.d===1?'al alza':'a la baja'):B.st==='fail'?'❌ falsa':B.st==='lowv'?'⚠️ volumen bajo':'⏳ '+B.run+'/'+BRK.N}else rtxt='— sin ruptura reciente';
+ if(B){rtxt=B.st==='ok'?'✅ '+(B.d===1?'al alza':'a la baja')+' con retest':B.st==='wait'?'🟡 '+(B.d===1?'al alza':'a la baja')+' · espera retest':B.st==='fail'?'❌ falsa':B.st==='lowv'?'⚠️ volumen bajo':'⏳ '+B.run+'/'+BRK.N}else rtxt='— sin ruptura reciente';
  var vtxt='compra '+(v?'✅ confirmada':(vs==='wait'?'🟡 en espera':'—'))+' · venta '+(vS?'✅ confirmada':(sc&&sc.state==='wait'?'🟠 en espera':'—'));
  var it=[];if(v)it.push('🕯️ COMPRA por velas');if(vS)it.push('🕯️ VENTA por velas');if(r)it.push('💧 '+(B.d===1?'COMPRA':'VENTA')+' por ruptura');var who=it.length?'confirma '+it.join(' + '):'ninguna confirma todavía';
  var plans='';if(v)plans+=planLine(planFor(1,S.price,cf.low),'🕯️ señal de velas (stop bajo el mínimo de la señal)');if(vS)plans+=planLine(planFor(-1,S.price,sc.high),'🕯️ señal de velas de venta (stop sobre el máximo de la señal)');if(r)plans+=planLine(planFor(B.d,S.price,B.e.p),'💧 ruptura '+(B.d===1?'al alza':'a la baja')+' (stop en el nivel roto)');
@@ -435,14 +437,16 @@ function sigCloseS(c,idx,cs){var G=S.sig,sc=G.sconf,ms=TF[CFG.tf].ms,A=analyze(c
   if(lw<.3&&vr>=.9){G.sconf={state:'wait',high:c.h,sigC:c.c,sigT:c.t,nextT:c.t+ms};addLog('🟠 <b>Señal de venta cerrada</b> en '+usd(c.c)+'. <b>Aún no es venta</b>: falta que la vela actual <b>no supere '+usd(c.h)+'</b> y cierre.',true)}
   else addLog('⚪ Cerró con señal de venta pero <b>sin respaldo</b> ('+(lw>=.3?'mecha larga abajo':'volumen bajo')+'): descartada.')}}
 function buyLabel(A){var L=sigLabel(A),B=brkState(S.cs);
- if(B&&B.st==='ok'&&L.cls!=='b'){if(B.d===1)return{txt:'🟢 COMPRAR (ruptura confirmada)',sh:'🟢 COMPRAR ✔',cls:'b',col:'#5fd39a',on:1};return{txt:'🔴 NO COMPRAR (ruptura a la baja)',sh:'🔴 NO COMPRAR',cls:'s',col:'#ff8a82'}}
+ if(B&&B.st==='wait'&&B.d===1&&L.cls!=='b')return{txt:'🟡 RUPTURA SIN RETEST · espera, no entres aún',sh:'🟡 ESPERA RETEST',cls:'o',col:'#f0a35c',on:1};
+ if(B&&(B.st==='ok'||B.st==='wait')&&L.cls!=='b'){if(B.d===1)return{txt:'🟢 COMPRAR (ruptura + retest)',sh:'🟢 COMPRAR ✔',cls:'b',col:'#5fd39a',on:1};return{txt:'🔴 NO COMPRAR (ruptura a la baja)',sh:'🔴 NO COMPRAR',cls:'s',col:'#ff8a82'}}
  return L}
 function sellLabel(A){var G=S.sig,sc=G.sconf,B=brkState(S.cs),bu=!!(G.conf&&G.conf.state==='ok');
  if(sc&&sc.state==='ok')return{txt:'🔴 VENDER (señal de velas)',sh:'🔴 VENDER ✔',cls:'s',col:'#ff8a82',on:1};
- if(B&&B.st==='ok'&&B.d===-1)return{txt:'🔴 VENDER (ruptura a la baja)',sh:'🔴 VENDER ✔',cls:'s',col:'#ff8a82',on:1};
+ if(B&&B.st==='ok'&&B.d===-1)return{txt:'🔴 VENDER (ruptura + retest)',sh:'🔴 VENDER ✔',cls:'s',col:'#ff8a82',on:1};
+ if(B&&B.st==='wait'&&B.d===-1)return{txt:'🟠 VENTA SIN RETEST · espera, no entres aún',sh:'🟠 ESPERA RETEST',cls:'o',col:'#f0a35c',on:1};
  if(sc&&sc.state==='wait')return{txt:'🟠 VENTA EN ESPERA',sh:'🟠 VENTA EN ESPERA',cls:'o',col:'#f0a35c',on:1};
  if(A.act==='s')return{txt:'🟠 Posible venta · SIN CONFIRMAR',sh:'🟠 POSIBLE VENTA',cls:'o',col:'#f0a35c',on:1};
- if(bu||(B&&B.st==='ok'&&B.d===1))return{txt:'🟢 NO VENDER',sh:'🟢 NO VENDER',cls:'b',col:'#5fd39a'};
+ if(bu||(B&&(B.st==='ok'||B.st==='wait')&&B.d===1))return{txt:'🟢 NO VENDER',sh:'🟢 NO VENDER',cls:'b',col:'#5fd39a'};
  return{txt:'⚪ NO VENDER (sin señal)',sh:'⚪ NO VENDER',cls:'g',col:'#b7c2d6'}}
 function sellText(A,c){var sc=S.sig.sconf,has=CFG.has||PF.btc>1e-9,h='<p><b>🔻 Estado de la señal de venta:</b> ';
  if(sc&&sc.state==='ok')h+='<b>CONFIRMADA.</b> Cerró con señal y la vela siguiente no superó su máximo. Stop orientativo sobre <b>'+usd(sc.high)+'</b>. Se anula si el precio supera '+usd(sc.high)+'.';
