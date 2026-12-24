@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fases del mercado (práctica)</title>
+<style>
+:root{--bg:#0f141d;--panel:#171e2b;--panel2:#1e2736;--ink:#e8edf6;--mut:#8b97ab;--line:#2a3447;--up:#26b36b;--down:#e5534b;--acc:#7c5cff;--gold:#f0b429;--liq:#4dd4ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,system-ui,Segoe UI,Roboto,sans-serif}
+html.emb body>div:first-child{display:none!important}
+main{max-width:1000px;margin:0 auto;padding:12px 12px 80px}
+h1{font-size:20px;margin:8px 0 4px}h2{font-size:16.5px;margin:0 0 8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0}
+.note{font-size:13px;color:var(--mut)}.warn{background:#2a2410;border:1px solid #6b5a1c;color:#ffe9a8;border-radius:12px;padding:9px 12px;font-size:13px;margin:10px 0}
+button,select,input{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 11px}
+button{cursor:pointer;font-weight:700}button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button[aria-pressed="true"]{background:#2d2358;border-color:var(--acc);color:#d9d0ff}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.cw{position:relative;width:100%;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0b0f16}
+canvas{display:block;width:100%}
+.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:3px 6px 3px 10px;margin:3px 4px 3px 0;font-size:13px;background:var(--panel2)}
+.chip button{padding:0 7px;font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:top}th{color:var(--mut);font-weight:600}
+.ok{color:#6fe3a3}.ko{color:#ff8a82}.nu{color:var(--mut)}
+.res{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;background:var(--panel2)}
+details summary{cursor:pointer;font-weight:700}
+.sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+</style><script>if(self!==top)document.documentElement.classList.add('emb')</script></head><body>
+<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px;background:#0b0f16;border-bottom:1px solid #2a3447;font:600 13px -apple-system,system-ui,sans-serif"><a href="inicio.html" style="background:#7c5cff;color:#fff;padding:7px 12px;border-radius:10px;text-decoration:none">🏠 Inicio</a></div>
+<main>
+<h1>🔀 Fases del mercado: acumulación, intermedia y distribución</h1>
+<div class="note">Idea del libro «Leones contra gacelas»: las grandes tendencias pasan por tres fases. Aquí practicas a reconocerlas en muchos gráficos de índices, acciones, oro, divisas y Bitcoin.</div>
+<div class="warn"><b>Solo práctica y no es consejo financiero.</b> Las fases no son objetivas: dos personas pueden marcarlas distinto, y es mucho más fácil verlas cuando ya han pasado. Esta página entrena el ojo; no predice.</div>
+
+<details class="card"><summary>📖 Qué es cada fase y cómo reconocerla (resumen con mis palabras)</summary>
+<p><span class="sw" style="background:#3b82f6"></span><b>Acumulación.</b> Suele venir después de una caída larga. El precio se queda lateral y aburrido, y los grandes compradores van entrando poco a poco y sin hacer ruido para no encarecer el precio. Pistas: rango lateral largo, las caídas ya no llegan a mínimos nuevos, el volumen se mueve a favor de las velas verdes y la línea de acumulación-distribución sube aunque el precio no.</p>
+<p><span class="sw" style="background:#f0b429"></span><b>Intermedia.</b> Es la tendencia clara: la masa de inversores se da cuenta y entra. El precio avanza con máximos y mínimos cada vez más altos (o más bajos, si va a la baja), y es la fase más fácil de ver y la más larga.</p>
+<p><span class="sw" style="background:#e5534b"></span><b>Distribución.</b> Llega tras una gran subida, cuando todo el mundo habla bien del mercado. Los grandes vendedores van soltando lo que compraron barato a una masa entusiasmada. Pistas: el precio se estanca en la parte alta, hay mucho volumen sin avanzar, los máximos ya no mejoran y la línea de acumulación-distribución baja o se tuerce.</p>
+<p class="note">Ejemplo del libro: IBEX 35, acumulación entre 1994 y 1996 y después máximos históricos. Usa el botón «Ejemplo del libro» en el modo estudio. Las fases son <b>fractales</b>: también existen en gráficos cortos, pero con más ruido, así que aquí empiezas con semanal y diario.</p></details>
+
+<div class="card">
+ <div class="row"><button id="mP" aria-pressed="true">🎯 Práctica (futuro tapado)</button><button id="mS" aria-pressed="false">📚 Estudio libre</button><span class="note" id="dsrc"></span></div>
+ <div class="row"><label>Plazo <select id="tf"><option value="w">Semanal</option><option value="d">Diario</option></select></label>
+  <label>Activo <select id="ak"></select></label>
+  <button class="pri" id="nw">🎲 Nuevo gráfico</button>
+  <label id="blL" class="note"><input type="checkbox" id="bl" checked> A ciegas (sin nombre ni fechas)</label>
+  <button id="bk" style="display:none">📖 Ejemplo del libro: IBEX 1993-2000</button><button id="all" style="display:none">↔ Todo el historial</button></div>
+ <div class="row"><span class="note">Ayudas:</span><button id="aVol" aria-pressed="true">Volumen</button><button id="aAd" aria-pressed="false">Acumulación-distribución</button><button id="aMa" aria-pressed="false">Media larga</button><button id="aRng" aria-pressed="false">Rangos laterales</button><button id="aLog" aria-pressed="true">Escala log</button></div>
+ <div id="ttl" style="font-weight:700;margin:6px 0 2px"></div>
+ <div class="row"><span class="note">Marcar:</span><button id="tM" aria-pressed="true">✋ Mover</button><button id="tA" aria-pressed="false"><span class="sw" style="background:#3b82f6"></span>Acumulación</button><button id="tI" aria-pressed="false"><span class="sw" style="background:#f0b429"></span>Intermedia</button><button id="tD" aria-pressed="false"><span class="sw" style="background:#e5534b"></span>Distribución</button><button id="un">↩ Quitar última</button>
+  <span style="flex:1"></span><button id="zo">−</button><button id="zi">+</button></div>
+ <div class="note" id="hint"></div>
+ <div class="cw" id="cw"><canvas id="cv"></canvas></div>
+ <div class="note" id="inf" style="min-height:20px;margin-top:4px"></div>
+ <div id="zl"></div>
+ <div class="row" id="rvRow"><button class="pri" id="rv">👁 Destapar lo que pasó después</button></div>
+ <div id="res"></div>
+</div>
+
+<div class="card"><h2>📒 Mi registro de prácticas</h2><div id="rs" class="note"></div>
+ <div style="overflow-x:auto"><table id="rt"></table></div>
+ <div class="row"><button id="csv">⬇ CSV</button><button id="clr">🗑 Borrar registro</button></div></div>
+</main>
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)};
+var PH={a:{n:'Acumulación',c:'59,130,246'},i:{n:'Intermedia',c:'240,180,41'},d:{n:'Distribución',c:'229,83,75'}};
+var DATA={},KEYS=[],S={mode:'prac',key:null,tf:'w',bars:[],cut:0,rev:false,zones:[],s:0,W:160,log:true,blind:true,tool:'m',ad:{vol:true,ad:false,ma:false,rng:false},book:false,base:1,hover:-1,drag:null,pan:null};
+var CACHE={};
+function ld(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function f(n,d){return(+n).toLocaleString('es-ES',{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d})}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function HB(){return S.tf==='w'?52:126}            /* barras que se destapan */
+function NEED(){return S.tf==='w'?130+HB():260+HB()}
+/* ---------- datos ---------- */
+function weekly(d){var out=[],cur=null,i;for(i=0;i<d.length;i++){var b=d[i],dt=new Date(b[0]+'T00:00:00Z'),wd=(dt.getUTCDay()+6)%7,mon=new Date(dt.getTime()-wd*864e5).toISOString().slice(0,10);
+ if(cur&&cur[0]===mon){if(b[2]>cur[2])cur[2]=b[2];if(b[3]<cur[3])cur[3]=b[3];cur[4]=b[4];cur[5]+=b[5]||0}else{cur=[mon,b[1],b[2],b[3],b[4],b[5]||0];out.push(cur)}}return out}
+function addData(src,t){Object.keys(t).forEach(function(k){var x=t[k];if(!x)return;var d=x.d||x.bars||[],w=x.w||(d.length?weekly(d):[]);if(!(w.length||d.length))return;
+ if(!DATA[k])DATA[k]={name:x.name||k,grp:x.grp||'Otros',w:w,d:d,src:src};else{if(w.length>DATA[k].w.length)DATA[k].w=w;if(d.length>DATA[k].d.length)DATA[k].d=d}})}
+function load(){
+ var p1=fetch('historial-fases.json?t='+Date.now()).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){addData('largo',j.tickers||{});S.upd=j.updated}).catch(function(){});
+ var p2=fetch('acciones.json?t='+Date.now()).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){addData('corto',j.tickers||{})}).catch(function(){});
+ return Promise.all([p1,p2]).then(function(){KEYS=Object.keys(DATA);fillSel();
+  var long=KEYS.filter(function(k){return DATA[k].src==='largo'}).length;
+  $('#dsrc').textContent=KEYS.length?(KEYS.length+' activos'+(long?' con historial largo'+(S.upd?' · actualizado '+S.upd.slice(0,10):''):' · solo ~3 años de datos: activa la descarga de historial largo (ver LEEME-FASES)')):'';
+  if(!KEYS.length){$('#ttl').textContent='No hay datos todavía: falta el archivo historial-fases.json (mira LEEME-FASES.txt).';return}
+  newChart()})}
+function fillSel(){var el=$('#ak'),v=el.value,o='';if(S.mode==='prac')o='<option value="*">🎲 Aleatorio</option>';
+ var g={};KEYS.forEach(function(k){(g[DATA[k].grp]=g[DATA[k].grp]||[]).push(k)});Object.keys(g).forEach(function(n){o+='<optgroup label="'+esc(n)+'">'+g[n].map(function(k){return'<option value="'+k+'">'+esc(DATA[k].name)+'</option>'}).join('')+'</optgroup>'});el.innerHTML=o;if(v&&el.querySelector('option[value="'+v+'"]'))el.value=v}
+/* ---------- cálculo ---------- */
+function setBars(){S.bars=DATA[S.key][S.tf]||[];CACHE={};var b=S.bars,n=b.length,per=S.tf==='w'?30:200,i,sum=0;S.ma=new Array(n);
+ for(i=0;i<n;i++){sum+=b[i][4];if(i>=per)sum-=b[i-per][4];S.ma[i]=i>=per-1?sum/per:null}
+ var withV=0;for(i=0;i<n;i++)if(b[i][5]>0)withV++;S.hasV=withV>n*.5;S.adl=new Array(n);var ad=0;
+ for(i=0;i<n;i++){var h=b[i][2],l=b[i][3],c=b[i][4],pc=i?b[i-1][4]:c;
+  if(S.hasV){var m=h>l?((c-l)-(h-c))/(h-l):0;ad+=m*(b[i][5]||0)}else{if(c>pc)ad+=c-Math.min(l,pc);else if(c<pc)ad+=c-Math.max(h,pc)}S.adl[i]=ad}}
+function ranges(E){var k=S.tf+S.key+E;if(CACHE[k])return CACHE[k];var b=S.bars,thr=S.tf==='w'?.2:.12,minL=S.tf==='w'?20:60,out=[],i=0,j,hi,lo;
+ while(i<E-minL){hi=b[i][2];lo=b[i][3];j=i;while(j<E){hi=Math.max(hi,b[j][2]);lo=Math.min(lo,b[j][3]);if((hi-lo)/((hi+lo)/2)>thr)break;j++}
+  if(j-i>=minL){out.push([i,j-1]);i=j}else i++}return CACHE[k]=out}
+function endIdx(){return S.mode==='prac'?(S.rev?Math.min(S.bars.length,S.cut+HB()):S.cut):S.bars.length}
+/* ---------- nuevo gráfico ---------- */
+function newChart(){S.tf=$('#tf').value;var sel=$('#ak').value,ks;
+ if(S.mode==='prac'){var need=NEED();ks=KEYS.filter(function(k){return(DATA[k][S.tf]||[]).length>=need});
+  if(!ks.length){$('#ttl').textContent='Ningún activo tiene datos suficientes en este plazo ('+(S.tf==='w'?'semanal':'diario')+'). Prueba el otro plazo.';S.bars=[];draw();return}
+  S.key=(sel&&sel!=='*'&&ks.indexOf(sel)>=0)?sel:ks[Math.floor(Math.random()*ks.length)];setBars();
+  var n=S.bars.length,lo=S.tf==='w'?130:260,hi=n-HB();S.cut=lo+Math.floor(Math.random()*Math.max(1,hi-lo+1));if(S.cut>hi)S.cut=hi;
+  S.rev=false;S.zones=[];S.blind=$('#bl').checked;S.W=S.tf==='w'?160:260;S.s=Math.max(0,S.cut-S.W);S.base=S.bars[S.s][4];S.book=false;$('#res').innerHTML=''}
+ else{if(!sel||sel==='*')sel=KEYS.indexOf('IBEX')>=0?'IBEX':KEYS[0];S.key=sel;setBars();S.cut=S.bars.length;S.rev=false;S.zones=[];S.blind=false;S.W=Math.min(S.tf==='w'?260:300,S.bars.length);S.s=Math.max(0,S.bars.length-S.W);S.book=false;$('#res').innerHTML=''}
+ uiState();draw()}
+function uiState(){var P=S.mode==='prac';$('#mP').setAttribute('aria-pressed',P);$('#mS').setAttribute('aria-pressed',!P);$('#nw').style.display=P?'':'none';$('#blL').style.display=P?'':'none';$('#bk').style.display=P?'none':'';$('#all').style.display=P?'none':'';$('#rvRow').style.display=P?'':'none';
+ $('#rv').disabled=S.rev;
+ $('#ttl').textContent=P?(S.rev?('Era: '+DATA[S.key].name+' · '+(S.tf==='w'?'semanal':'diario')+' · corte el '+S.bars[S.cut-1][0]):(S.blind?'Activo oculto · '+(S.tf==='w'?'semanal':'diario')+' · ¿en qué fase está el gráfico y qué fases ves antes?':DATA[S.key].name+' · '+(S.tf==='w'?'semanal':'diario'))):(DATA[S.key]?DATA[S.key].name+' · '+(S.tf==='w'?'semanal':'diario')+' · '+S.bars.length+' velas desde '+S.bars[0][0]:'');
+ ['vol','ad','ma','rng'].forEach(function(k){$('#a'+k[0].toUpperCase()+k.slice(1)).setAttribute('aria-pressed',S.ad[k])});$('#aLog').setAttribute('aria-pressed',S.log);
+ ['M','A','I','D'].forEach(function(t){$('#t'+t).setAttribute('aria-pressed',S.tool===t.toLowerCase())});
+ $('#cv').style.touchAction=S.tool==='m'?'pan-y':'none';
+ var lock=S.mode==='prac'&&S.rev;['tA','tI','tD','un'].forEach(function(i){$('#'+i).disabled=lock});
+ $('#hint').textContent=S.tool==='m'?'Arrastra el gráfico hacia los lados para moverte. Elige una fase y arrastra sobre el gráfico para marcar una zona.':'Arrastra sobre el gráfico para marcar la zona de «'+PH[S.tool].n+'». Después puedes volver a «Mover».';
+ zl()}
+function zl(){var h='';S.zones.forEach(function(z,k){var b=S.bars,len=z.i1-z.i0+1;h+='<span class="chip"><span class="sw" style="background:rgb('+PH[z.ph].c+')"></span>'+PH[z.ph].n+' · '+len+' '+(S.tf==='w'?'semanas':'días')+((S.blind&&!S.rev&&S.mode==='prac')?'':' · '+b[z.i0][0]+' → '+b[z.i1][0])+(S.mode==='prac'&&S.rev?'':'<button data-k="'+k+'" aria-label="Quitar zona">✕</button>')+'</span>'});
+ $('#zl').innerHTML=h;Array.prototype.forEach.call(document.querySelectorAll('#zl button'),function(b){b.onclick=function(){S.zones.splice(+b.dataset.k,1);zl();draw()}})}
+/* ---------- dibujo ---------- */
+var L=null;
+function draw(){var cv=$('#cv'),box=$('#cw'),w=Math.max(280,box.clientWidth),dpr=window.devicePixelRatio||1,b=S.bars;if(!b.length){var c0=cv.getContext('2d');cv.width=w;cv.height=60;c0.fillStyle='#0b0f16';c0.fillRect(0,0,w,60);return}
+ var narrow=w<520,Hp=narrow?250:320,Hv=S.ad.vol&&S.hasV?54:0,Ha=S.ad.ad?66:0,Hx=22,pl=8,pr=56,H=Hp+Hv+Ha+Hx+8;cv.style.height=H+'px';cv.width=Math.round(w*dpr);cv.height=Math.round(H*dpr);var c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#0b0f16';c.fillRect(0,0,w,H);
+ var E=endIdx(),W=Math.max(20,Math.min(S.W,b.length)),s=Math.max(0,Math.min(S.s,Math.max(0,E-W)));S.s=s;var e2=Math.min(E,s+W),cw=(w-pl-pr)/W,i;
+ var hi=-1e18,lo=1e18;for(i=s;i<e2;i++){if(b[i][2]>hi)hi=b[i][2];if(b[i][3]<lo)lo=b[i][3]}if(S.ad.ma)for(i=s;i<e2;i++)if(S.ma[i]!=null){if(S.ma[i]>hi)hi=S.ma[i];if(S.ma[i]<lo)lo=S.ma[i]}
+ var base=S.blind?S.base/100:1,lg=S.log&&lo>0,F=function(p){return lg?Math.log(p):p},pad=(F(hi)-F(lo))*.06||1;var fh=F(hi)+pad,fl=F(lo)-pad;
+ var Y=function(p){return 6+(1-(F(p)-fl)/(fh-fl))*(Hp-12)},X=function(k){return pl+(k-s+.5)*cw};
+ L={s:s,W:W,cw:cw,pl:pl,E:E,e2:e2,w:w,H:H,Hp:Hp};
+ c.font='11px -apple-system,system-ui,sans-serif';c.textBaseline='middle';
+ /* rejilla y precios */
+ c.strokeStyle='#1b2433';c.fillStyle='#8b97ab';c.lineWidth=1;c.textAlign='left';
+ for(i=0;i<=4;i++){var fv=fl+(fh-fl)*i/4,pv=lg?Math.exp(fv):fv,yy=6+(1-i/4)*(Hp-12);c.beginPath();c.moveTo(pl,yy);c.lineTo(w-pr,yy);c.stroke();c.fillText(f(pv/base,pv/base>=1000?0:pv/base>=10?1:3),w-pr+4,yy)}
+ /* rangos */
+ if(S.ad.rng){ranges(E).forEach(function(r){if(r[1]<s||r[0]>=e2)return;var x0=X(Math.max(r[0],s))-cw/2,x1=X(Math.min(r[1],e2-1))+cw/2,h2=-1e18,l2=1e18,k;for(k=r[0];k<=r[1];k++){h2=Math.max(h2,b[k][2]);l2=Math.min(l2,b[k][3])}
+  c.fillStyle='rgba(139,151,171,.13)';c.fillRect(x0,Y(h2),x1-x0,Y(l2)-Y(h2));c.strokeStyle='rgba(139,151,171,.45)';c.setLineDash([4,3]);c.strokeRect(x0,Y(h2),x1-x0,Y(l2)-Y(h2));c.setLineDash([])})}
+ /* zonas marcadas */
+ var zs=S.zones.slice();if(S.drag&&S.drag.i1!=null)zs.push({ph:S.tool,i0:Math.min(S.drag.i0,S.drag.i1),i1:Math.max(S.drag.i0,S.drag.i1),tmp:1});
+ zs.forEach(function(z){if(z.i1<s||z.i0>=e2)return;var x0=X(Math.max(z.i0,s))-cw/2,x1=X(Math.min(z.i1,e2-1))+cw/2;c.fillStyle='rgba('+PH[z.ph].c+','+(z.tmp?.22:.17)+')';c.fillRect(x0,0,x1-x0,Hp);c.strokeStyle='rgba('+PH[z.ph].c+',.8)';c.lineWidth=1;c.strokeRect(x0,0,x1-x0,Hp);c.fillStyle='rgb('+PH[z.ph].c+')';c.textAlign='left';c.font='bold 11px -apple-system,system-ui,sans-serif';c.fillText(PH[z.ph].n,x0+4,10);c.font='11px -apple-system,system-ui,sans-serif'});
+ /* referencia del libro */
+ if(S.book&&S.key==='IBEX'){var ia=idxDate('1994-01-01'),ib=idxDate('1996-12-31');if(ia>=0&&ib>=ia&&ib>=s&&ia<e2){var x0=X(Math.max(ia,s))-cw/2,x1=X(Math.min(ib,e2-1))+cw/2;c.setLineDash([6,4]);c.strokeStyle='#26b36b';c.lineWidth=1.5;c.strokeRect(x0,2,x1-x0,Hp-4);c.setLineDash([]);c.fillStyle='#26b36b';c.font='bold 11px -apple-system,system-ui,sans-serif';c.textAlign='left';c.fillText('Acumulación según el libro (1994-1996)',x0+4,Hp-12);c.font='11px -apple-system,system-ui,sans-serif'}}
+ /* media larga */
+ if(S.ad.ma){c.beginPath();var st=false;for(i=s;i<e2;i++){if(S.ma[i]==null)continue;var yy2=Y(S.ma[i]);if(!st){c.moveTo(X(i),yy2);st=true}else c.lineTo(X(i),yy2)}c.strokeStyle='#4dd4ff';c.lineWidth=1.4;c.stroke()}
+ /* velas */
+ var bw=Math.max(1,cw*.68);for(i=s;i<e2;i++){var k=b[i],up=k[4]>=k[1],col=up?'#26b36b':'#e5534b',x=X(i);c.strokeStyle=col;c.fillStyle=col;c.lineWidth=1;c.beginPath();c.moveTo(x,Y(k[2]));c.lineTo(x,Y(k[3]));c.stroke();if(cw>=3){var y1=Y(Math.max(k[1],k[4])),y2=Y(Math.min(k[1],k[4]));c.fillRect(x-bw/2,y1,bw,Math.max(1,y2-y1))}}
+ /* corte */
+ if(S.mode==='prac'&&S.rev&&S.cut>s&&S.cut<=e2){var xc=pl+(S.cut-s)*cw;c.strokeStyle='#f0b429';c.setLineDash([5,4]);c.beginPath();c.moveTo(xc,0);c.lineTo(xc,Hp);c.stroke();c.setLineDash([]);c.fillStyle='#f0b429';c.textAlign='left';c.fillText('lo que estaba tapado →',xc+4,Hp-10)}
+ /* cursor */
+ if(S.hover>=s&&S.hover<e2){var xh=X(S.hover);c.strokeStyle='rgba(232,237,246,.35)';c.beginPath();c.moveTo(xh,0);c.lineTo(xh,Hp+Hv+Ha);c.stroke()}
+ /* volumen */
+ var y0=Hp;if(Hv){var mv=1;for(i=s;i<e2;i++)if(b[i][5]>mv)mv=b[i][5];for(i=s;i<e2;i++){var kk=b[i],hh=(kk[5]/mv)*(Hv-8);c.fillStyle=kk[4]>=kk[1]?'rgba(38,179,107,.6)':'rgba(229,83,75,.6)';c.fillRect(X(i)-bw/2,y0+Hv-hh,bw,hh)}c.fillStyle='#8b97ab';c.textAlign='left';c.fillText('Volumen',pl+2,y0+8);y0+=Hv}
+ else if(S.ad.vol&&!S.hasV){c.fillStyle='#8b97ab';c.textAlign='left';c.fillText('Este activo no tiene volumen en los datos.',pl+2,Hp-40)}
+ if(Ha){var mn=1e30,mx=-1e30;for(i=s;i<e2;i++){mn=Math.min(mn,S.adl[i]);mx=Math.max(mx,S.adl[i])}var rg=(mx-mn)||1;c.strokeStyle='#1b2433';c.beginPath();c.moveTo(pl,y0);c.lineTo(w-pr,y0);c.stroke();c.beginPath();for(i=s;i<e2;i++){var ya=y0+6+(1-(S.adl[i]-mn)/rg)*(Ha-12);if(i===s)c.moveTo(X(i),ya);else c.lineTo(X(i),ya)}c.strokeStyle='#b9a6ff';c.lineWidth=1.4;c.stroke();c.fillStyle='#8b97ab';c.textAlign='left';c.fillText(S.hasV?'Línea acumulación-distribución (con volumen)':'Acumulación-distribución (solo precio, sin volumen)',pl+2,y0+8);y0+=Ha}
+ /* fechas */
+ c.fillStyle='#8b97ab';c.textAlign='center';c.lineWidth=1;
+ if(S.blind&&S.mode==='prac'&&!S.rev){c.fillText('fechas y precios reales ocultos (precio en base 100)',w/2,y0+12)}
+ else{var step=Math.max(1,Math.round(W/6)),lastLab=-99;for(i=s;i<e2;i+=step){if(i-lastLab<1)continue;lastLab=i;var d=b[i][0];c.fillText(S.tf==='w'&&W>120?d.slice(0,4):d.slice(2,7),X(i),y0+12)}}
+ S.lastY={Hp:Hp}}
+function idxDate(d){var b=S.bars;for(var i=0;i<b.length;i++)if(b[i][0]>=d)return i;return -1}
+/* ---------- interacción ---------- */
+function ptr(e){var r=$('#cv').getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+function idxAt(x){if(!L)return 0;var i=L.s+Math.floor((x-L.pl)/L.cw);return Math.max(0,Math.min(L.E-1,i))}
+var cvE=$('#cv');
+cvE.addEventListener('pointerdown',function(e){if(!L||!S.bars.length)return;var p=ptr(e);cvE.setPointerCapture&&cvE.setPointerCapture(e.pointerId);
+ if(S.tool==='m'){S.pan={x:p.x,s:S.s}}else{if(S.mode==='prac'&&S.rev)return;var i=idxAt(p.x);S.drag={i0:i,i1:i};draw()}});
+cvE.addEventListener('pointermove',function(e){if(!L||!S.bars.length)return;var p=ptr(e),i=idxAt(p.x);
+ if(S.pan){S.s=Math.round(S.pan.s-(p.x-S.pan.x)/L.cw);draw();return}
+ if(S.drag){S.drag.i1=i;draw();return}
+ if(e.pointerType!=='touch'){S.hover=i;info(i);draw()}});
+function endPtr(){if(S.pan){S.pan=null}
+ if(S.drag){var d=S.drag;S.drag=null;var a=Math.min(d.i0,d.i1),z=Math.max(d.i0,d.i1);if(z-a>=2){S.zones.push({ph:S.tool,i0:a,i1:z});S.zones.sort(function(p,q){return p.i0-q.i0});zl()}draw()}}
+cvE.addEventListener('pointerup',endPtr);cvE.addEventListener('pointercancel',endPtr);
+cvE.addEventListener('pointerleave',function(e){if(e.pointerType!=='touch'){S.hover=-1;$('#inf').textContent='';draw()}});
+function info(i){var k=S.bars[i];if(!k)return;var hid=S.blind&&S.mode==='prac'&&!S.rev,bs=hid?S.base/100:1;$('#inf').innerHTML=(hid?'':k[0]+' · ')+'Ap '+f(k[1]/bs)+' · Máx '+f(k[2]/bs)+' · Mín '+f(k[3]/bs)+' · Cierre '+f(k[4]/bs)+(k[5]>0?' · Vol '+Math.round(k[5]).toLocaleString('es-ES'):'')}
+function zoom(m){var o=S.W;S.W=Math.max(30,Math.min(S.bars.length,Math.round(S.W*m)));S.s=Math.round(S.s+(o-S.W)/2);draw()}
+$('#zi').onclick=function(){zoom(.7)};$('#zo').onclick=function(){zoom(1/.7)};
+function tool(t){S.tool=t;uiState()}
+$('#tM').onclick=function(){tool('m')};$('#tA').onclick=function(){tool('a')};$('#tI').onclick=function(){tool('i')};$('#tD').onclick=function(){tool('d')};
+$('#un').onclick=function(){S.zones.pop();zl();draw()};
+[['aVol','vol'],['aAd','ad'],['aMa','ma'],['aRng','rng']].forEach(function(p){$('#'+p[0]).onclick=function(){S.ad[p[1]]=!S.ad[p[1]];uiState();draw()}});
+$('#aLog').onclick=function(){S.log=!S.log;uiState();draw()};
+$('#mP').onclick=function(){if(S.mode==='prac')return;S.mode='prac';S.tool='m';fillSel();newChart()};
+$('#mS').onclick=function(){if(S.mode==='st')return;S.mode='st';S.tool='m';fillSel();newChart()};
+$('#nw').onclick=newChart;$('#tf').onchange=newChart;$('#ak').onchange=newChart;
+$('#bl').onchange=function(){if(S.mode==='prac'&&!S.rev){S.blind=this.checked;uiState();draw()}};
+$('#all').onclick=function(){S.W=S.bars.length;S.s=0;draw()};
+$('#bk').onclick=function(){if(!DATA.IBEX){alert('No hay datos del IBEX 35.');return}$('#tf').value='w';$('#ak').value='IBEX';S.tf='w';S.key='IBEX';setBars();var a=idxDate('1993-01-01');if(a<0||S.bars[0][0]>'1994-06-01'){alert('El IBEX no tiene datos tan antiguos en este momento (solo desde '+S.bars[0][0]+'). Activa la descarga de historial largo (LEEME-FASES.txt).');}
+ S.tool='m';S.cut=S.bars.length;S.zones=[];S.rev=false;S.book=true;S.blind=false;var z=idxDate('2001-01-01');if(z<0)z=S.bars.length;S.W=Math.max(40,z-Math.max(a,0));S.s=Math.max(a,0);S.ad.vol=true;S.ad.ad=true;S.log=true;$('#res').innerHTML='<div class="res">Ejemplo del libro: el recuadro verde discontinuo marca la <b>acumulación del IBEX 35 entre 1994 y 1996</b>, que el libro cuenta antes de los máximos históricos. Mira qué hacía el precio (lateral, mínimos que ya no bajan) y la línea de acumulación-distribución (violeta). Luego prueba a marcar tú otras zonas del mismo gráfico.</div>';uiState();draw()};
+/* ---------- destapar ---------- */
+$('#rv').onclick=function(){if(S.rev||S.mode!=='prac')return;S.rev=true;S.blind=false;S.drag=null;var E=endIdx();S.s=Math.max(0,E-S.W);uiState();
+ var b=S.bars,hb=HB(),fEnd=Math.min(b.length-1,S.cut+hb-1),rows=[],hit=0,tot=0;
+ S.zones.forEach(function(z){var fe=Math.min(z.i1+hb,fEnd),ret=(b[fe][4]/b[z.i1][4]-1)*100,zr=(b[z.i1][4]/b[z.i0][4]-1)*100,adc=S.adl[z.i1]-S.adl[z.i0],v='nu',t;
+  if(z.ph==='a'){tot++;if(ret>=5){hit++;v='ok';t='✅ Después subió'}else if(ret<=-5)t='❌ Después bajó';else t='➖ Sin movimiento claro'}
+  else if(z.ph==='d'){tot++;if(ret<=-5){hit++;v='ok';t='✅ Después bajó'}else if(ret>=5)t='❌ Después subió';else t='➖ Sin movimiento claro'}
+  else t='ℹ️ Fase sin puntuar';
+  z.ret=ret;z.v=t;rows.push('<tr><td><span class="sw" style="background:rgb('+PH[z.ph].c+')"></span>'+PH[z.ph].n+'</td><td>'+b[z.i0][0]+' → '+b[z.i1][0]+'</td><td>'+f(zr,1)+' %</td><td>'+(adc>=0?'sube':'baja')+'</td><td class="'+v+'">'+t+' ('+(ret>=0?'+':'')+f(ret,1)+' %)</td></tr>')});
+ var fr=(b[fEnd][4]/b[S.cut-1][4]-1)*100,h='<div class="res"><b>'+esc(DATA[S.key].name)+'</b> · corte el '+b[S.cut-1][0]+'. Desde el corte, el precio hizo <b>'+(fr>=0?'+':'')+f(fr,1)+' %</b> en las '+(fEnd-S.cut+1)+' velas que estaban tapadas.';
+ if(rows.length)h+='<div style="overflow-x:auto"><table><tr><th>Fase marcada</th><th>Fechas</th><th>Precio en la zona</th><th>Línea A/D</th><th>Lo que pasó después</th></tr>'+rows.join('')+'</table></div><p>'+(tot?'Aciertos (solo acumulación y distribución): <b>'+hit+' de '+tot+'</b>.':'Solo marcaste fase intermedia, que no se puntúa.')+'</p><p class="note">Cómo se puntúa: una acumulación «acierta» si en el año siguiente (o hasta donde llegue lo tapado) el precio sube un 5 % o más; una distribución, si baja un 5 % o más. Es una referencia simple: una zona bien marcada puede no responder, y una mal marcada puede acertar por casualidad.</p>';
+ else h+='<p class="note">No marcaste ninguna zona. Prueba la próxima vez: elige una fase y arrastra sobre el gráfico.</p>';h+='</div>';$('#res').innerHTML=h;
+ var R=ld('fases-reg',[]);R.unshift({t:new Date().toISOString().slice(0,16).replace('T',' '),n:DATA[S.key].name,tf:S.tf,cut:b[S.cut-1][0],z:S.zones.map(function(z){return{ph:z.ph,a:b[z.i0][0],b:b[z.i1][0],r:z.ret,v:z.v}}),hit:hit,tot:tot,fr:fr});sv('fases-reg',R.slice(0,300));reg();draw()};
+/* ---------- registro ---------- */
+function reg(){var R=ld('fases-reg',[]),H=0,T=0;R.forEach(function(r){H+=r.hit;T+=r.tot});
+ $('#rs').textContent=R.length?(R.length+' prácticas · aciertos '+H+' de '+T+(T?' ('+Math.round(H/T*100)+' %)':'')+'. Con pocas prácticas el porcentaje no dice mucho.'):'Todavía no hay prácticas. Marca zonas y pulsa «Destapar» para que se guarden aquí.';
+ $('#rt').innerHTML=R.length?'<tr><th>Fecha</th><th>Activo</th><th>Plazo</th><th>Corte</th><th>Zonas</th><th>Aciertos</th><th>Después del corte</th></tr>'+R.slice(0,40).map(function(r){return'<tr><td>'+esc(r.t)+'</td><td>'+esc(r.n)+'</td><td>'+(r.tf==='w'?'Semanal':'Diario')+'</td><td>'+esc(r.cut)+'</td><td>'+r.z.map(function(z){return PH[z.ph].n.slice(0,5)+'.'}).join(' · ')+'</td><td>'+r.hit+'/'+r.tot+'</td><td>'+(r.fr>=0?'+':'')+f(r.fr,1)+' %</td></tr>'}).join(''):''}
+$('#csv').onclick=function(){var R=ld('fases-reg',[]),o=['fecha;activo;plazo;corte;fase;desde;hasta;retorno_posterior_%;resultado'];R.forEach(function(r){if(!r.z.length)o.push([r.t,r.n,r.tf,r.cut,'','','','',''].join(';'));r.z.forEach(function(z){o.push([r.t,r.n,r.tf,r.cut,PH[z.ph].n,z.a,z.b,String(Math.round(z.r*10)/10).replace('.',','),z.v].join(';'))})});
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+o.join('\n')],{type:'text/csv'}));a.download='fases-registro.csv';a.click()};
+$('#clr').onclick=function(){if(confirm('¿Borrar todo el registro de fases?')){sv('fases-reg',[]);reg()}};
+window.addEventListener('resize',draw);
+reg();load();
+window.__S=S;window.__DATA=DATA;
+})();
+</script></body></html>
