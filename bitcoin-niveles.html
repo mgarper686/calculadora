@@ -26,7 +26,7 @@ label{font-size:12px;color:var(--mut)}input[type=number]{width:70px}
 </style><script>if(self!==top)document.documentElement.classList.add('emb')</script></head><body>
 <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px;background:#0b0f16;border-bottom:1px solid #2a3447;font:600 13px -apple-system,system-ui,sans-serif"><a href="inicio.html" style="background:#7c5cff;color:#fff;padding:7px 12px;border-radius:10px;text-decoration:none">🏠 Inicio</a><a href="registro.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">📒 Registro diario</a></div>
 <main>
-<h1>₿ Bitcoin: ¿rompe el máximo o el mínimo?</h1>
+<h1>₿ Bitcoin: ¿rompe el máximo o el mínimo?</h1><div class="note" style="margin:-2px 0 6px">Versión 24-dic · con volumen, retest y barras de volumen bajo el gráfico</div>
 <div class="note">Velas de 15 minutos de Binance (BTC/USDT), actualizadas cada 5 segundos. Se marca el último máximo y mínimo importante y se cuentan los cierres seguidos a cada lado.</div>
 <div class="warn"><b>Solo práctica y no es consejo financiero.</b> Mira la sección de estadísticas: con un año de datos esta idea no mostró ventaja una vez descontadas las comisiones.</div>
 
@@ -38,7 +38,7 @@ label{font-size:12px;color:var(--mut)}input[type=number]{width:70px}
 <details style="margin-top:6px"><summary class="note" style="cursor:pointer">📱 Aviso en el móvil (iPhone o Android) con la app ntfy, aunque el móvil esté bloqueado</summary><div class="note" style="margin:6px 0">1) Instala la app gratuita <b>ntfy</b>. 2) Pulsa «Generar tema» (o escribe el mismo que ya usas en la página de señales del libro: se comparte) y suscríbete a ese nombre en la app. 3) Activa los avisos. El nombre es como una contraseña: no lo compartas. Solo se envía a ntfy.sh el texto de la señal. <b>Esta página debe seguir abierta en algún aparato</b> (el cálculo se hace aquí).</div><div class="row"><input id="nt" placeholder="nombre del tema" aria-label="Tema ntfy" style="max-width:260px"><button id="ng">Generar tema</button></div></details>
 <div class="note">Compra o venta cuando un nivel se confirma: <b>ruptura</b> = entras a favor; <b>rechazo</b> = entras en contra del intento. Stop en el extremo de las velas del toque; objetivo 1:1 y 2:1. Los avisos (sonido, vibración y notificación) funcionan con la página abierta.</div></div>
 <div class="card"><div class="row"><b>📈 Gráfico</b><label>Importante = extremo de ±<select id="cN"><option value="8">8 velas (2 h)</option><option value="16">16 velas (4 h)</option><option value="32">32 velas (8 h)</option></select></label>
-<label>Roce <input id="cT" type="number" step="0.01" min="0" max="1"> %</label><label>Cierres <input id="cM" type="number" min="2" max="8"></label><label>Cierres para anular <input id="cX" type="number" min="1" max="4"></label><label><input id="cRT" type="checkbox"> Exigir retest</label><button id="zm" class="pri">⤢ Ampliar</button></div>
+<label>Roce <input id="cT" type="number" step="0.01" min="0" max="1"> %</label><label>Cierres <input id="cM" type="number" min="2" max="8"></label><label>Cierres para anular <input id="cX" type="number" min="1" max="4"></label><label>Volumen mín. × <input id="cV" type="number" step="0.1" min="0" max="5"></label><label><input id="cRT" type="checkbox"> Exigir retest</label><button id="zm" class="pri">⤢ Ampliar</button></div>
 <div id="cv"></div>
 <div class="note">Naranja: máximo importante · azul: mínimo importante. Los números sobre las velas son los <b>cierres seguidos</b> después de tocar el nivel: coloreados si cierran al otro lado del nivel (ruptura en marcha), grises si cierran del lado de origen (el nivel aguanta). Puntos = velas que tocan o rozan el nivel.</div></div>
 
@@ -63,7 +63,7 @@ function mp(t){var o={};TZ.formatToParts(new Date(t)).forEach(function(p){o[p.ty
 var ST={N8:{a:[2524,34.7],h:[1226,34.5],l:[1298,35],rr:[877,.014,-.002,1647,0,-.035],H:[[131,37.4],[84,44],[100,29],[140,42.9],[90,37.8],[82,30.5],[85,27.1],[78,35.9],[118,35.6],[102,36.3],[113,33.6],[109,21.1],[88,34.1],[87,36.8],[175,34.9],[207,37.7],[158,35.4],[114,42.1],[67,35.8],[82,26.8],[62,29],[83,36.1],[76,27.6],[93,34.4]]},
 N16:{a:[1237,36.7],h:[605,37],l:[632,36.4],rr:[454,.056,.046,783,-.001,-.096],H:[[62,43.5],[40,50],[37,35.1],[69,46.4],[43,32.6],[41,34.1],[34,38.2],[43,34.9],[60,41.7],[47,44.7],[59,28.8],[40,20],[40,27.5],[37,32.4],[93,40.9],[121,40.5],[100,31],[66,43.9],[28,35.7],[30,36.7],[28,17.9],[38,42.1],[35,31.4],[46,26.1]]},
 N32:{a:[560,39.6],h:[273,38.5],l:[287,40.8],rr:[222,.011,-.006,338,-.043,-.188],H:[[30,43.3],[21,47.6],[15,46.7],[36,44.4],[22,31.8],[16,37.5],[13,38.5],[17,35.3],[23,34.8],[16,50],[21,28.6],[19,21.1],[23,21.7],[16,50],[44,34.1],[61,41],[46,37],[40,47.5],[13,38.5],[14,50],[13,46.2],[13,61.5],[11,54.5],[17,29.4]]}};
-var CFG=ld('bn-cfg',{N:16,tol:.1,M:4,X:1,RT:true});if(!CFG.X)CFG.X=1;if(CFG.RT==null)CFG.RT=true;
+var CFG=ld('bn-cfg',{N:16,tol:.1,M:4,X:1,RT:true,VR:1.5});if(!CFG.X)CFG.X=1;if(CFG.RT==null)CFG.RT=true;if(CFG.VR==null)CFG.VR=1.5;
 /* ---- datos ---- */
 var URLS=['https://data-api.binance.vision/api/v3/klines','https://api.binance.com/api/v3/klines'],ui=0,BARS=[],CLOSED=[],FORM=null,LASTOK=0,ERRN=0;
 function getK(){return fetch(URLS[ui]+'?symbol=BTCUSDT&interval=15m&limit=500').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){return j.map(function(k){return[+k[0],+k[1],+k[2],+k[3],+k[4],+k[5]]})}).catch(function(e){ui=(ui+1)%URLS.length;throw e})}
@@ -79,6 +79,7 @@ function evalLevel(v){var side=v.side,L=v.L,tol=CFG.tol/100,M=CFG.M,cl=CLOSED,j0
  for(k=j0;k<cl.length;k++){var c=cl[k][4],bey=side===1?c>L:c<L;if(app(cl[k]))r.touches.push(k);if(bey){a++;b=0;r.counts[k]=['a',a]}else{b++;a=0;r.counts[k]=['b',b]}
   if(a>=M){r.state='rup';r.rk=k;break}if(b>=M){r.state='rec';r.rk=k;break}}
  r.a=a;r.b=b;if(r.state==='juego'&&FORM&&app(FORM))r.touches.push('f');
+ if(r.state==='rup'){var k1=r.rk-M+1,sm=0,cn=0,q;for(q=Math.max(0,k1-20);q<k1;q++){sm+=BARS[q][5];cn++}r.vr=(cn&&sm>0)?BARS[k1][5]/(sm/cn):1}
  if(r.state==='rup'||r.state==='rec'){var d=r.state==='rup'?side:-side,across=function(c){return d===1?c<L:c>L},tch=function(q){return d===1?q[3]<=L*(1+tol):q[2]>=L*(1-tol)},P={d:d,fail:-1,rt:-1,back:0,backc:{},rev:-1,now:null};
   for(k=r.rk+1;k<cl.length;k++){var c2=cl[k][4];
    if(across(c2)){P.back++;P.backc[k]=P.back;if(P.fail<0&&P.back>=CFG.X)P.fail=k;if(P.fail>=0&&P.back>=M&&P.rev<0){P.rev=k;break}}
@@ -89,11 +90,14 @@ function evalLevel(v){var side=v.side,L=v.L,tol=CFG.tol/100,M=CFG.M,cl=CLOSED,j0
 function sideName(s){return s===1?'Máximo':'Mínimo'}
 function sweepsOf(v){var out=[],k,b,L=v.L,m=.0002;for(k=v.i+1;k<BARS.length;k++){b=BARS[k];
  if(v.side===1?(b[2]>L*(1+m)&&b[1]<=L&&b[4]<=L):(b[3]<L*(1-m)&&b[1]>=L&&b[4]>=L))out.push({k:k,ext:Math.abs((v.side===1?b[2]:b[3])/L-1)*100,form:!!(FORM&&k===BARS.length-1)})}return out}
+function volOk(e){return e.state!=='rup'||!(CFG.VR>0)||e.vr==null||e.vr>=CFG.VR}
+function volTxt(e,low){return(low?'v':'V')+'olumen de la 1.ª vela de la ruptura: ×'+f(e.vr,1)+' el normal '+(volOk(e)?'✅':'⚠️ (por debajo de ×'+f(CFG.VR,1)+')')+'.'}
 function verdict(v,e){var up=v.side===1,x={},P=e.post;
  if(e.state==='rup'||e.state==='rec'){var rp=e.state==='rup',h4=rp?'Hubo '+CFG.M+' cierres seguidos '+(up?'por encima':'por debajo')+' del nivel.':CFG.M+' cierres seguidos '+(up?'por debajo':'por encima')+' después de tocarlo: el nivel aguanta.';
   if(P.fail>=0)x={cls:'fail',t:'↩ '+(rp?'RUPTURA FALSA':'RECHAZO FALLIDO')+' · anulada',d:h4+' Pero después el precio volvió a cerrar al otro lado del nivel'+(P.rev>=0?' ('+CFG.M+' cierres seguidos de vuelta)':(P.back>0?' ('+Math.min(P.back,CFG.M)+' de '+CFG.M+' cierres de vuelta)':''))+': la señal queda cancelada.'};
   else if(P.rt>=0)x={cls:rp?'rup':'rec',t:'✅ '+(rp?'RUPTURA':'RECHAZO')+' con retest superado',d:h4+' Después volvió a tocar el nivel y cerró del lado correcto: es la confirmación más sólida.'};
   else x={cls:rp?'rup':'rec',t:(rp?'🟢 RUPTURA':'🔴 RECHAZO')+' en marcha · sin retest aún',d:h4+' Aún no ha vuelto a probar el nivel. Si cierra al otro lado, se anula.'};
+  if(rp&&e.vr!=null){x.d+=' '+volTxt(e);if(!volOk(e)&&P.fail<0){x.t='🟠 RUPTURA con volumen bajo · confirmación débil';x.cls='toca'}}
   if(P.fail<0&&P.back>0)x.d+=' Lleva '+P.back+' de '+CFG.X+' cierre'+(CFG.X>1?'s':'')+' de vuelta (con '+CFG.X+' se anula).';if(P.now&&P.now.wf)x.d+=' ⚠ La vela actual está al otro lado del nivel: si cierra así, se anula.';else if(P.now&&P.now.tch)x.d+=' La vela actual está retesteando el nivel ahora.'}
  else if(e.state==='juego')x={cls:'juego',t:'🟡 En juego',d:(e.a?e.a+' de '+CFG.M+' cierres '+(up?'por encima':'por debajo')+' (ruptura en marcha).':e.b+' de '+CFG.M+' cierres '+(up?'por debajo':'por encima')+' (se está quedando atrás).')};
  else if(e.state==='toca')x={cls:'toca',t:'🟡 Tocándolo ahora',d:'La vela actual lo toca o lo roza; hay que esperar a que cierre.'};
@@ -103,13 +107,13 @@ function verdict(v,e){var up=v.side===1,x={},P=e.post;
 /* ---- señales y registro ---- */
 var ACC=ld('bn-acc',{c:350,r:.5}),LOG=ld('bn-log2',[]),FIRST=true,NOTI=ld('bn-noti',{}),BELL=ld('bn-bell',false),SIGS=[],FEE=.0005;
 function statusOf(dir,stop,t1,t0,L){var i,fm=FORM?FORM[0]:-1,cn=0;for(i=0;i<BARS.length;i++){var b=BARS[i];if(b[0]<=t0)continue;if(dir===1?b[3]<=stop:b[2]>=stop)return{s:'stop',px:stop,t:b[0]};if(dir===1?b[2]>=t1:b[3]<=t1)return{s:'obj',px:t1,t:b[0]};if(b[0]!==fm&&L!=null){if(dir===1?b[4]<L:b[4]>L){cn++;if(cn>=CFG.X)return{s:'anulada',px:b[4],t:b[0]}}else cn=0}}return{s:'curso'}}
-function sigOf(v,e){if(e.state!=='rup'&&e.state!=='rec')return null;var dir=e.state==='rup'?v.side:-v.side,cl=CLOSED,i,ext,P=e.post,rtd=false,sb=e.rk;
+function sigOf(v,e){if(e.state!=='rup'&&e.state!=='rec')return null;if(!volOk(e))return null;var dir=e.state==='rup'?v.side:-v.side,cl=CLOSED,i,ext,P=e.post,rtd=false,sb=e.rk;
  if(CFG.RT){if(!P||P.rt<0||P.rt<=e.rk)return null;rtd=true;sb=P.rt;ext=dir===1?Math.min(v.L,cl[sb][3]):Math.max(v.L,cl[sb][2])}
  else if(dir===1){ext=1e18;for(i=e.j0;i<=e.rk;i++)ext=Math.min(ext,cl[i][3])}else{ext=-1e18;for(i=e.j0;i<=e.rk;i++)ext=Math.max(ext,cl[i][2])}
  var entry=cl[sb][4],stop=dir===1?ext*(1-.0005):ext*(1+.0005),risk=Math.abs(entry-stop);if(!(risk>0)||(dir===1?stop>=entry:stop<=entry))return null;
- var t1=entry+dir*risk,st0=statusOf(dir,stop,t1,cl[sb][0],v.L);return{key:v.side+'|'+cl[v.i][0]+'|'+v.L+(rtd?'|rt':''),t:cl[sb][0],side:v.side,L:v.L,res:e.state,dir:dir,entry:entry,stop:stop,t1:t1,t2:entry+dir*2*risk,risk:risk,age:cl.length-1-sb,rtd:rtd,hour:mp(cl[e.j0][0]).h,status:st0.s,exit:st0.px,exitT:st0.t}}
+ var t1=entry+dir*risk,st0=statusOf(dir,stop,t1,cl[sb][0],v.L);return{key:v.side+'|'+cl[v.i][0]+'|'+v.L+(rtd?'|rt':''),t:cl[sb][0],side:v.side,L:v.L,res:e.state,dir:dir,entry:entry,stop:stop,t1:t1,t2:entry+dir*2*risk,risk:risk,age:cl.length-1-sb,rtd:rtd,vr:e.vr,hour:mp(cl[e.j0][0]).h,status:st0.s,exit:st0.px,exitT:st0.t}}
 function computeSigs(){var seen={};SIGS=LV.map(function(it){return sigOf(it.v,it.e)}).filter(function(x){if(!x||seen[x.key])return false;seen[x.key]=1;return true}).sort(function(a,b){return b.t-a.t})}
-function why(s){var up=s.side===1;return(s.res==='rup'?'Ruptura del '+(up?'máximo':'mínimo')+' '+f(s.L)+': '+CFG.M+' cierres seguidos '+(up?'por encima':'por debajo')+(s.rtd?' y retest superado.':'.'):'Rechazo del '+(up?'máximo':'mínimo')+' '+f(s.L)+': '+CFG.M+' cierres seguidos '+(up?'por debajo':'por encima')+' tras tocarlo'+(s.rtd?' y segundo toque aguantado.':'.'))}
+function why(s){var up=s.side===1;return(s.res==='rup'?'Ruptura del '+(up?'máximo':'mínimo')+' '+f(s.L)+': '+CFG.M+' cierres seguidos '+(up?'por encima':'por debajo')+(s.vr!=null?' con volumen ×'+f(s.vr,1):'')+(s.rtd?' y retest superado.':'.'):'Rechazo del '+(up?'máximo':'mínimo')+' '+f(s.L)+': '+CFG.M+' cierres seguidos '+(up?'por debajo':'por encima')+' tras tocarlo'+(s.rtd?' y segundo toque aguantado.':'.'))}
 function logEvents(){var n=0;SIGS.forEach(function(s){if(LOG.some(function(r){return r.key===s.key}))return;if(FIRST&&s.age>4)return;LOG.push({key:s.key,t:s.t,side:s.side,L:s.L,res:s.res,dir:s.dir,entry:s.entry,stop:s.stop,t1:s.t1,hour:s.hour,mine:null,nota:''});n++});
  LOG.forEach(function(r){var st=statusOf(r.dir,r.stop,r.t1,r.t,r.L);if(st.s!=='curso'||!r.status){r.status=st.s;r.exit=st.px;r.exitT=st.t}});sv('bn-log2',LOG)}
 function beep(){try{var C=window.__ac||(window.__ac=new (window.AudioContext||window.webkitAudioContext)()),t=C.currentTime;[0,.25].forEach(function(d){var o=C.createOscillator(),g=C.createGain();o.frequency.value=880;g.gain.setValueAtTime(.0001,t+d);g.gain.exponentialRampToValueAtTime(.25,t+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d+.2);o.connect(g);g.connect(C.destination);o.start(t+d);o.stop(t+d+.22)})}catch(e){}}
@@ -129,7 +133,11 @@ function sigUi(){var C=+$('#aC').value||350,R=+$('#aR').value||.5,px=BARS.length
   +'<div class="note">Riesgo ≈ '+f(rUsd,2)+' $ ('+f(R,1)+' % de '+C+' $) → tamaño ≈ <b>'+f(units,4)+' BTC</b> (≈ '+f(notional)+' $ de posición'+(notional>C?', con apalancamiento ≈ '+f(notional/C,1)+'×':'')+'). Comisión ida y vuelta ≈ '+f(feeR,2)+' R.</div>'
   +retestLine(act)+'<div class="note">Precio ahora '+f(px)+' ('+(away>=0?'+':'')+f(away,2)+' % respecto a la entrada). La señal vale unas 4 velas (1 h): si el precio ya se alejó mucho, no la persigas.</div></div>'}
  else{var last=SIGS[0];h='<div class="lc"><div class="big">⚪ Sin señal activa</div><div class="note">'+(last?'Última: '+(last.dir===1?'comprar':'vender')+' a las '+mp(last.t).lab+' ('+(last.status==='obj'?'objetivo 1:1 alcanzado':last.status==='stop'?'saltó el stop':last.status==='anulada'?'ANULADA: el precio volvió a cerrar al otro lado del nivel (falsa '+(last.res==='rup'?'ruptura':'señal')+')':'ya pasada, no se persigue')+').':'Aún no hay ninguna.')+'</div></div>';
-  if(CFG.RT){var wt=LV.filter(function(it){var P=it.e.post;return(it.e.state==='rup'||it.e.state==='rec')&&P&&P.fail<0&&P.rt<0&&CLOSED.length-1-it.e.rk<=48});h+=wt.map(function(it){var rp=it.e.state==='rup',dir=rp?it.v.side:-it.v.side;return'<div class="lc toca" style="margin-top:8px"><div class="big">🟡 '+(rp?'Ruptura':'Rechazo')+' sin retest · espera, no entres aún</div><div class="note">'+sideName(it.v.side)+' '+f(it.v.L)+': ya hay '+CFG.M+' cierres seguidos '+(dir===1?'por encima':'por debajo')+' del nivel. Falta que el precio vuelva a tocarlo y cierre '+(dir===1?'por encima':'por debajo')+': entonces saldría '+(dir===1?'COMPRAR':'VENDER')+'. Si no vuelve, es mejor no entrar. Si cierra al otro lado, era falsa.</div></div>'}).join('')}
+  var wt=LV.filter(function(it){var P=it.e.post;return(it.e.state==='rup'||it.e.state==='rec')&&P&&P.fail<0&&CLOSED.length-1-it.e.rk<=48&&!sigOf(it.v,it.e)});
+  h+=wt.map(function(it){var rp=it.e.state==='rup',dir=rp?it.v.side:-it.v.side,lowv=rp&&!volOk(it.e);
+   if(lowv)return'<div class="lc toca" style="margin-top:8px"><div class="big">🟠 Ruptura con volumen bajo · no entres</div><div class="note">'+sideName(it.v.side)+' '+f(it.v.L)+': hay '+CFG.M+' cierres seguidos '+(dir===1?'por encima':'por debajo')+' del nivel, pero '+volTxt(it.e,1)+' Sin volumen la ruptura es débil, así que no se da señal de '+(dir===1?'COMPRAR':'VENDER')+'.</div></div>';
+   if(!CFG.RT)return'';
+   return'<div class="lc toca" style="margin-top:8px"><div class="big">🟡 '+(rp?'Ruptura':'Rechazo')+' sin retest · espera, no entres aún</div><div class="note">'+sideName(it.v.side)+' '+f(it.v.L)+': ya hay '+CFG.M+' cierres seguidos '+(dir===1?'por encima':'por debajo')+' del nivel'+(rp?' con volumen ×'+f(it.e.vr,1)+' ✅':'')+'. Falta que el precio vuelva a tocarlo y cierre '+(dir===1?'por encima':'por debajo')+': entonces saldría '+(dir===1?'COMPRAR':'VENDER')+'. Si no vuelve, es mejor no entrar. Si cierra al otro lado, era falsa.</div></div>'}).join('');
   var pos=LV.filter(function(it){return it.e.state==='juego'&&Math.max(it.e.a,it.e.b)>=CFG.M-1});if(pos.length)h+=pos.map(function(it){var up=it.v.side===1,beyond=it.e.a>=CFG.M-1;return'<div class="lc toca" style="margin-top:8px"><div class="big">🟡 Posible señal</div><div class="note">'+sideName(it.v.side)+' '+f(it.v.L)+': lleva '+Math.max(it.e.a,it.e.b)+' de '+CFG.M+' cierres. Si la próxima vela cierra '+(beyond?(up?'por encima':'por debajo'):(up?'por debajo':'por encima'))+', se confirma '+(beyond?'ruptura':'rechazo')+' y saldría '+(((beyond?1:-1)*it.v.side)===1?'COMPRAR':'VENDER')+'.</div></div>'}).join('')}
  $('#sgb').innerHTML=h}
 function regUi(){var rows=LOG.slice().sort(function(a,b){return b.t-a.t}),ok=0,no=0,au=0,af=0,an=0;
@@ -179,9 +187,9 @@ function tick(){if(BUSY||document.hidden)return;BUSY=true;getK().then(function(b
   $('#stt').textContent='Datos de Binance · actualizado '+new Date().toLocaleTimeString('es-ES')+' · cada 5 s';BUSY=false}).catch(function(e){ERRN++;$('#stt').innerHTML='<span class="down">Sin conexión con Binance ('+(e.message||e)+'). Reintentando…</span>';BUSY=false})}
 setInterval(tick,5000);setInterval(function(){if(BARS.length)topUi()},1000);
 /* ---- ajustes ---- */
-$('#cN').value=CFG.N;$('#cT').value=CFG.tol;$('#cM').value=CFG.M;$('#cX').value=CFG.X;$('#cRT').checked=!!CFG.RT;
-function setCfg(){CFG.N=+$('#cN').value;CFG.tol=Math.max(0,+$('#cT').value||0);CFG.M=Math.max(2,Math.min(8,+$('#cM').value||4));CFG.X=Math.max(1,Math.min(4,+$('#cX').value||1));CFG.RT=$('#cRT').checked;sv('bn-cfg',CFG);FIRST=true;if(BARS.length){refreshAll();FIRST=false}stUi()}
-['#cN','#cT','#cM','#cX','#cRT'].forEach(function(s){$(s).addEventListener('change',setCfg)});
+$('#cN').value=CFG.N;$('#cT').value=CFG.tol;$('#cM').value=CFG.M;$('#cX').value=CFG.X;$('#cRT').checked=!!CFG.RT;$('#cV').value=CFG.VR;
+function setCfg(){CFG.N=+$('#cN').value;CFG.tol=Math.max(0,+$('#cT').value||0);CFG.M=Math.max(2,Math.min(8,+$('#cM').value||4));CFG.X=Math.max(1,Math.min(4,+$('#cX').value||1));CFG.RT=$('#cRT').checked;CFG.VR=Math.max(0,Math.min(5,+$('#cV').value||0));sv('bn-cfg',CFG);FIRST=true;if(BARS.length){refreshAll();FIRST=false}stUi()}
+['#cN','#cT','#cM','#cX','#cRT','#cV'].forEach(function(s){$(s).addEventListener('change',setCfg)});
 /* ---- ampliar ---- */
 var OV={on:false,z:100};
 function ovDraw(first){if(!OV.on)return;var sl=$('#ovb').scrollLeft;$('#ovb').innerHTML='<div style="width:'+OV.z+'%;min-width:'+(OV.z>100?0:Math.min(760,innerWidth*.98))+'px">'+chartSvg()+'</div>';$('#ovb').scrollLeft=first?1e6:sl;$('#ovp').textContent=OV.z+' %';hvRender()}
