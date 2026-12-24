@@ -26,7 +26,7 @@ label{font-size:12px;color:var(--mut)}input[type=number]{width:70px}
 </style><script>if(self!==top)document.documentElement.classList.add('emb')</script></head><body>
 <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px;background:#0b0f16;border-bottom:1px solid #2a3447;font:600 13px -apple-system,system-ui,sans-serif"><a href="inicio.html" style="background:#7c5cff;color:#fff;padding:7px 12px;border-radius:10px;text-decoration:none">🏠 Inicio</a><a href="registro.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">📒 Registro diario</a></div>
 <main>
-<h1>₿ Bitcoin: ¿rompe el máximo o el mínimo?</h1><div class="note" style="margin:-2px 0 6px">Versión 24-dic · con volumen, retest y barras de volumen bajo el gráfico</div>
+<h1>₿ Bitcoin: ¿rompe el máximo o el mínimo?</h1><div class="note" style="margin:-2px 0 6px">Versión 24-dic · con nivel previo cuando se rompe un máximo o un mínimo</div>
 <div class="note">Velas de 15 minutos de Binance (BTC/USDT), actualizadas cada 5 segundos. Se marca el último máximo y mínimo importante y se cuentan los cierres seguidos a cada lado.</div>
 <div class="warn"><b>Solo práctica y no es consejo financiero.</b> Mira la sección de estadísticas: con un año de datos esta idea no mostró ventaja una vez descontadas las comisiones.</div>
 
@@ -66,9 +66,14 @@ N32:{a:[560,39.6],h:[273,38.5],l:[287,40.8],rr:[222,.011,-.006,338,-.043,-.188],
 var CFG=ld('bn-cfg',{N:16,tol:.1,M:4,X:1,RT:true,VR:1.5});if(!CFG.X)CFG.X=1;if(CFG.RT==null)CFG.RT=true;if(CFG.VR==null)CFG.VR=1.5;
 /* ---- datos ---- */
 var URLS=['https://data-api.binance.vision/api/v3/klines','https://api.binance.com/api/v3/klines'],ui=0,BARS=[],CLOSED=[],FORM=null,LASTOK=0,ERRN=0;
-function getK(){return fetch(URLS[ui]+'?symbol=BTCUSDT&interval=15m&limit=500').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){return j.map(function(k){return[+k[0],+k[1],+k[2],+k[3],+k[4],+k[5]]})}).catch(function(e){ui=(ui+1)%URLS.length;throw e})}
+function getK(){return fetch(URLS[ui]+'?symbol=BTCUSDT&interval=15m&limit=1000').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(function(j){return j.map(function(k){return[+k[0],+k[1],+k[2],+k[3],+k[4],+k[5]]})}).catch(function(e){ui=(ui+1)%URLS.length;throw e})}
 /* ---- lógica de niveles ---- */
 function pivots(side){var N=CFG.N,cl=CLOSED,out=[],i,j;for(i=cl.length-1-N;i>=N&&out.length<2;i--){var L=side===1?cl[i][2]:cl[i][3],ok=true;for(j=i-N;j<=i+N;j++){if(j===i)continue;if(side===1?cl[j][2]>=L:cl[j][3]<=L){ok=false;break}}if(ok)out.push({side:side,L:L,i:i})}return out}
+function pivotsAll(side){var N=CFG.N,cl=CLOSED,out=[],i,j;for(i=cl.length-1-N;i>=N;i--){var L=side===1?cl[i][2]:cl[i][3],ok=true;for(j=i-N;j<=i+N;j++){if(j===i)continue;if(side===1?cl[j][2]>=L:cl[j][3]<=L){ok=false;break}}if(ok)out.push({side:side,L:L,i:i,ref:true})}return out}
+function refLevels(hs,ls){var out=[];if(!CLOSED.length)return out;var px=CLOSED[CLOSED.length-1][4];
+ if(hs.every(function(v){return v.L<=px})){var c=pivotsAll(1).filter(function(v){return v.L>px*1.0003}),b=null;c.forEach(function(v){if(!b||v.L<b.L)b=v});if(b)out.push(b)}
+ if(ls.every(function(v){return v.L>=px})){var d=pivotsAll(-1).filter(function(v){return v.L<px*.9997}),m=null;d.forEach(function(v){if(!m||v.L>m.L)m=v});if(m)out.push(m)}
+ return out}
 function evalLevel(v){var side=v.side,L=v.L,tol=CFG.tol/100,M=CFG.M,cl=CLOSED,j0=-1,k;
  var app=function(b){return side===1?b[2]>=L*(1-tol):b[3]<=L*(1+tol)};
  for(k=v.i+CFG.N+1;k<cl.length;k++)if(app(cl[k])){j0=k;break}
@@ -149,11 +154,11 @@ $('#rclr').onclick=function(){if(LOG.length&&confirm('¿Borrar todo el registro?
 $('#rcsv').onclick=function(){var rows=[['confirmada','senal','tipo','nivel','precio_nivel','entrada','stop','objetivo_1a1','estado','mi_marca']].concat(LOG.map(function(r){return[mp(r.t).lab,r.dir===1?'comprar':'vender',r.res==='rup'?'ruptura':'rechazo',sideName(r.side),r.L,r.entry,r.stop,r.t1,r.status||'',r.mine===true?'si':r.mine===false?'no':'']})),csv=rows.map(function(r){return r.map(function(c){return'"'+String(c).replace(/"/g,'""')+'"'}).join(',')}).join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='bitcoin-senales.csv';a.click()};
 function refreshAll(){levelsUi();computeSigs();logEvents();notifyNew();sigUi();$('#cv').innerHTML=chartSvg();topUi();regUi();ovDraw();hvRender()}
 /* ---- gráfico ---- */
-var LV=[],GEO={n:0,off:0,W:760,H:330,L0:6,R:62,T:14,B:20,cw:1};
+var LV=[],RLV=[],GEO={n:0,off:0,W:760,H:330,L0:6,R:62,T:14,B:20,cw:1};
 function chartSvg(){var n=Math.min(64,BARS.length),v=BARS.slice(-n),off=BARS.length-n,W=760,VH=58,H=330+VH,L0=6,R=62,T=14,B=20,GG=0,i,hi=-1e18,lo=1e18;
  v.forEach(function(b){hi=Math.max(hi,b[2]);lo=Math.min(lo,b[3])});var rng=hi-lo;
  LV.forEach(function(it){var l=it.v.L;if(l<hi+rng*.4&&l>lo-rng*.4){hi=Math.max(hi,l);lo=Math.min(lo,l)}});
- var pad=(hi-lo)*.06;hi+=pad;lo-=pad;var Y=function(p){return T+(hi-p)/(hi-lo)*(H-T-B-VH)},cw=(W-L0-R)/n,X=function(k){return L0+cw*(k+.5)};GEO={n:n,off:off,W:W,H:H,L0:L0,R:R,T:T,B:B,cw:cw,VH:VH};
+ RLV.forEach(function(v){var l=v.L;if(l<hi+rng*2.5&&l>lo-rng*2.5){hi=Math.max(hi,l);lo=Math.min(lo,l)}});var pad=(hi-lo)*.06;hi+=pad;lo-=pad;var Y=function(p){return T+(hi-p)/(hi-lo)*(H-T-B-VH)},cw=(W-L0-R)/n,X=function(k){return L0+cw*(k+.5)};GEO={n:n,off:off,W:W,H:H,L0:L0,R:R,T:T,B:B,cw:cw,VH:VH};
  var s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Velas de 15 minutos">';
  for(i=0;i<=4;i++){var p=lo+(hi-lo)*i/4;s+='<line x1="'+L0+'" x2="'+(W-R)+'" y1="'+Y(p)+'" y2="'+Y(p)+'" stroke="#2a3447" stroke-width=".5"/><text x="'+(W-R+4)+'" y="'+(Y(p)+3)+'">'+f(p)+'</text>'}
  v.forEach(function(b,k){var cx=X(k),up=b[4]>=b[1],col=up?'#26b36b':'#e5534b',fm=(off+k===BARS.length-1&&FORM);s+='<line x1="'+cx+'" x2="'+cx+'" y1="'+Y(b[2])+'" y2="'+Y(b[3])+'" stroke="'+col+'" stroke-width="1.4"/><rect x="'+(cx-cw*.42)+'" y="'+Y(Math.max(b[1],b[4]))+'" width="'+(cw*.84)+'" height="'+Math.max(1.5,Y(Math.min(b[1],b[4]))-Y(Math.max(b[1],b[4])))+'" fill="'+(fm?'none':col)+'" stroke="'+col+'" stroke-width="'+(fm?1.5:0)+'"/>';if(k%Math.ceil(n/7)===0)s+='<text x="'+cx+'" y="'+(H-5)+'" text-anchor="middle">'+mp(b[0]).hm+'</text>'});
@@ -168,13 +173,15 @@ var mv=1;v.forEach(function(b){if(b[5]>mv)mv=b[5]});s+='<line x1="'+L0+'" x2="'+
    if(P){if(P.rt>=0&&P.rt>=off){var xr=X(P.rt-off);s+='<text x="'+xr+'" y="'+(Y(l)+(P.d===1?15:-8))+'" text-anchor="middle" style="fill:#26b36b;font-weight:700">RETEST ✓</text>'}
     Object.keys(P.backc).forEach(function(k){k=+k;if(k<off)return;var b=CLOSED[k],x=X(k-off),y=it.v.side===1?Y(b[2])-9:Y(b[3])+16;s+='<text x="'+x+'" y="'+y+'" text-anchor="middle" font-weight="700" style="font-size:12px;fill:#f0b429">↩'+P.backc[k]+'</text>'});
     if(bad&&P.fail>=off)s+='<text x="'+X(P.fail-off)+'" y="'+(Y(l)+(P.d===1?-8:15))+'" text-anchor="middle" style="fill:#f0b429;font-weight:700">anulada</text>'}}});
+ RLV.forEach(function(v){var l=v.L,col=v.side===1?'#ff9d4d':'#4dd4ff',tx=sideName(v.side)+' previo '+f(l)+' · '+mp(CLOSED[v.i][0]).lab;if(l>hi||l<lo){s+='<text x="'+(L0+4)+'" y="'+(l>hi?T+10:H-B-VH-4)+'" style="fill:'+col+'">'+(l>hi?'▲ ':'▼ ')+tx+' (fuera de la vista)</text>';return}
+  s+='<line x1="'+L0+'" x2="'+(W-R)+'" y1="'+Y(l)+'" y2="'+Y(l)+'" stroke="'+col+'" stroke-width="1.3" stroke-dasharray="2 4"/><text x="'+(L0+4)+'" y="'+(Y(l)-3)+'" fill="'+col+'">'+tx+'</text>'});
  LV.forEach(function(it){sweepsOf(it.v).forEach(function(w){if(w.k<off)return;var b=BARS[w.k],x=X(w.k-off),up=it.v.side===1,y=up?Y(b[2])-(it.main?20:20):Y(b[3])+34;s+='<text x="'+x+'" y="'+y+'" text-anchor="middle" font-weight="700" style="font-size:11px;fill:#b9a6ff">'+(w.form?'¿barrido?':'BARRIDO')+'</text><text x="'+x+'" y="'+(y+(up?11:-11))+'" text-anchor="middle" style="font-size:11px;fill:#b9a6ff">'+(up?'▼':'▲')+'</text>'})});
  if(BARS.length){var pxv=BARS[BARS.length-1][4];s+='<line x1="'+L0+'" x2="'+(W-R)+'" y1="'+Y(pxv)+'" y2="'+Y(pxv)+'" stroke="#e8edf6" stroke-width=".6" stroke-dasharray="2 3"/><rect x="'+(W-R)+'" y="'+(Y(pxv)-8)+'" width="'+(R-2)+'" height="16" fill="#7c5cff"/><text x="'+(W-R+3)+'" y="'+(Y(pxv)+4)+'" style="fill:#fff;font-weight:700">'+f(pxv)+'</text>'}
  return s+'</svg>'}
 /* ---- niveles/cards ---- */
-function levelsUi(){var hs=pivots(1),ls=pivots(-1);LV=[];var out=[];
+function levelsUi(){var hs=pivots(1),ls=pivots(-1);LV=[];var out=[];RLV=refLevels(hs,ls);
  [hs,ls].forEach(function(arr){arr.forEach(function(v,q){var e=evalLevel(v);LV.push({v:v,e:e,main:q===0})})});
- $('#lv').innerHTML=LV.map(function(it){var x=verdict(it.v,it.e),e=it.e,v=it.v;return'<div class="lc '+x.cls+'"><span class="tg">'+sideName(v.side)+(it.main?' más reciente':' anterior')+'</span><div class="big">'+f(v.L)+' <span class="note">· '+mp(CLOSED[v.i][0]).lab+'</span></div><div class="big" style="margin-top:4px">'+x.t+'</div><div class="note" style="color:#c9d3e4">'+x.d+'</div><div class="note">Distancia: '+(e.dist>0?f(e.dist,2)+' % '+(v.side===1?'por debajo':'por encima')+' del nivel':f(-e.dist,2)+' % '+(v.side===1?'por encima':'por debajo')+' del nivel')+' · toques/roces: '+e.touches.length+'</div></div>'}).join('')||'<div class="note">Sin datos todavía.</div>';
+ $('#lv').innerHTML=LV.map(function(it){var x=verdict(it.v,it.e),e=it.e,v=it.v;return'<div class="lc '+x.cls+'"><span class="tg">'+sideName(v.side)+(it.main?' más reciente':' anterior')+'</span><div class="big">'+f(v.L)+' <span class="note">· '+mp(CLOSED[v.i][0]).lab+'</span></div><div class="big" style="margin-top:4px">'+x.t+'</div><div class="note" style="color:#c9d3e4">'+x.d+'</div><div class="note">Distancia: '+(e.dist>0?f(e.dist,2)+' % '+(v.side===1?'por debajo':'por encima')+' del nivel':f(-e.dist,2)+' % '+(v.side===1?'por encima':'por debajo')+' del nivel')+' · toques/roces: '+e.touches.length+'</div></div>'}).join('')+RLV.map(function(v){var px=CLOSED[CLOSED.length-1][4],dd=Math.abs(v.L/px-1)*100;return'<div class="lc"><span class="tg">'+sideName(v.side)+' previo (siguiente '+(v.side===1?'por encima':'por debajo')+')</span><div class="big">'+f(v.L)+' <span class="note">· '+mp(CLOSED[v.i][0]).lab+'</span></div><div class="note" style="color:#c9d3e4">El precio ya ha pasado los '+(v.side===1?'máximos':'mínimos')+' recientes. Este es el siguiente nivel que viene de atrás, a '+f(dd,2)+' % '+(v.side===1?'por encima':'por debajo')+' del precio. Es una referencia para el gráfico: no da señal por sí solo.</div></div>'}).join('')||'<div class="note">Sin datos todavía.</div>';
  return LV}
 /* ---- barra superior ---- */
 function topUi(){if(!BARS.length)return;var b=BARS[BARS.length-1],o=BARS[Math.max(0,BARS.length-97)][4],ch=(b[4]/o-1)*100;$('#px').textContent=f(b[4],2)+' $';$('#px').className='price '+(b[4]>=b[1]?'up':'down');$('#chg').innerHTML='24 h: <span class="'+(ch>=0?'up':'down')+'">'+(ch>=0?'+':'')+f(ch,2)+' %</span> · vela actual: '+(b[4]>=b[1]?'verde':'roja')+' ('+f(b[4]-b[1])+')';
