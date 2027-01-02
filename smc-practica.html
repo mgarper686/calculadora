@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Money Concept: aprender y practicar</title>
+<style>
+:root{--bg:#0f141d;--panel:#171e2b;--panel2:#1e2736;--ink:#e8edf6;--mut:#8b97ab;--line:#2a3447;--up:#26b36b;--down:#e5534b;--acc:#7c5cff;--gold:#f0b429;--cy:#4dd4ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,system-ui,Segoe UI,Roboto,sans-serif}
+html.emb body>div:first-child{display:none!important}
+main{max-width:900px;margin:0 auto;padding:12px 12px 80px}h1{font-size:21px;margin:8px 0 4px}h2{font-size:17px;margin:0 0 6px}h3{font-size:15px;margin:10px 0 4px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0}
+.note{font-size:13px;color:var(--mut)}.warn{background:#2a2410;border:1px solid #6b5a1c;color:#ffe9a8;border-radius:12px;padding:9px 12px;font-size:13.5px;margin:10px 0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0;position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:5}
+.tab{flex:1;min-width:100px;padding:9px 6px;border:1.5px solid var(--line);background:var(--panel);border-radius:12px;color:var(--ink);font:700 14px inherit;cursor:pointer}
+.tab.on{background:var(--acc);border-color:var(--acc);color:#fff}
+button,select,input{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 11px}button{cursor:pointer;font-weight:700}button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button.ok{border-color:#1d6b45;background:#12351f}button.bad{border-color:#7a2a26;background:#3a1b19}button:disabled{opacity:.5;cursor:default}
+svg.c{width:100%;height:auto;display:block;background:#0b0f16;border-radius:10px;touch-action:manipulation}svg.c text{font-size:11px;fill:#cfd7e6}svg.c .s{font-size:10px;fill:#8b97ab}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.q{margin:8px 0}.opts{display:grid;gap:8px;margin:8px 0}.fb{padding:8px 10px;border-radius:10px;background:#0b0f16;font-size:14px;margin-top:6px}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12.5px;font-weight:700}
+.b1{background:#12351f;color:#7be0a5;border:1px solid #1d6b45}.b2{background:#3a1b19;color:#ff9b94;border:1px solid #7a2a26}.b3{background:#3a3010;color:#ffd96b;border:1px solid #6b5a1c}.b0{background:#222a38;color:var(--mut);border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mut);font-weight:600}
+.plan{border:1.5px solid;border-radius:12px;padding:8px 10px;margin:8px 0;background:#10161f}.pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px;margin-top:6px}.pg div{background:#171e2b;border-radius:8px;padding:5px 8px}.pg span{display:block;font-size:11.5px;color:var(--mut)}.pg b{font-size:16px;font-variant-numeric:tabular-nums}
+.why{border-left:4px solid var(--acc);background:#10161f;padding:8px 12px;border-radius:0 10px 10px 0;margin:8px 0}
+.up{color:var(--up)}.down{color:var(--down)}.sec{display:none}.sec.on{display:block}
+details{margin:8px 0}summary{cursor:pointer;font-weight:700}ul{margin:6px 0;padding-left:20px}li{margin:3px 0}
+</style><script>if(self!==top)document.documentElement.classList.add('emb')</script></head><body>
+<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px;background:#0b0f16;border-bottom:1px solid #2a3447;font:600 13px -apple-system,system-ui,sans-serif"><a href="inicio.html" style="background:#7c5cff;color:#fff;padding:7px 12px;border-radius:10px;text-decoration:none">🏠 Inicio</a></div>
+<main>
+<h1>🧠 Smart Money Concept (SMC)</h1>
+<div class="note">Qué es, cómo se dibuja y cómo se practica, con ejercicios, señales de entrada sobre Bitcoin en directo y un laboratorio para comprobar con datos si funciona. Reúne tus PDF (libro de chart.wzrd, apuntes MAPS, guía de Sonarlab y conceptos básicos), la página de ICT Trading Concepts y lo que he buscado y probado.</div>
+<div class="warn"><b>Solo práctica y no es consejo financiero.</b> El SMC es una forma de leer gráficos, no una estrategia demostrada. Mira la pestaña «¿Funciona?» antes de arriesgar dinero.</div>
+<div class="tabs" id="tabs"><button class="tab on" data-t="a">📖 Aprender</button><button class="tab" data-t="e">🧭 Estudio</button><button class="tab" data-t="p">🎯 Practicar</button><button class="tab" data-t="d">🎮 Simulador</button><button class="tab" data-t="s">🚦 Señales</button><button class="tab" data-t="b">🧪 Laboratorio</button><button class="tab" data-t="l">₿ En directo</button><button class="tab" data-t="f">⚖️ ¿Funciona?</button><button class="tab" data-t="m">📝 Mi plan</button></div>
+
+<!-- APRENDER -->
+<div class="sec on" id="s-a">
+
+<div class="card"><h2>0 · Cinco palabras antes de empezar</h2>
+<ul>
+<li><b>Vela:</b> un rectangulito que resume lo que hizo el precio en un rato (15 minutos, 1 hora…). <span class="up">Verde</span> = acabó más alto de lo que empezó. <span class="down">Roja</span> = acabó más bajo. Las rayitas de arriba y abajo se llaman <b>mechas</b>: hasta dónde llegó el precio antes de volver.</li>
+<li><b>Máximo y mínimo:</b> los puntos más alto y más bajo de un tramo.</li>
+<li><b>Stop:</b> una orden que dice «si el precio llega aquí, cierra mi operación». Sirve para no perder más de lo que decidiste.</li>
+<li><b>Liquidez:</b> los sitios donde <b>mucha gente tiene puestas sus órdenes</b>, sobre todo los stops. Piensa en un puesto de mercado con cola: ahí hay muchos clientes.</li>
+<li><b>Zona:</b> en vez de una línea, un tramo de precio (de 100 a 102, por ejemplo) donde esperas que pase algo.</li></ul></div>
+
+<div class="card"><h2>1 · La idea: el león y los tomates</h2>
+<div class="why"><b>Con tomates:</b> un mayorista quiere comprar 10 000 cajas. Si las pide todas de golpe, los vendedores ven que hay mucha demanda y suben el precio. Acaba pagando mucho más caro.</div>
+<p><b>¿Por qué ocurre?</b> Para comprar necesitas que alguien te venda. Si pides mucho, tienes que ir aceptando precios cada vez más altos para encontrar vendedores. Los grandes (bancos y fondos, el «león») lo saben, así que compran <b>poco a poco</b> y <b>donde hay muchos vendedores juntos</b>.</p>
+<p><b>¿Dónde hay muchos vendedores juntos?</b> Justo cuando el precio rompe un mínimo: ahí saltan los stops de la gente que había comprado, y esos stops se convierten en ventas. Es la liquidez que el león necesita.</p>
+<p>El <b>Smart Money Concept (SMC)</b> intenta aprender a ver esas huellas para dos cosas: <b>no poner tu stop donde lo pone todo el mundo</b> y <b>entrar en el sitio donde, se supone, entran los grandes</b>. Es decir, no ser la gacela.</p>
+<p class="note">Aviso honesto: nadie ha demostrado que esas huellas sean de bancos. Es una teoría (viene del ICT, de Michael Huddleston) hecha con ideas antiguas: oferta y demanda, huecos y barridos de stops. Puede ayudarte a leer el gráfico, pero no te da ventaja garantizada.</p></div>
+
+<div class="card"><h2>2 · Las 4 fases del precio</h2>
+<div class="why"><b>Con tomates:</b> el león llena su almacén sin que se note, deja subir el precio, aprovecha un descanso para comprar un poco más y, cuando ya ha vendido, el precio cae.</div>
+<ol>
+<li><b>Consolidación</b> (el precio va de lado, en un pasillo). <i>¿Por qué?</i> El león necesita tiempo para comprar sin que suba el precio; si sube, deja de comprar barato.</li>
+<li><b>Expansión</b> (sale del pasillo con fuerza). <i>¿Por qué?</i> Cuando ya tiene lo que quería, le interesa que suba, y además llegan compradores nuevos.</li>
+<li><b>Retroceso</b> (baja un poco). <i>¿Por qué?</i> Unos se llevan sus ganancias y el león puede añadir más a mejor precio. Es el «pull back» del libro.</li>
+<li><b>Reversión</b> (cambia de dirección). <i>¿Por qué?</i> Cuando los grandes ya vendieron, nadie empuja el precio hacia arriba y empieza a caer.</li></ol>
+<svg class="c" id="c-fases" viewBox="0 0 420 260"></svg>
+<p class="note">Es lo mismo que vimos en «Leones y gacelas», con otros nombres.</p></div>
+
+<div class="card"><h2>3 · Estructura: la escalera, BOS y CHoCH</h2>
+<div class="why"><b>Imagina una escalera:</b> si el precio sube, cada escalón es más alto que el anterior, y cada hueco entre escalones también es más alto.</div>
+<ul>
+<li><b>Máximos más altos (HH) y mínimos más altos (HL):</b> la escalera sube. Mandan los compradores.</li>
+<li><b>BOS (ruptura de estructura):</b> el precio <b>cierra</b> por encima del último escalón. Quiere decir «sigue subiendo».</li>
+<li><b>CHoCH (cambio de carácter):</b> el precio <b>cierra por debajo del último hueco</b> (el último mínimo). La escalera deja de subir. Es el primer aviso de que puede empezar a bajar.</li>
+<li><b>MSS:</b> un CHoCH más serio, que viene tras varios máximos más bajos.</li></ul>
+<p><b>¿Por qué importa?</b> Es la forma más sencilla de saber quién manda: compradores o vendedores.</p>
+<p><b>¿Por qué se mira el <i>cierre</i> y no la mecha?</b> Porque una mecha puede ser una trampa (un barrido, lo verás ahora). El cierre dice dónde se quedó el precio de verdad.</p>
+<svg class="c" id="c-estructura" viewBox="0 0 420 260"></svg>
+<p class="note">En el dibujo: dos BOS suben la escalera. Luego aparece un máximo más bajo (LH) y el cierre bajo el último hueco (HL) es el CHoCH.</p></div>
+
+<div class="card"><h2>4 · Liquidez: dónde esperan los stops y cómo se barren</h2>
+<div class="why"><b>Con tomates:</b> imagina una cola de gente delante de un puesto. Si quieres comprar muchas cajas de golpe, lo más fácil es ir a donde está la cola.</div>
+<p><b>¿Dónde está la cola de órdenes?</b></p>
+<ul><li><b>Encima de un máximo:</b> ahí hay stops de gente que vendió y órdenes de gente que quiere comprar si lo rompe. Se llama <b>BSL</b>.</li>
+<li><b>Debajo de un mínimo:</b> ahí hay stops de gente que compró. Se llama <b>SSL</b>.</li>
+<li><b>Máximos o mínimos iguales:</b> dos picos al mismo nivel forman un «techo» que se ve a la legua. Todo el mundo pone el stop justo al otro lado. Es la cola más larga.</li></ul>
+<p><b>El barrido (liquidity sweep o stop hunt):</b> el precio sube un poquito por encima del techo con una mecha, salta todos esos stops y órdenes, y <b>vuelve a bajar y cierra dentro</b>.</p>
+<p><b>¿Por qué lo hace?</b> Se supone que el león necesita esa cola para vender mucho sin mover el precio. Los que compraron en la rotura le compran sus cajas. Tu PDF lo llama <b>manipulación</b>, y el <b>inducement</b> es el cebo que te anima a entrar justo antes.</p>
+<p><b>¿Qué haces con esto?</b> No pongas tu stop pegado a un nivel obvio, y no entres en una rotura sin esperar a ver si el cierre aguanta.</p>
+<svg class="c" id="c-liquidez" viewBox="0 0 420 260"></svg>
+<p class="note">Es la mecha de arriba con volumen que vimos con el león: una mecha larga y un cierre dentro.</p></div>
+
+<div class="card"><h2>5 · Order block y FVG: dónde esperar al precio</h2>
+<div class="why"><b>Con tomates:</b> el león compró muchísimo en un sitio. Si no consiguió comprar todo, todavía le quedan órdenes ahí. Cuando el precio vuelve, las ejecuta. Es como volver a la tienda donde te dejaron cosas apartadas.</div>
+<h3>Order block (OB) = la huella de compra del león</h3>
+<p><b>Qué es:</b> la <b>última vela roja</b> antes de una subida fuerte (o la última verde antes de una caída fuerte). Se marca su zona, de su mínimo a su máximo.</p>
+<p><b>¿Por qué iba a volver el precio?</b> (1) El león puede tener órdenes sin ejecutar ahí. (2) Mucha gente se quedó fuera de la subida y quiere entrar si baja a ese sitio.</p>
+<h3>Fair Value Gap (FVG) = un hueco que quedó sin llenar</h3>
+<p><b>Qué es:</b> mira tres velas seguidas. Si el <b>mínimo de la tercera</b> queda por encima del <b>máximo de la primera</b>, entre las dos hay un hueco: el precio saltó por ahí sin pararse. Ese hueco es la zona.</p>
+<p><b>¿Por qué iba a volver?</b> La idea es que el precio fue tan rápido que casi no hubo trato en ese tramo, y el mercado «vuelve a llenarlo». <b>Ojo:</b> en mis pruebas, el precio vuelve a un hueco casi siempre, pero también vuelve cuando el movimiento es al azar. Así que que vuelva no es una señal especial.</p>
+<h3>La secuencia completa (la mejor entrada, según el PDF: FVG y OB juntos)</h3>
+<ol><li>El precio <b>barre un mínimo</b> (la cola de stops).</li><li>Una vela fuerte <b>rompe la estructura</b> hacia arriba (CHoCH).</li><li>Deja un <b>FVG</b> y un <b>order block</b>.</li><li>El precio <b>vuelve</b> al FVG.</li><li>Entras con el stop <b>bajo el mínimo del order block</b>.</li></ol>
+<p><b>¿Por qué el stop ahí?</b> Si el precio pierde el order block, la idea de «el león compró aquí» ya no vale, y es mejor salir.</p>
+<svg class="c" id="c-ob" viewBox="0 0 420 260"></svg></div>
+
+<div class="card"><h2>6 · Premium y discount: rebajas y precios caros</h2>
+<div class="why"><b>Con tomates:</b> si la caja va de 100 a 110, comprar a 102 son rebajas y comprar a 109 es caro.</div>
+<p>Se coge el último tramo (del mínimo al máximo) y se divide por la mitad. Debajo de la mitad es <b>discount</b> (barato, busca compras). Encima es <b>premium</b> (caro, busca ventas). El PDF dice que la clave es comprar por debajo de 0,5.</p>
+<p><b>¿Por qué?</b> (1) Un grande no quiere comprar caro. (2) Comprando barato tu stop queda más cerca, así arriesgas menos para ganar lo mismo.</p>
+<svg class="c" id="c-pd" viewBox="0 0 420 260"></svg></div>
+
+<div class="card"><h2>7 · Cuando un bloque falla: breaker y mitigation</h2>
+<div class="why"><b>Con una puerta:</b> si empujas una puerta y se abre, al volver la puerta ya no te protege: está abierta. Pero a veces, desde el otro lado, hace de pared.</div>
+<ul>
+<li><b>Breaker block:</b> un order block que <b>falla</b>: el precio lo atraviesa. Cuando después el precio vuelve a él, hace de <b>barrera al otro lado</b>. Un order block de compra que se rompe se convierte en un techo.<br><i>¿Por qué?</i> Los que compraron ahí ya están perdiendo. Cuando el precio vuelve, muchos aprovechan para salir «sin pérdida» vendiendo, y eso frena la subida.</li>
+<li><b>Mitigation block:</b> una subida que no consigue pasar el máximo anterior y gira (un máximo más bajo).<br><i>¿Por qué importa?</i> Es una señal de que los compradores se quedaron sin fuerza.</li></ul>
+<svg class="c" id="c-breaker" viewBox="0 0 420 260"></svg></div>
+
+<div class="card"><h2>8 · Otros nombres de tu PDF, en sencillo</h2>
+<table><tbody>
+<tr><td><b>IFVG</b></td><td>Un hueco que el precio atraviesa y cierra al otro lado. Entonces funciona al revés: lo que era suelo pasa a ser techo.</td></tr>
+<tr><td><b>Liquidity void / vacuum block</b></td><td>Un salto del precio sin tratos en medio. Pasa con noticias fuertes (empleo en EE. UU., la Fed) o al abrir y cerrar la sesión.</td></tr>
+<tr><td><b>Rejection block</b></td><td>Una mecha muy larga que barre un máximo o mínimo y luego el precio gira.</td></tr>
+<tr><td><b>Propulsion block</b></td><td>Un order block que ya ha servido una vez y se vuelve a usar para seguir en la misma dirección.</td></tr>
+<tr><td><b>Reclaimed order block</b></td><td>Un bloque viejo que el precio recupera y vuelve a funcionar como apoyo o freno.</td></tr>
+<tr><td><b>Liquidez interna / externa</b></td><td>Interna = dentro del tramo (bloques y huecos). Externa = más allá de máximos y mínimos antiguos.</td></tr>
+<tr><td><b>SMT divergence</b></td><td>Dos cosas que suelen moverse juntas (por ejemplo, EUR/USD y el índice del dólar) dejan de hacerlo. Se interpreta como un barrido de stops.</td></tr>
+<tr><td><b>Orden de importancia (PDF)</b></td><td>Mitigation → Breaker → Liquidity void → FVG → Order block → Rejection block → Máximos y mínimos antiguos.</td></tr>
+</tbody></table></div>
+
+<div class="card"><h2>9 · La receta de tu PDF, con el porqué de cada paso</h2>
+<ol>
+<li><b>Mira el marco grande</b> (por ejemplo 4 h) y decide si la tendencia sube o baja.<br><i>¿Por qué?</i> Es como nadar a favor de la corriente: cuesta menos.</li>
+<li><b>Marca ahí una zona</b> (order block, hueco o FVG), mejor si coinciden varias.<br><i>¿Por qué?</i> Son los sitios donde esperas que el precio reaccione. No son líneas mágicas, son zonas de interés.</li>
+<li><b>Baja al marco pequeño y espera un barrido.</b><br><i>¿Por qué?</i> Quieres ver la trampa ya hecha antes de entrar, no ser tú el que cae en ella.</li>
+<li><b>Espera un CHoCH.</b><br><i>¿Por qué?</i> Confirma que, después del barrido, el precio de verdad cambió de lado.</li>
+<li><b>Marca el order block del marco pequeño.</b><br><i>¿Por qué?</i> Te da una entrada precisa y un stop corto.</li>
+<li><b>Espera a que el precio vuelva a esa zona.</b><br><i>¿Por qué?</i> Entras más barato y con menos riesgo. Si no vuelve, <b>no entras y no pasa nada</b>.</li>
+<li><b>Entra con el stop bajo la mecha más baja del order block</b> (al revés en una venta).<br><i>¿Por qué?</i> Si el precio lo pierde, la idea ha fallado y sales con una pérdida pequeña y conocida.</li></ol>
+<p><b>Modelos de entrada que enumera el PDF:</b> zona del marco grande, tras CHoCH y relleno de FVG, relleno de un breaker, order block y mitigation block.</p>
+<p><b>Marcos de tiempo y riesgo (PDF):</b> swing, de días: mira 4 h y entra en horas o minutos. Posicional, de semanas: mira semanal y entra en diario. Arriesga un 1 % o 2 % del capital por operación; en nuestras pruebas hemos usado un 0,5 %, que es más prudente.</p>
+<div class="why"><b>Resumen en una línea:</b> el SMC pide <b>esperar</b> a que el precio haga la trampa, confirme el cambio y vuelva a una zona, para entrar con un stop corto. Lo más útil del método es esa paciencia y calcular siempre cuánto arriesgas.</div></div>
+</div>
+
+<!-- PRACTICAR -->
+<div class="sec" id="s-p">
+<div class="card"><h2>Ejercicios: toca la vela correcta</h2>
+<div id="ex"></div></div>
+<div class="card"><h2>Simulador: una operación paso a paso</h2>
+<p class="note">Ejemplo inventado. Eliges qué harías en cada momento y verás cómo termina con dos finales distintos: uno que sale bien y otro que sale mal. Los dos son normales.</p>
+<div class="row"><span class="note">Final:</span><button id="endA" class="pri">A</button><button id="endB">B</button><button id="rst">↺ Empezar de nuevo</button></div>
+<svg class="c" id="c-sim" viewBox="0 0 420 260"></svg>
+<div id="sq"></div></div>
+</div>
+
+<!-- LIVE -->
+<div class="sec" id="s-l">
+<div class="card"><h2>Detector en Bitcoin (datos reales de Binance)</h2>
+<div class="row"><select id="liv"><option value="15m">15 minutos</option><option value="1h" selected>1 hora</option><option value="4h">4 horas</option></select><button id="lgo" class="pri">↻ Cargar</button><label class="note" style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="lau" style="width:auto">Actualizar cada 30 s</label><span class="note" id="lst"></span></div>
+<svg class="c" id="c-live" viewBox="0 0 760 420"></svg>
+<div class="note" style="margin-top:6px">Leyenda: <span class="up">▲</span> máximos y mínimos de giro · línea verde/roja = BOS/CHoCH · cajas amarillas = FVG sin rellenar · caja azul = order block · ⚑ = barrido de liquidez · línea punteada gris = equilibrio 50 %.</div></div>
+<div class="card" id="lsum"></div>
+<div class="card"><h2>Cómo detecta cada cosa (por si quieres comprobarlo)</h2>
+<ul class="note"><li><b>Giros:</b> un máximo es el más alto entre las 3 velas de antes y las 3 de después (al revés para el mínimo).</li>
+<li><b>BOS / CHoCH:</b> una vela <b>cierra</b> más allá del último giro. Si va a favor de la tendencia que traíamos, es BOS; si va en contra, es CHoCH.</li>
+<li><b>FVG:</b> tres velas cuyo primer y tercer rango no se tocan, con un tamaño de al menos un cuarto de ATR. Se dibuja mientras el precio no lo haya tocado.</li>
+<li><b>Barrido:</b> una vela supera un giro reciente con la mecha pero cierra de vuelta dentro.</li>
+<li><b>Order block:</b> la última vela contraria al comienzo del tramo que provocó la última ruptura de estructura.</li></ul>
+<p class="note">Son mis reglas y distintos programas dibujan cosas algo distintas. Úsalo para ejercitar el ojo, no como señal automática.</p></div>
+</div>
+
+<!-- FUNCIONA -->
+<div class="sec" id="s-f">
+<div class="card"><h2>¿Funciona? Lo que he probado y lo que he encontrado</h2>
+<h3>Mis pruebas con Bitcoin diario (2018-2026, unas 3 000 velas reales de Binance)</h3>
+<table><thead><tr><th>Idea</th><th>Casos</th><th>Resultado</th></tr></thead><tbody>
+<tr><td><b>¿Los FVG se rellenan?</b> Precio vuelve a la zona en 20 velas</td><td>605 huecos</td><td>77 % se revisitó. Un paseo aleatorio equivalente da algo más (≈ 88 %). Que el precio vuelva a un hueco es lo normal, no una señal especial.</td></tr>
+<tr><td><b>Barrido + cierre de vuelta</b> (20 velas), objetivo 2:1</td><td>220</td><td>−0,18 R de media (ganó el 29 %). Entrar al azar con un stop de 1 ATR dio −0,02 R.</td></tr>
+<tr><td><b>Retroceso al 50 % de un FVG a favor de tendencia</b>, objetivo 2:1</td><td>258</td><td>−0,01 R (ganó el 36 %): igual que al azar.</td></tr>
+</tbody></table>
+<p class="note">R = lo que arriesgas por operación. Con comisión del 0,1 % ida y vuelta, conservador (si toca el stop y el objetivo en la misma vela, cuenta como stop). Solo un activo, en velas diarias, y con mis definiciones. No son una prueba definitiva, pero tampoco apoyan la idea.</p>
+<h3>Pruebas de las reglas del libro (Bitcoin diario, 2018-2026, comisión 0,1 %)</h3>
+<table><thead><tr><th>Regla probada</th><th>Operaciones</th><th>Resultado por operación</th></tr></thead><tbody>
+<tr><td><b>Order block con las 4 reglas</b> (barrido, liquidez interna, sin tocar, descuento), entrada de riesgo, objetivo 2:1</td><td>5</td><td>−0,42 R. Con objetivo en el punto débil: −1,02 R. Muestra demasiado pequeña: casi nunca se dan las 4 a la vez en velas diarias.</td></tr>
+<tr><td><b>Order block sin filtros</b>, objetivo 2:1</td><td>29</td><td>−0,40 R (t = −1,8). Entrar al azar con los mismos stops: −0,02 R.</td></tr>
+<tr><td>Lo mismo entrando al 50 % de la zona / en el cierre de la vela (MAPS)</td><td>32 / 28</td><td>+0,18 R / +0,01 R. Poca muestra y cambiar la entrada hasta que salga bien es justo el error de «ajustar hasta ganar».</td></tr>
+<tr><td>Añadiendo el hueco (FVG) como filtro</td><td>26</td><td>−0,56 R: no mejora.</td></tr>
+<tr><td>Entrada con confirmación (CHoCH) en velas diarias</td><td>0</td><td>Necesita velas menores. Se prueba en el Laboratorio.</td></tr>
+<tr><td><b>Barrido del día anterior</b> con sesgo de estructura (MAPS), versión semana→día</td><td>95</td><td>−0,17 R hacia el máximo anterior (t = −1,2). Sin sesgo: −0,04 R en 190. El sesgo no aporta.</td></tr>
+</tbody></table>
+<p class="note">No pude bajar velas de 15 minutos, 1 hora o 4 horas desde donde hago las pruebas, así que esa parte la mide el Laboratorio en tu navegador. Resultados con pocas operaciones no prueban nada, a favor ni en contra.</p>
+<h3>Las propias fuentes</h3>
+<ul><li>Ninguna de las cuatro da estadísticas auditadas. Cifras como 1:240 o «20-30 % al mes» son afirmaciones.</li><li>Sonarlab vende su indicador y el libro de chart.wzrd enlaza a sus redes: son material de formación.</li><li>Lo que sí repiten todas y es sensato: riesgo pequeño y fijo, poca operativa, practicar en demo y llevar un diario.</li></ul>
+<h3>Lo que dicen otros análisis que he encontrado</h3>
+<ul>
+<li>Una revisión de <a href="https://thortradecopier.com/blog/does-ict-smart-money-concepts-work" style="color:#4dd4ff">thortradecopier.com</a> no encontró ninguna prueba revisada por expertos de que el ICT o el SMC den ventaja, y recuerda que en un paseo aleatorio la mayoría de los FVG también se vuelven a visitar.</li>
+<li>Otro autor probó reglas de SMC escritas con exactitud en cuatro años de oro y cuenta en <a href="https://www.mql5.com/en/blogs/post/785104" style="color:#4dd4ff">mql5.com</a> que los números no fueron buenos.</li>
+<li>Hay muchas webs de formación con ejemplos bonitos. Los ejemplos que se muestran se eligen mirando el gráfico <i>después</i>, y eso hace que todo parezca funcionar.</li></ul>
+<h3>Entonces, ¿para qué sirve?</h3>
+<ul><li>Para <b>leer</b> el gráfico con un vocabulario común: dónde hay stops, dónde se rompió la estructura, dónde hubo un impulso.</li>
+<li>Para practicar la paciencia: esperar el barrido, el CHoCH y el retroceso en vez de perseguir el precio.</li>
+<li>Para poner stops con lógica (más allá de un nivel claro) y calcular siempre cuánto arriesgas.</li></ul>
+<p>Lo que <b>no</b> hay que hacer es creer que «es lo que hacen los bancos». Si quieres, podemos medir cualquier regla concreta con datos reales, como hicimos con las medias.</p></div>
+</div>
+
+<!-- ESTUDIO -->
+<div class="sec" id="s-e">
+<div class="card"><h2>🧭 Ruta de estudio</h2>
+<p class="note">Reúne lo que dicen las cuatro fuentes que me pasaste (libro de chart.wzrd, apuntes MAPS, guía de Sonarlab y tu PDF de conceptos básicos) y la página de ICT Trading Concepts. Cada paso tiene su práctica. No pases al siguiente hasta que lo entiendas.</p>
+<ol>
+<li><b>Estructura:</b> máximos y mínimos, puntos fuertes y débiles, BOS y CHoCH. <button class="go" data-go="a">Aprender</button> <button class="go" data-go="p">Ejercicios</button></li>
+<li><b>Rango y precio:</b> premium, descuento y equilibrio (50 %). <button class="go" data-go="a">Aprender</button></li>
+<li><b>Liquidez:</b> dónde están los stops y por qué el precio los barre. <button class="go" data-go="a">Aprender</button></li>
+<li><b>Zona de interés:</b> order block con sus reglas, y el hueco (FVG). <button class="go" data-go="s">Ver en Bitcoin</button></li>
+<li><b>Cuándo largo y cuándo corto, paso a paso:</b> cuatro casos como si estuvieras en directo. <button class="go" data-go="d">Simulador</button></li>
+<li><b>Entrada:</b> orden límite (riesgo) o esperar el cambio de carácter (confirmación). <button class="go" data-go="s">Señales</button></li>
+<li><b>Comprobar con datos:</b> ¿esto gana dinero? <button class="go" data-go="b">Laboratorio</button> <button class="go" data-go="f">¿Funciona?</button></li>
+<li><b>Tu plan y tu diario:</b> reglas fijas antes de operar. <button class="go" data-go="m">Mi plan</button></li></ol></div>
+
+<div class="card"><h2>En lo que coinciden todas</h2><ul>
+<li><b>De arriba abajo.</b> Primero el gráfico grande (diario o 4 horas) para saber la dirección. Los retrocesos se operan en velas más pequeñas.</li>
+<li><b>Barato y caro.</b> Se dibuja el rango entre el último mínimo y el último máximo importantes. La mitad de abajo (descuento) es para comprar y la de arriba (premium) para vender.</li>
+<li><b>Liquidez.</b> Encima de los máximos y debajo de los mínimos hay stops acumulados. El precio suele ir a por ellos antes de moverse de verdad. Se entra después del barrido, no durante.</li>
+<li><b>Order block.</b> Es la última vela contraria antes de un impulso que rompe estructura. Sin esa ruptura no vale.</li>
+<li><b>Calidad.</b> Mejor si deja un hueco (FVG), si hay liquidez antes, si está en descuento o premium y si el precio no la ha tocado antes. «No todas las zonas se pueden entrar.»</li>
+<li><b>Entrada y salida.</b> Stop justo más allá de la zona. Primer objetivo en la liquidez interna (con cierre parcial y stop a break even) y segundo en la externa.</li>
+<li><b>Gestión.</b> Riesgo pequeño y fijo, pocas operaciones, no perseguir el precio, no operar todos los días.</li></ul></div>
+
+<div class="card"><h2>Dónde se contradicen (y por qué importa)</h2>
+<p class="note">Antes de medir nada hay que decidir una definición y no cambiarla. Si cada vez que algo no sale bien cambias la regla, ya no estás probando nada.</p>
+<table><thead><tr><th>Tema</th><th>Libro chart.wzrd</th><th>Apuntes MAPS</th><th>Sonarlab</th><th>ICT Trading Concepts</th></tr></thead><tbody>
+<tr><td>Order block</td><td>Última vela antes del impulso, de cualquier color, con hueco</td><td>Vela bajista de más cuerpo cerca de soporte; vale cuando su máximo se supera</td><td>Zona de más volumen tras un BOS</td><td>—</td></tr>
+<tr><td>Dónde entrar</td><td>Inicio del bloque, o al 50 %, o tras el CHoCH</td><td>Orden límite en el cierre de la vela; nunca a mercado</td><td>Límite (riesgo) o confirmación en velas menores</td><td>Cerca del último máximo válido; el máximo protegido es la invalidación</td></tr>
+<tr><td>Recompensa/riesgo</td><td>Habla de 1:10 y más</td><td>Mínimo 1:3, ideal 5:1</td><td>No fija</td><td>—</td></tr>
+<tr><td>Tras perder</td><td>Reentrar con doble confirmación</td><td>No reentrar ese día; si lo haces, con la mitad de tamaño</td><td>—</td><td>—</td></tr>
+<tr><td>Qué cuenta como ruptura</td><td>Cuerpo de vela; a veces mecha si reacciona rápido</td><td>—</td><td>Ruptura del último máximo o mínimo</td><td>Solo cuerpo que cierra, y el mínimo debe haber tomado el inducement</td></tr>
+<tr><td>Horarios</td><td>Asia, Londres y Nueva York (forex)</td><td>Sesión de bolsa de 9:15 a 15:00</td><td>Sesiones</td><td>—</td></tr></tbody></table>
+<p class="note">Todas nacieron en forex, oro e índices. Bitcoin opera 24 horas y se mueve distinto: los horarios no se pueden copiar tal cual.</p></div>
+
+<div class="card"><h2>Los conceptos, uno a uno</h2>
+<details><summary>1 · Estructura, punto fuerte y punto débil</summary>
+<p><b>En sencillo:</b> el precio sube y baja en olas. Si cada ola deja un máximo y un mínimo más altos, es alcista. El <b>punto fuerte</b> es el mínimo (en alcista) que provocó el impulso que rompió el máximo anterior: si se pierde, la idea se cae. El <b>punto débil</b> es el máximo de esa última pierna: es hacia donde el precio quiere volver.</p>
+<p><b>Regla del programa:</b> un máximo es el más alto entre las N velas de antes y de después (N = 5 por defecto). Al cerrar una vela por encima del último máximo, el mínimo más bajo entre ese máximo y la ruptura es el punto fuerte.</p>
+<p><b>Error típico:</b> llamar mínimo a cualquier rebote pequeño.</p></details>
+<details><summary>2 · BOS, CHoCH y ruptura falsa (barrido)</summary>
+<p><b>En sencillo:</b> BOS es romper un máximo en una tendencia alcista (o un mínimo en una bajista): la tendencia sigue. CHoCH es romper en contra: primer aviso de cambio. Si solo la <b>mecha</b> pasa el nivel y el cierre vuelve dentro, no es ruptura: es un barrido de stops.</p>
+<p><b>Inducement (ICT Trading Concepts):</b> un mínimo nuevo solo es «válido» cuando el retroceso posterior se lleva la liquidez que había encima de esa pierna. Hasta entonces es un mínimo interno y romperlo no cuenta como BOS.</p>
+<p><b>Regla del programa:</b> ruptura = una vela <b>cierra</b> más allá del nivel. Todavía no exige el inducement (es una mejora pendiente).</p></details>
+<details><summary>3 · Rango, premium y descuento</summary>
+<p><b>En sencillo:</b> piensa en rebajas. Dentro del rango entre el punto fuerte y el débil, la mitad de abajo es «barata» (para comprar) y la de arriba «cara» (para vender). La línea del medio es el equilibrio (50 %).</p>
+<p><b>Regla del programa:</b> equilibrio = (punto fuerte + máximo alcanzado) / 2. Una zona de compra cuenta como «en descuento» si su borde de entrada está por debajo.</p></details>
+<details><summary>4 · Liquidez: iguales, día anterior, Asia, interna y externa</summary>
+<p><b>En sencillo:</b> mucha gente pone el stop en los mismos sitios: justo bajo un mínimo, o sobre dos máximos casi iguales. Esas órdenes son «combustible». El precio suele ir a por ellas y luego gira.</p>
+<p><b>Interna:</b> máximos y mínimos pequeños dentro del rango (primer objetivo). <b>Externa:</b> los extremos del rango (objetivo grande). <b>Iguales (EQH/EQL):</b> dos o más máximos o mínimos casi en el mismo precio.</p>
+<p><b>Regla del programa:</b> iguales = dos giros a menos de 0,15 % de distancia. Día anterior = máximo y mínimo del día UTC anterior. Asia = velas de 01:00 a 07:00 UTC.</p></details>
+<details><summary>5 · Order block y sus reglas</summary>
+<p><b>En sencillo:</b> es la última vela contraria antes de un empujón fuerte. Se supone que ahí quedaron órdenes grandes sin ejecutar y el precio suele volver a «saludar».</p>
+<p><b>Las reglas del libro:</b> (1) barrió liquidez, (2) rompió estructura, (3) se formó liquidez interna antes de volver, (4) el precio no lo había tocado antes. Además, que esté en descuento (compras) o premium (ventas). Sonarlab añade el hueco (FVG).</p>
+<p><b>Regla del programa:</b> el bloque es la última vela bajista cerca del mínimo que originó la ruptura. Cada regla se puede activar o quitar en el Laboratorio para ver cuánto aporta.</p></details>
+<details><summary>6 · Hueco (FVG) y mitigación</summary>
+<p><b>En sencillo:</b> un hueco es un trozo de precio por el que el mercado pasó tan rápido que casi no se negoció. La idea es que el precio tiende a volver a rellenarlo. «Mitigar» es volver a tocar una zona.</p>
+<p><b>Ojo:</b> en mis pruebas y en las de otros, que el precio vuelva a un hueco es lo normal también en un paseo aleatorio. No es una señal por sí sola.</p></details>
+<details><summary>7 · Entradas: riesgo, confirmación y doble confirmación</summary>
+<p><b>Riesgo (RE):</b> orden límite en la zona, sin esperar nada. Más riesgo, stop algo mayor. <b>Confirmación (CE):</b> esperas a que, dentro de la zona, una vela más pequeña cierre por encima del último máximo pequeño. Stop más corto y más opciones de que no llegue. <b>Doble (DCE):</b> esperas otra ruptura más.</p>
+<p><b>Continuación o reversión:</b> el libro dice que 8 de cada 10 operaciones deberían ser a favor de la tendencia. Las reversiones solo tras barrer una zona de liquidez grande.</p></details>
+<details><summary>8 · Stop, objetivos y parciales</summary>
+<p>El stop va justo más allá de la zona (un colchón de 0,1 ATR). Primer objetivo: la liquidez interna más cercana, y ahí se cierra la mitad y se mueve el stop a tu precio de entrada. Segundo objetivo: el punto débil (el máximo grande). Antes de entrar, calcula cuánto pierdes si toca el stop.</p></details>
+<details><summary>9 · Temporalidades (combos)</summary>
+<p>Swing: estructura diaria, zona de 4 horas, confirmación de 15 minutos. Intradía: estructura de 1 hora, zona de 15 minutos, confirmación de 5. Scalping: 15, 5 y 1 minuto. El libro avisa: empieza por temporalidades grandes; en las pequeñas todo es más rápido y más difícil.</p></details>
+<details><summary>10 · Sesgo del día y barrido del día anterior (MAPS)</summary>
+<p>Si la estructura grande es alcista, se busca que el precio barra el <b>mínimo del día anterior</b>, vuelva a subir y vaya hacia el <b>máximo del día anterior</b>. En bajista, al revés. Una sola entrada al día y, si te saca el stop, no reentras.</p>
+<p><b>Regla del programa:</b> barrido del mínimo + cierre de vuelta por encima → entrada en la vela siguiente; stop bajo el mínimo del barrido; objetivo = máximo del día anterior. Se prueba en el Laboratorio.</p></details>
+<details><summary>11 · Gestión y plan</summary>
+<p>Riesgo fijo (por ejemplo 0,5 % del capital). Máximo dos pérdidas al día. Una operación abierta. Ratio mínimo 1:3 (MAPS). Tras una pérdida, reducir el tamaño a la mitad o cerrar el día. Practicar en demo y apuntar todo en un diario. Se hace en «Mi plan».</p></details>
+<details><summary>12 · Horarios y Bitcoin</summary>
+<p>Las killzones (Londres y Nueva York) y el rango de Asia nacieron en forex. Bitcoin no cierra. El Laboratorio mide si las operaciones dentro de esas franjas rinden distinto; no lo doy por hecho.</p></details></div>
+
+<div class="card"><h2>Glosario</h2>
+<table><tbody>
+<tr><td><b>HTF / LTF</b></td><td>Temporalidad alta / baja (velas grandes / pequeñas)</td></tr>
+<tr><td><b>HH · HL · LH · LL</b></td><td>Máximo más alto · mínimo más alto · máximo más bajo · mínimo más bajo</td></tr>
+<tr><td><b>BOS · CHoCH (CDC)</b></td><td>Ruptura de estructura · cambio de carácter</td></tr>
+<tr><td><b>TR</b></td><td>Rango de trabajo entre el punto fuerte y el débil</td></tr>
+<tr><td><b>Strong / Weak</b></td><td>Punto fuerte (se espera que aguante) / punto débil (objetivo)</td></tr>
+<tr><td><b>POI</b></td><td>Punto de interés: la zona donde esperas una reacción</td></tr>
+<tr><td><b>OB · FVG · INF</b></td><td>Order block · hueco de valor justo · ineficiencia</td></tr>
+<tr><td><b>EQH · EQL</b></td><td>Máximos / mínimos iguales</td></tr>
+<tr><td><b>BSL · SSL</b></td><td>Liquidez de compradores (sobre máximos) / de vendedores (bajo mínimos)</td></tr>
+<tr><td><b>IRL · ERL</b></td><td>Liquidez interna / externa al rango</td></tr>
+<tr><td><b>LG</b></td><td>Barrido de liquidez</td></tr>
+<tr><td><b>IDM</b></td><td>Inducement: la trampa que barre la liquidez de la pierna anterior</td></tr>
+<tr><td><b>PDH · PDL</b></td><td>Máximo y mínimo del día anterior</td></tr>
+<tr><td><b>RE · CE · DCE</b></td><td>Entrada de riesgo · con confirmación · con doble confirmación</td></tr>
+<tr><td><b>RR · R</b></td><td>Recompensa/riesgo · tu riesgo por operación (1 R)</td></tr>
+<tr><td><b>ATR</b></td><td>Tamaño medio de una vela reciente</td></tr>
+<tr><td><b>OTE</b></td><td>Entrada óptima: retroceso del 62 % al 79 % de la pierna</td></tr>
+<tr><td><b>SLH</b></td><td>Caza de stops (stop loss hunt)</td></tr></tbody></table></div>
+
+<div class="card"><h2>Autoevaluación</h2><p class="note">Preguntas sobre lo que dicen las fuentes. Responde antes de mirar arriba.</p><div id="qz"></div></div>
+</div>
+
+<!-- SEÑALES -->
+<div class="sec" id="s-s">
+<div class="card"><h2>🚦 Señales de entrada en Bitcoin</h2>
+<p class="note">Aplica las reglas del libro a velas reales de Binance (se descargan en tu navegador). Marca el rango, el sesgo, los order blocks con su lista de comprobación y calcula entrada, stop, objetivos y tamaño. Los ajustes están en «Parámetros» abajo.</p>
+<div class="row"><select id="sgTf"><option value="15m">15 minutos</option><option value="1h" selected>1 hora</option><option value="4h">4 horas</option><option value="1d">1 día</option></select><button id="sgGo" class="pri">↻ Cargar</button><label class="note" style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="sgAuto" style="width:auto">Actualizar cada 30 s</label><span class="note" id="sgSt"></span></div>
+<svg class="c" id="c-sg" viewBox="0 0 760 440"></svg>
+<div class="note" id="sgTap" style="margin-top:4px">Toca una vela para ver sus datos.</div>
+<div class="note" style="margin-top:6px">Leyenda: zona roja = premium (caro) · verde = descuento (barato) · línea amarilla = punto débil (objetivo) · rosa discontinua = punto fuerte · caja azul = order block que cumple las reglas · caja gris = no las cumple · líneas verdes/rojas = BOS/CHoCH · amarillas punteadas = máximos o mínimos iguales · PDH/PDL = día anterior · Asia = rango de Asia.</div></div>
+<div class="card" id="sgSum"></div>
+<div class="card" id="sgList"></div>
+<div class="card" id="sgPlan"></div>
+</div>
+
+<!-- LABORATORIO -->
+<div class="sec" id="s-b">
+<div class="card"><h2>🧪 Laboratorio: ¿esto gana dinero?</h2>
+<p class="note">Descarga años de velas de Bitcoin en tu navegador y prueba las reglas sobre el pasado, con comisión. El programa mira solo datos anteriores a cada vela (no hace trampas con el futuro). Un resultado bueno con pocas operaciones no significa nada: fíjate en el número de operaciones y en la comparación con entrar al azar.</p>
+<div class="row"><label class="note">Estrategia <select id="lbStrat"><option value="ob">Order block del libro</option><option value="pd">Barrido del día anterior (MAPS)</option></select></label>
+<label class="note">Velas <select id="lbTf"><option value="1d">1 día (semana→día)</option><option value="4h" selected>4 horas</option><option value="1h">1 hora</option><option value="15m">15 minutos</option></select></label>
+<label class="note">Días atrás <select id="lbDays"><option>180</option><option selected>365</option><option>730</option><option>1460</option><option>3000</option></select></label></div>
+<div class="row" id="lbObRow"><label class="note">Entrada <select id="lbMode"><option value="RE">Riesgo (límite en la zona)</option><option value="CE">Confirmación (CHoCH)</option></select></label>
+<label class="note">Confirmar con velas de <select id="lbLtf"><option value="none">las mismas</option><option value="1h">1 hora</option><option value="15m" selected>15 minutos</option></select></label></div>
+<div class="row"><label class="note">Mirar la salida <select id="lbExit"><option value="2R" selected>Objetivo 2:1</option><option value="1R">Objetivo 1:1</option><option value="irl">Mitad en liquidez interna + resto al punto débil</option><option value="erl">Todo al punto débil</option></select></label><button id="lbGo" class="pri">▶ Probar</button><span class="note" id="lbSt"></span></div></div>
+<div id="lbOut"></div>
+</div>
+
+<!-- MI PLAN -->
+<div class="sec" id="s-m">
+<div class="card"><h2>📝 Mi plan de trading</h2>
+<p class="note">Escríbelo antes de operar y no lo cambies a mitad de operación. Se guarda en este navegador (si tu navegador lo permite). Es una plantilla basada en las fuentes: adáptala.</p>
+<textarea id="plTxt" rows="16" style="width:100%;background:#0b0f16;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font:14px/1.5 inherit"></textarea>
+<div class="row"><button id="plSave" class="pri">Guardar</button><button id="plReset">Volver a la plantilla</button><span class="note" id="plSt"></span></div></div>
+<div class="card"><h2>✅ Lista antes de entrar</h2><p class="note">Si no puedes marcar todo, no entras. Fallarse una operación es gratis; perder dinero no.</p><div id="chk"></div></div>
+<div class="card"><h2>📒 Diario</h2>
+<div class="row"><select id="dgDir"><option>Compra</option><option>Venta</option></select><select id="dgMode"><option>RE</option><option>CE</option></select><input id="dgR" placeholder="Resultado en R (ej. -1 o 2,3)" style="width:190px"><input id="dgNote" placeholder="Nota (qué viste, qué sentiste)" style="flex:1;min-width:160px"><button id="dgAdd" class="pri">Añadir</button></div>
+<div id="dgOut"></div></div>
+</div>
+<!-- SIMULADOR PASO A PASO -->
+<div class="sec" id="s-d">
+<div class="card"><h2>🎮 Cuándo entrar en largo y cuándo en corto</h2>
+<p class="note">Resumen de lo que piden a la vez las fuentes (libro, apuntes MAPS, Sonarlab, ICT Trading Concepts). De los vídeos de Alvaro Smart Money solo he visto los títulos (zonas, barridos, «trampas», estructura que se rompe, fases de engaño y de caza): encaja con lo de abajo, pero no son sus reglas exactas. Un «no» en cualquier fila significa <b>esperar</b>.</p>
+<table><thead><tr><th>Pregunta</th><th>🟢 Largo (comprar)</th><th>🔴 Corto (vender)</th></tr></thead><tbody>
+<tr><td><b>1. Dirección</b> (gráfico grande)</td><td>Máximos y mínimos cada vez más altos, o un giro (CHoCH) al alza</td><td>Máximos y mínimos cada vez más bajos, o un giro (CHoCH) a la baja</td></tr>
+<tr><td><b>2. ¿Barato o caro?</b></td><td>Precio en la mitad baja del rango (descuento)</td><td>Precio en la mitad alta del rango (premium)</td></tr>
+<tr><td><b>3. Liquidez</b></td><td>Barrido de mínimos: la mecha pasa, el cierre vuelve dentro</td><td>Barrido de máximos: la mecha pasa, el cierre vuelve dentro</td></tr>
+<tr><td><b>4. Confirmación</b> (velas menores)</td><td>Una vela cierra sobre el último máximo pequeño</td><td>Una vela cierra bajo el último mínimo pequeño</td></tr>
+<tr><td><b>5. Entrada y stop</b></td><td>Orden límite en el order block o el hueco; stop bajo la zona</td><td>Orden límite en el order block o el hueco; stop sobre la zona</td></tr>
+<tr><td><b>6. Objetivo</b></td><td>Máximo anterior o liquidez de arriba. Ratio 2:1 o mejor</td><td>Mínimo anterior o liquidez de abajo. Ratio 2:1 o mejor</td></tr>
+</tbody></table>
+<p><b>Cuándo NO actuar:</b> en el equilibrio del rango (ni caro ni barato), sin barrido, contra la dirección del gráfico grande, si el ratio sale por debajo de 2:1, justo antes de noticias fuertes (datos de inflación, Fed), y después de perder una operación el mismo día (MAPS: no repetir, o la mitad de tamaño).</p>
+<p class="note"><b>¿Mejor hora?</b> Las fuentes dicen que los barridos se dan más en la apertura de Londres y Nueva York tras el rango asiático. En Bitcoin no está probado: el Laboratorio lo mide por tramos horarios con datos reales.</p></div>
+
+<div class="card"><h2>Simulador paso a paso</h2>
+<p class="note">Como si estuvieras delante del gráfico: solo ves las velas hasta ahora. En cada paso decides, y después salen las velas siguientes. Son gráficos inventados, sin hora ni activo, para aprender el proceso. Repítelos eligiendo otras opciones para ver qué pasa.</p>
+<div class="row" id="smSel"></div>
+<div class="note" id="smInfo"></div>
+<svg class="c" id="c-sm" viewBox="0 0 420 260"></svg>
+<div class="q" id="smQ"></div><div class="opts" id="smOpts"></div><div class="fb" id="smFb" style="display:none"></div>
+<div class="row"><button id="smNx" style="display:none">Siguiente →</button></div>
+<div id="smEnd"></div></div>
+</div>
+
+<div class="card" id="prm" style="display:none"><details><summary>⚙️ Parámetros de las reglas (afectan a Señales y al Laboratorio)</summary>
+<div class="row"><label class="note">Giro (velas a cada lado) <input id="pN" value="5" style="width:60px"></label>
+<label class="note">Entrada en <select id="pEntry"><option value="top">inicio de la zona</option><option value="mid">50 % de la zona</option><option value="close">cierre de la vela (MAPS)</option></select></label>
+<label class="note">Zona <select id="pZone"><option value="full">con mechas</option><option value="body">solo cuerpo</option></select></label></div>
+<div class="row"><label class="note">Liquidez interna mínima <input id="pIRL" value="1" style="width:50px"></label><label class="note">Colchón del stop (ATR) <input id="pBuf" value="0,1" style="width:60px"></label><label class="note">Caduca a las <input id="pAge" value="150" style="width:60px"> velas</label><label class="note">Ratio mínimo al objetivo <input id="pMinRR" value="1" style="width:50px"></label><label class="note">Comisión ida y vuelta % <input id="pFee" value="0,1" style="width:60px"></label></div>
+<div class="row"><span class="note">Reglas exigidas:</span><label class="note"><input type="checkbox" id="rSweep" checked style="width:auto"> barrido</label><label class="note"><input type="checkbox" id="rIrl" checked style="width:auto"> liquidez interna</label><label class="note"><input type="checkbox" id="rUnmit" checked style="width:auto"> sin tocar antes</label><label class="note"><input type="checkbox" id="rDisc" checked style="width:auto"> descuento/premium</label><label class="note"><input type="checkbox" id="rFvg" style="width:auto"> hueco (FVG)</label><label class="note"><input type="checkbox" id="pRev" style="width:auto"> permitir reversiones</label></div>
+<div class="row"><label class="note">Tu capital ($) <input id="pCap" value="350" style="width:80px"></label><label class="note">Riesgo por operación (%) <input id="pRisk" value="0,5" style="width:60px"></label><span class="note">Los valores por defecto son supuestos míos, cámbialos.</span></div></details></div>
+</main>
+
+<script>
+var $=function(s){return document.querySelector(s)},NS='http://www.w3.org/2000/svg';
+function fx(x){return new Intl.NumberFormat('es-ES',{maximumFractionDigits:x>=100?2:3,minimumFractionDigits:x>=100?2:3}).format(x)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+/* ---------- tabs ---------- */
+Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(b){b.onclick=function(){Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(x){x.classList.toggle('on',x===b)});['a','e','p','d','s','b','l','f','m'].forEach(function(t){$('#s-'+t).classList.toggle('on',t===b.getAttribute('data-t'))});if(b.getAttribute('data-t')==='l'&&!LIVE.loaded)loadLive()}});
+
+/* ---------- motor de gráficos ----------
+ C = [[apertura,cierre,máximo,mínimo],...]
+ A = anotaciones: {t:'h',a,b,p,txt,col,dash} línea · {t:'z',a,b,p1,p2,txt,col} zona · {t:'l',i,p,txt,col,dy} texto · {t:'m',i,p,sym,col} marca
+*/
+function chart(el,C,A,o){o=o||{};var W=o.W||420,H=o.H||260,n=o.upto||C.length,ml=6,mr=o.mr===undefined?8:o.mr,mt=18,mb=12,i,lo=1e18,hi=-1e18,s='';
+ var full=o.fit||C;for(i=0;i<full.length;i++){hi=Math.max(hi,full[i][2]);lo=Math.min(lo,full[i][3])}
+ (A||[]).forEach(function(a){if(a.t==='h'&&o.fitA!==false){hi=Math.max(hi,a.p);lo=Math.min(lo,a.p)}if(a.t==='z'&&o.fitA!==false){hi=Math.max(hi,a.p2);lo=Math.min(lo,a.p1)}});
+ var pd=(hi-lo)*.07;hi+=pd;lo-=pd;var N=o.N||full.length,bw=(W-ml-mr)/N,X=function(i){return ml+(i+.5)*bw},Y=function(p){return mt+(hi-p)/(hi-lo)*(H-mt-mb)};
+ var last=n-1;
+ (A||[]).forEach(function(a){var ia=a.t==='l'||a.t==='m'?a.i:a.a;if(ia>last)return;var b=(a.b===undefined||a.b===null)?last:Math.min(a.b,last);
+  if(a.t==='z'){s+='<rect x="'+(X(a.a)-bw/2)+'" y="'+Y(a.p2)+'" width="'+(X(b)-X(a.a)+bw+(o.ext?o.ext:0))+'" height="'+Math.max(1,Y(a.p1)-Y(a.p2))+'" fill="'+a.col+'" opacity=".22" stroke="'+a.col+'" stroke-width=".8"/>'+(a.txt?'<text x="'+(X(a.a)-bw/2+3)+'" y="'+(Y(a.p2)+11)+'" style="fill:'+a.col+'">'+esc(a.txt)+'</text>':'')}});
+ (A||[]).forEach(function(a){if(a.t==='h'&&a.a<=last){var b=(a.b===undefined||a.b===null)?last:Math.min(a.b,last);s+='<line x1="'+X(a.a)+'" x2="'+(X(b)+bw/2)+'" y1="'+Y(a.p)+'" y2="'+Y(a.p)+'" stroke="'+a.col+'" stroke-width="1.4"'+(a.dash?' stroke-dasharray="'+a.dash+'"':'')+'/>'+(a.txt?'<text x="'+(X(a.a)+4)+'" y="'+(Y(a.p)-3)+'" style="fill:'+a.col+'">'+esc(a.txt)+'</text>':'')}});
+ for(i=0;i<n;i++){var c=C[i],up=c[1]>=c[0],col=up?'#26b36b':'#e5534b',cx=X(i),st=o.hl&&o.hl[i];
+  s+='<line x1="'+cx+'" x2="'+cx+'" y1="'+Y(c[2])+'" y2="'+Y(c[3])+'" stroke="'+col+'" stroke-width="1.2"/><rect x="'+(cx-Math.max(1.2,bw*.32))+'" y="'+Math.min(Y(c[0]),Y(c[1]))+'" width="'+Math.max(2.4,bw*.64)+'" height="'+Math.max(1.2,Math.abs(Y(c[0])-Y(c[1])))+'" fill="'+col+'"'+(st?' stroke="'+(st==='ok'?'#7be0a5':'#ff9b94')+'" stroke-width="2.4"':'')+'/>'}
+ (A||[]).forEach(function(a){if(a.t==='l'&&a.i<=last)s+='<text x="'+X(a.i)+'" y="'+(Y(a.p)+(a.dy===undefined?-6:a.dy))+'" text-anchor="'+(a.anc||'middle')+'" style="fill:'+(a.col||'#cfd7e6')+'">'+esc(a.txt)+'</text>';
+  if(a.t==='m'&&a.i<=last)s+='<text x="'+X(a.i)+'" y="'+(Y(a.p)+4)+'" text-anchor="middle" style="fill:'+a.col+';font-size:14px">'+a.sym+'</text>'});
+ el.setAttribute('viewBox','0 0 '+W+' '+H);el.innerHTML=s;
+ el._pick=function(e){var r=el.getBoundingClientRect(),t=e.touches?e.touches[0]:e,x=(t.clientX-r.left)*(W/r.width),i=Math.floor((x-ml)/bw);return i>=0&&i<n?i:-1};
+ return{X:X,Y:Y,bw:bw}}
+function path(start,cl,w){var out=[],p=start;cl.forEach(function(c,k){var wu=w?w[k%w.length][0]:.35,wd=w?w[k%w.length][1]:.35;out.push([p,c,Math.max(p,c)+wu,Math.min(p,c)-wd]);p=c});return out}
+var W5=[[.3,.4],[.5,.3],[.25,.45],[.4,.2],[.35,.35]];
+
+/* ---------- escenarios ---------- */
+var S_FASES=path(100,[100.8,100.2,101.4,100.6,101.2,100.5,103,105.8,108.2,110.2,108.6,107,106,107.4,109.4,111.2,112.6,111.6,110.2,108.4,106.2,104,102.2,100.6],W5);
+var A_FASES=[{t:'z',a:0,b:5,p1:99.6,p2:102,col:'#f0b429',txt:'1 Consolidación'},{t:'l',i:8,p:110,txt:'2 Expansión',col:'#26b36b',dy:-14},{t:'z',a:10,b:12,p1:105.4,p2:109.2,col:'#4dd4ff',txt:'3 Retroceso'},{t:'l',i:20,p:107,txt:'4 Reversión',col:'#e5534b',dy:-10}];
+var S_EST=[[100,102,102.5,99.5],[102,104,104.5,101.8],[104,103,105,102.5],[103,101.5,103.2,101],[101.5,101,101.6,100.5],[101,103,103.5,100.5],[103,105.5,106,102.8],[105.5,107.5,108,105.3],[107.5,106,107.8,105.8],[106,104.5,106.2,104.2],[104.5,103.5,104.8,103.2],[103.5,105.5,106,103.3],[105.5,108.5,109,105.4],[108.5,110,110.5,108.3],[110,108.8,110.2,108.5],[108.8,109.5,110,108.4],[109.5,108,109.6,107.8],[108,106.5,108.2,106.3],[106.5,104.5,106.7,104.2],[104.5,102.8,104.7,102.5],[102.8,101.5,103,101.3],[101.5,100.5,101.7,100.3]];
+var A_EST=[{t:'l',i:2,p:105,txt:'máx',dy:-4},{t:'l',i:4,p:100.5,txt:'mín',dy:14},{t:'h',a:2,b:6,p:105,col:'#26b36b',dash:'4 3',txt:'BOS'},{t:'l',i:10,p:103.2,txt:'HL',dy:14,col:'#7be0a5'},{t:'h',a:7,b:12,p:108,col:'#26b36b',dash:'4 3',txt:'BOS'},{t:'l',i:13,p:110.5,txt:'HH',dy:-4,col:'#7be0a5'},{t:'l',i:15,p:110,txt:'LH',dy:-8,col:'#ff9b94'},{t:'h',a:10,b:19,p:103.2,col:'#e5534b',dash:'4 3',txt:'CHoCH'},{t:'m',i:19,p:102.5,sym:'▼',col:'#e5534b'}];
+var S_LIQ=[[100,101.5,102,99.8],[101.5,103,103.3,101.3],[103,102.2,104,102],[102.2,101,102.4,100.8],[101,102.4,102.6,100.7],[102.4,103.4,103.6,102.2],[103.4,102.6,104.05,102.4],[102.6,101.8,102.9,101.6],[101.8,102.8,103,101.6],[102.8,103.5,103.7,102.6],[103.5,103.8,104,103.3],[103.8,102.9,105.4,102.7],[102.9,101.5,103.1,101.3],[101.5,100,101.7,99.8],[100,98.6,100.2,98.4],[98.6,97.8,98.9,97.6]];
+var A_LIQ=[{t:'z',a:0,b:15,p1:104.1,p2:105.5,col:'#e5534b',txt:'Stops de compra (BSL)'},{t:'h',a:2,b:15,p:104,col:'#f0b429',dash:'5 3',txt:'Máximos iguales'},{t:'l',i:2,p:104,txt:'1',dy:-6},{t:'l',i:6,p:104.05,txt:'2',dy:-8},{t:'m',i:11,p:105.4,sym:'⚑',col:'#ff9b94'},{t:'l',i:11,p:105.4,txt:'Barrido',dy:-12,col:'#ff9b94'},{t:'l',i:13,p:101,txt:'Luego cae',dy:18,col:'#ff9b94'}];
+var S_OB=[[108,107.2,108.3,107],[107.2,106,107.4,105.8],[106,105.2,106.2,105],[105.2,105.8,106,105],[105.8,104.6,106,104.4],[104.6,103.6,104.8,103.4],[103.6,107,107.3,103.5],[107,109.5,109.8,106.9],[109.5,110.5,110.8,108.2],[110.5,109.5,111,109.2],[109.5,108.4,109.7,108],[108.4,107.9,108.5,107.6]];
+var S_OB_A=[[107.9,109.2,109.4,107.7],[109.2,111,111.3,109],[111,112.5,112.8,110.8],[112.5,111.8,112.7,111.5],[111.8,113.5,113.8,111.6],[113.5,115,115.3,113.2]];
+var S_OB_B=[[107.9,106.5,108,106.3],[106.5,105,106.6,104.8],[105,103.8,105.2,103.5],[103.8,102.6,103.9,102.4],[102.6,101.5,102.8,101.3],[101.5,100.6,101.7,100.4]];
+var OBZ=function(upto){return[{t:'h',a:3,b:null,p:106,col:'#f0b429',dash:'4 3',txt:'Último máx. menor'},{t:'z',a:5,b:null,p1:103.4,p2:104.8,col:'#4dd4ff',txt:'Order block'},{t:'m',i:5,p:103.1,sym:'⚑',col:'#ff9b94'},{t:'l',i:5,p:103.1,txt:'Barrido',dy:14,col:'#ff9b94'},{t:'l',i:6,p:107.4,txt:'CHoCH',dy:-8,col:'#7be0a5'},{t:'z',a:8,b:null,p1:107.3,p2:108.2,col:'#f0b429',txt:'FVG'}]};
+var S_PD=path(102,[103,106,108,107,105,103,101,102,104,107,109,108,106,104,102],W5);
+var A_PD=[{t:'z',a:0,b:14,p1:105,p2:110.6,col:'#e5534b',txt:'PREMIUM (caro) · busca ventas'},{t:'z',a:0,b:14,p1:99.5,p2:105,col:'#26b36b',txt:'DISCOUNT (barato) · busca compras'},{t:'h',a:0,b:14,p:105,col:'#cfd7e6',dash:'4 3',txt:'Equilibrio 50 %'}];
+var S_BRK=[[102,101,102.3,100.8],[101,100.2,101.2,100],[100.2,102.5,102.7,100.1],[102.5,104,104.2,102.4],[104,103,104.1,102.8],[103,101.5,103.1,101.3],[101.5,100.6,101.6,100.4],[100.6,99.4,100.8,99.2],[99.4,98,99.6,97.8],[98,96.8,98.2,96.5],[96.8,98.2,98.4,96.7],[98.2,99.6,99.8,98],[99.6,100.6,100.9,99.5],[100.6,99.2,100.8,99],[99.2,97.6,99.4,97.4],[97.6,96,97.8,95.8]];
+var A_BRK=[{t:'z',a:1,b:7,p1:100,p2:101.2,col:'#26b36b',txt:'Order block alcista'},{t:'m',i:7,p:99,sym:'✖',col:'#ff9b94'},{t:'l',i:7,p:99,txt:'Falla (cierra debajo)',dy:16,col:'#ff9b94',anc:'start'},{t:'z',a:8,b:15,p1:100,p2:101.2,col:'#e5534b',txt:'Breaker: ahora es resistencia'},{t:'l',i:13,p:101,txt:'Rechazo',dy:-12,col:'#ff9b94'}];
+
+/* ---------- dibujo de las lecciones ---------- */
+chart($('#c-fases'),S_FASES,A_FASES);chart($('#c-estructura'),S_EST,A_EST);chart($('#c-liquidez'),S_LIQ,A_LIQ);
+(function(){var C=S_OB.concat(S_OB_A),A=OBZ().concat([{t:'h',a:11,b:null,p:103.2,col:'#e5534b',dash:'5 3',txt:'Stop'},{t:'h',a:11,b:null,p:107.9,col:'#4dd4ff',txt:'Entrada'},{t:'m',i:11,p:107.9,sym:'●',col:'#4dd4ff'},{t:'h',a:11,b:null,p:117.3,col:'#26b36b',dash:'2 3',txt:'Objetivo 2:1'}]);chart($('#c-ob'),C,A,{fit:S_OB.concat(S_OB_A)})})();
+chart($('#c-pd'),S_PD,A_PD);chart($('#c-breaker'),S_BRK,A_BRK);
+
+/* ---------- ejercicios ---------- */
+var EX=[{q:'Toca la vela del <b>CHoCH</b> (el cierre que rompe el último mínimo y avisa del cambio).',C:S_EST,ok:19,msg:'Esa vela cierra por debajo del mínimo anterior (103,2) tras unos máximos más bajos. Es la primera señal contra la tendencia.',A:[{t:'h',a:10,b:null,p:103.2,col:'#8b97ab',dash:'4 3',txt:'último mínimo'}]},
+{q:'Toca la vela donde hay un <b>barrido de liquidez</b> (la mecha pasa el nivel y el cierre vuelve dentro).',C:S_LIQ,ok:11,msg:'La mecha sube hasta 105,4 por encima de los máximos iguales (104) pero cierra en 102,9. Eso suele activar los stops de compra.',A:[{t:'h',a:2,b:null,p:104,col:'#f0b429',dash:'5 3',txt:'máximos iguales'}]},
+{q:'Toca la vela que es el <b>order block</b> alcista (la última roja antes del impulso).',C:S_OB.concat(S_OB_A),ok:5,msg:'Es la última vela bajista antes de la vela fuerte que rompe hacia arriba. Su zona va de 103,4 a 104,8.',A:[]},
+{q:'Toca la vela <b>central</b> del <b>Fair Value Gap</b> (la vela del impulso que deja el hueco).',C:S_OB.concat(S_OB_A),ok:7,msg:'El máximo de la vela 7 (107,3) queda por debajo del mínimo de la vela 9 (108,2): el hueco es el que hay entre las dos.',A:[]},
+{q:'Toca la vela donde el precio <b>entra en el FVG</b> (primera vuelta al hueco).',C:S_OB.concat(S_OB_A),ok:11,msg:'El precio vuelve y toca la zona 107,3–108,2. Ahí es donde la receta pide entrar, con el stop bajo el order block.',A:[{t:'z',a:8,b:null,p1:107.3,p2:108.2,col:'#f0b429',txt:'FVG'}]}];
+var exi=0,exDone=false,exScore=0;
+function exRender(){var e=EX[exi],h={};$('#ex').innerHTML='<div class="note">Ejercicio '+(exi+1)+' de '+EX.length+' · aciertos: '+exScore+'</div><div class="q">'+e.q+'</div><svg class="c" id="c-ex" viewBox="0 0 420 260"></svg><div class="fb" id="exfb">Toca una vela del gráfico.</div><div class="row"><button id="exn" disabled>'+(exi<EX.length-1?'Siguiente →':'Reiniciar')+'</button></div>';exDone=false;
+ var el=$('#c-ex');chart(el,e.C,e.A);var pk=function(ev){if(exDone)return;var i=el._pick(ev);if(i<0)return;var h={};if(i===e.ok){exScore++;exDone=true;h[i]='ok';$('#exfb').innerHTML='✅ <b>¡Correcto!</b> '+e.msg}else{h[i]='bad';$('#exfb').innerHTML='❌ Esa no es. Pista: '+(e.h?e.h:exi===0?'busca el cierre bajo el último mínimo.':exi===1?'busca una mecha larga por encima de los máximos iguales.':exi===2?'la última vela roja antes del impulso alcista.':exi===3?'es la vela fuerte del medio de las tres.':'el primer retroceso después del impulso.')}
+  chart(el,e.C,e.A,{hl:h});if(exDone)$('#exn').disabled=false};
+ el.addEventListener('click',pk);$('#exn').onclick=function(){if(exi<EX.length-1)exi++;else{exi=0;exScore=0}exRender()}}
+exRender();
+
+/* ---------- simulador ---------- */
+var SIM={end:'A',k:0};
+var SQ=[{upto:6,q:'La vela 6 acaba de llevar el precio por debajo del mínimo anterior con la mecha, y ha cerrado otra vez por encima. ¿Qué haces?',o:[['Vender ya: el precio rompió el mínimo.',0,'Los stops de venta ya se activaron (barrido). Vender ahí es lo que hacen todos, y es donde suele girar.'],['Esperar a ver un cambio de carácter (CHoCH) antes de hacer nada.',1,'Correcto. El barrido solo avisa. Hace falta que luego el precio rompa la estructura hacia arriba.'],['Comprar ya, sin más confirmación.',0,'Es muy pronto: el barrido por sí solo no confirma nada.']]},
+{upto:9,q:'La vela 7 cerró por encima del último máximo menor (CHoCH) y dejó un hueco FVG con la vela 9. El order block es la vela 6. ¿Qué haces?',o:[['Comprar la vela 9, en lo más alto del impulso.',0,'Es perseguir el precio. El stop quedaría lejísimos o sería minúsculo.'],['Esperar que el precio vuelva al FVG o al order block.',1,'Correcto. Entrar en el retroceso permite un stop corto, pero si el precio no vuelve te quedas sin operación y es normal.'],['Vender, porque ya subió mucho.',0,'Iría contra el cambio de carácter alcista.']]},
+{upto:12,q:'El precio vuelve y entra en el FVG (vela 12). Entras en 107,9. ¿Dónde pones el stop?',o:[['Dentro del propio FVG, muy cerca de la entrada (107,5).',0,'Demasiado ajustado: cualquier mecha lo salta y es justo lo que el barrido hace.'],['Bajo el mínimo del order block, en 103,2.',1,'Correcto, según la receta del PDF. El riesgo es de 4,7 puntos: con un 0,5 % de tu capital en riesgo, la cantidad se ajusta a eso.'],['Sin stop, ya volverá.',0,'Nunca. Sin stop, una operación mala puede liquidar el capital.']]}];
+function simRender(){var ep=SIM.end==='A'?S_OB_A:S_OB_B,C=S_OB.concat(ep),st=SIM.k,el=$('#c-sim'),upto=st<SQ.length?SQ[st].upto:C.length,A=OBZ();
+ if(st>=SQ.length)A=A.concat([{t:'h',a:11,b:null,p:103.2,col:'#e5534b',dash:'5 3',txt:'Stop 103,2'},{t:'h',a:11,b:null,p:107.9,col:'#4dd4ff',txt:'Entrada 107,9'},{t:'h',a:11,b:null,p:112.6,col:'#26b36b',dash:'2 3',txt:'Objetivo 1:1'},{t:'h',a:11,b:null,p:117.3,col:'#26b36b',dash:'2 3',txt:'Objetivo 2:1'}]);
+ chart(el,C,A,{upto:upto,fit:S_OB.concat(S_OB_A,S_OB_B),N:S_OB.length+6});
+ var h='';if(st<SQ.length){var q=SQ[st];h='<div class="q"><b>Paso '+(st+1)+' de '+SQ.length+':</b> '+q.q+'</div><div class="opts">'+q.o.map(function(o,j){return'<button data-j="'+j+'">'+o[0]+'</button>'}).join('')+'</div><div class="fb" id="sfb">Elige una opción.</div>'}
+ else{var a=SIM.end==='A';h='<div class="fb"><b>Final '+SIM.end+':</b> '+(a?'el precio sube hasta 115. Pasa el objetivo 1:1 (112,6) y se queda a un paso del 2:1 (117,3): una operación ganadora de más de 1 R.':'el precio no aguanta, baja, rompe el order block y toca el stop en 103,2. Pierdes 1 R, que es lo que decidiste arriesgar.')+'</div><p class="note">Las dos operaciones eran «correctas» según la receta. Por eso importa arriesgar poco en cada una (0,5-1 % del capital) y no depender de una sola. Prueba el otro final con los botones A y B.</p>'}
+ $('#sq').innerHTML=h;Array.prototype.forEach.call(document.querySelectorAll('#sq [data-j]'),function(b){b.onclick=function(){var o=SQ[SIM.k].o[+b.getAttribute('data-j')];$('#sfb').innerHTML=(o[1]?'✅ ':'❌ ')+o[2];Array.prototype.forEach.call(document.querySelectorAll('#sq [data-j]'),function(x){x.disabled=true});b.classList.add(o[1]?'ok':'bad');if(o[1]){var nx=document.createElement('button');nx.className='pri';nx.textContent='Continuar →';nx.onclick=function(){SIM.k++;simRender()};$('#sq').appendChild(nx)}else{var rt=document.createElement('button');rt.textContent='Probar otra vez';rt.onclick=simRender;$('#sq').appendChild(rt)}}})}
+$('#endA').onclick=function(){SIM.end='A';$('#endA').classList.add('pri');$('#endB').classList.remove('pri');simRender()};$('#endB').onclick=function(){SIM.end='B';$('#endB').classList.add('pri');$('#endA').classList.remove('pri');simRender()};$('#rst').onclick=function(){SIM.k=0;simRender()};
+simRender();
+
+/* ---------- detector en directo ---------- */
+var LIVE={loaded:false,timer:null};
+function atr(K,n){var s=0,m=Math.min(n,K.length-1),i;for(i=K.length-m;i<K.length;i++)s+=Math.max(K[i][2]-K[i][3],Math.abs(K[i][2]-K[i-1][4]),Math.abs(K[i][3]-K[i-1][4]));return s/m}
+function detect(K){var n=K.length,N=3,piv=[],i,j,ev=[],fv=[],sw=[],ob=[],a=atr(K,14);
+ for(i=N;i<n-N;i++){var ph=true,pl=true;for(j=1;j<=N;j++){if(K[i][2]<=K[i-j][2]||K[i][2]<=K[i+j][2])ph=false;if(K[i][3]>=K[i-j][3]||K[i][3]>=K[i+j][3])pl=false}
+  if(ph)piv.push({i:i,t:'H',p:K[i][2],conf:i+N});if(pl)piv.push({i:i,t:'L',p:K[i][3],conf:i+N})}
+ piv.sort(function(x,y){return x.conf-y.conf||x.i-y.i});
+ var pp=0,lastH=null,lastL=null,trend=0,b;
+ for(b=0;b<n;b++){while(pp<piv.length&&piv[pp].conf<=b){if(piv[pp].t==='H')lastH=piv[pp];else lastL=piv[pp];pp++}
+  if(lastH&&!lastH.br&&K[b][4]>lastH.p){lastH.br=true;ev.push({b:b,dir:1,type:trend>=0?'BOS':'CHoCH',lvl:lastH.p,from:lastH.i});trend=1}
+  else if(lastL&&!lastL.br&&K[b][4]<lastL.p){lastL.br=true;ev.push({b:b,dir:-1,type:trend<=0?'BOS':'CHoCH',lvl:lastL.p,from:lastL.i});trend=-1}}
+ for(i=2;i<n;i++){var g;if(K[i][3]>K[i-2][2]){g={i:i,dir:1,lo:K[i-2][2],hi:K[i][3]}}else if(K[i][2]<K[i-2][3]){g={i:i,dir:-1,lo:K[i][2],hi:K[i-2][3]}}else continue;
+  if(g.hi-g.lo<.25*a)continue;g.st='open';for(j=i+1;j<n;j++){if(g.dir>0){if(K[j][3]<=g.lo){g.st='filled';break}if(K[j][3]<g.hi)g.st='part'}else{if(K[j][2]>=g.hi){g.st='filled';break}if(K[j][2]>g.lo)g.st='part'}}
+  if(g.st!=='filled')fv.push(g)}
+ var used={};for(b=N+3;b<n;b++){var cH=piv.filter(function(p){return p.t==='H'&&p.conf<b&&p.i>b-40&&!used[p.i+'H']}).slice(-2),cL=piv.filter(function(p){return p.t==='L'&&p.conf<b&&p.i>b-40&&!used[p.i+'L']}).slice(-2);
+  cH.forEach(function(p){if(K[b][2]>p.p&&K[b][4]<p.p){used[p.i+'H']=1;sw.push({b:b,dir:-1,p:p.p})}});cL.forEach(function(p){if(K[b][3]<p.p&&K[b][4]>p.p){used[p.i+'L']=1;sw.push({b:b,dir:1,p:p.p})}})}
+ ev.slice(-3).forEach(function(e){var s=null,q;for(q=piv.length-1;q>=0;q--){var p=piv[q];if(p.conf<=e.b&&p.t===(e.dir>0?'L':'H')){s=p;break}}if(!s)return;var k=s.i,bear=function(c){return c[4]<c[1]},bull=function(c){return c[4]>c[1]};var want=e.dir>0?bear:bull,f=-1,t;for(t=k;t>=Math.max(0,k-3);t--){if(want(K[t])){f=t;break}}if(f<0)f=k;ob.push({i:f,dir:e.dir,lo:K[f][3],hi:K[f][2],b:e.b})});
+ var hs=piv.filter(function(p){return p.t==='H'}).slice(-1)[0],ls=piv.filter(function(p){return p.t==='L'}).slice(-1)[0];
+ return{piv:piv,ev:ev,fv:fv,sw:sw,ob:ob,trend:trend,a:a,hs:hs,ls:ls}}
+function loadLive(){var iv=$('#liv').value;$('#lst').textContent='Cargando…';
+ fetch('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval='+iv+'&limit=500').then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){var now=Date.now(),K=j.filter(function(k){return k[6]<now}).map(function(k){return[k[0],+k[1],+k[2],+k[3],+k[4],+k[5]]});LIVE.loaded=true;renderLive(K,iv)}).catch(function(e){$('#lst').innerHTML='<span class="down">No pude descargar datos de Binance ('+esc(e.message||e)+').</span>'})}
+function renderLive(K,iv){var d=detect(K),n=K.length,SH=Math.min(130,n),s0=n-SH,A=[],price=K[n-1][4],a=d.a;
+ var C=K.slice(s0).map(function(k){return[k[1],k[4],k[2],k[3]]}),ix=function(i){return i-s0};
+ d.piv.forEach(function(p){if(p.i>=s0)A.push({t:'l',i:ix(p.i),p:p.p,txt:p.t==='H'?'▾':'▴',col:'#8b97ab',dy:p.t==='H'?-3:11})});
+ d.fv.forEach(function(g){if(g.i-2<s0-20)return;A.push({t:'z',a:Math.max(0,ix(g.i-1)),b:null,p1:g.lo,p2:g.hi,col:g.st==='open'?'#f0b429':'#a58a3a',txt:''})});
+ d.ob.forEach(function(o){A.push({t:'z',a:Math.max(0,ix(o.i)),b:null,p1:o.lo,p2:o.hi,col:'#4dd4ff',txt:'OB '+(o.dir>0?'alcista':'bajista')})});
+ d.ev.slice(-4).forEach(function(e){if(e.b<s0)return;var col=e.dir>0?'#26b36b':'#e5534b';A.push({t:'h',a:Math.max(0,ix(e.from)),b:ix(e.b),p:e.lvl,col:col,dash:'4 3',txt:e.type+(e.dir>0?' ↑':' ↓')})});
+ d.sw.slice(-4).forEach(function(s){if(s.b>=s0)A.push({t:'m',i:ix(s.b),p:K[s.b][s.dir>0?3:2],sym:'⚑',col:s.dir>0?'#7be0a5':'#ff9b94'})});
+ var eq=null;if(d.hs&&d.ls){eq=(d.hs.p+d.ls.p)/2;A.push({t:'h',a:0,b:null,p:eq,col:'#8b97ab',dash:'3 4',txt:'50 %'})}
+ chart($('#c-live'),C,A,{W:760,H:420,mr:70});
+ var s='',lastEv=d.ev.length?d.ev[d.ev.length-1]:null,bias=d.trend;
+ s+='<h2>Qué diría la receta ahora ('+iv+')</h2>';
+ s+='<p>Precio: <b>'+fx(price)+'</b> · Tendencia según la última ruptura: '+(bias>0?'<span class="badge b1">alcista</span>':bias<0?'<span class="badge b2">bajista</span>':'<span class="badge b0">sin definir</span>')+(lastEv?' · Última ruptura: <b>'+lastEv.type+' '+(lastEv.dir>0?'al alza':'a la baja')+'</b> ('+new Date(K[lastEv.b][0]).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+')':'')+'</p>';
+ if(eq){var zone=price>eq?'PREMIUM (por encima del 50 %: caro)':'DISCOUNT (por debajo del 50 %: barato)';s+='<p>Rango de referencia: máximo '+fx(d.hs.p)+' · mínimo '+fx(d.ls.p)+' · equilibrio '+fx(eq)+'. El precio está en <b>'+zone+'</b>.</p>'}
+ var cand=null;
+ if(bias>0){cand=d.fv.filter(function(g){return g.dir>0&&g.hi<price}).map(function(g){return{lo:g.lo,hi:g.hi,k:'FVG alcista'}}).concat(d.ob.filter(function(o){return o.dir>0&&o.hi<price}).map(function(o){return{lo:o.lo,hi:o.hi,k:'order block alcista'}}));cand.sort(function(x,y){return y.hi-x.hi});cand=cand[0]}
+ else if(bias<0){cand=d.fv.filter(function(g){return g.dir<0&&g.lo>price}).map(function(g){return{lo:g.lo,hi:g.hi,k:'FVG bajista'}}).concat(d.ob.filter(function(o){return o.dir<0&&o.lo>price}).map(function(o){return{lo:o.lo,hi:o.hi,k:'order block bajista'}}));cand.sort(function(x,y){return x.lo-y.lo});cand=cand[0]}
+ if(cand){var buy=bias>0,entry=buy?cand.hi:cand.lo,stop=buy?cand.lo-.25*a:cand.hi+.25*a,risk=Math.abs(entry-stop),t1=entry+(buy?1:-1)*risk,t2=entry+(buy?2:-2)*risk,liq=buy?d.hs.p:d.ls.p,col=buy?'#26b36b':'#e5534b';
+  s+='<div class="plan" style="border-color:'+col+'"><b style="color:'+col+'">'+(buy?'🟢 Zona de COMPRA a vigilar':'🔴 Zona de VENTA a vigilar')+'</b> · '+cand.k+' entre '+fx(cand.lo)+' y '+fx(cand.hi)+'<div class="pg"><div><span>Entrada en el borde</span><b>'+fx(entry)+'</b></div><div><span>Stop</span><b style="color:#e5534b">'+fx(stop)+'</b></div><div><span>Objetivo 1:1</span><b>'+fx(t1)+'</b></div><div><span>Objetivo 2:1</span><b>'+fx(t2)+'</b></div><div><span>Liquidez al otro lado</span><b>'+fx(liq)+'</b></div></div><div class="note">Riesgo '+fx(risk/entry*100)+' % del precio ('+fx(risk/a)+' ATR). '+(risk/a>3?'<b style="color:#f0b429">Stop lejano (más de 3 ATR): mejor esperar un retroceso más corto.</b> ':'')+'Esto es solo una zona: la receta pide ver antes un barrido y un CHoCH en un marco más pequeño (por ejemplo 1-5 minutos) y que el precio vuelva a ella. No entres solo por tocarla.</div></div>'}
+ else s+='<p class="note">Ahora mismo no hay un FVG sin rellenar ni un order block en el lado correcto del precio. Sin zona clara, la receta dice: esperar.</p>';
+ s+='<p class="note">Detectado en las últimas '+n+' velas: '+d.ev.length+' rupturas, '+d.fv.length+' FVG abiertos, '+d.sw.length+' barridos. Última vela cerrada: '+new Date(K[n-1][0]).toLocaleString('es-ES')+'.</p><p class="note"><b>Solo práctica y no es consejo financiero.</b></p>';
+ $('#lsum').innerHTML=s;$('#lst').textContent='Actualizado '+new Date().toLocaleTimeString('es-ES')}
+$('#lgo').onclick=loadLive;$('#liv').onchange=loadLive;
+$('#lau').onchange=function(){clearInterval(LIVE.timer);if($('#lau').checked)LIVE.timer=setInterval(loadLive,30000)};
+</script><script>
+/* Motor de reglas "SMC del libro" (estructura, strong/weak, TR, OB con 4 reglas, entradas RE/CE).
+   Solo reglas mecanicas: todo se decide con datos conocidos hasta la vela actual (sin mirar el futuro).
+   Las velas son {t,o,h,l,c}. El lado bajista se calcula invirtiendo el precio (-precio) y reutilizando el alcista. */
+(function(root){
+'use strict';
+
+function ATR(B,n){
+  n=n||14; var a=new Array(B.length).fill(0), s=0;
+  for(var i=0;i<B.length;i++){
+    var tr = i===0 ? B[i].h-B[i].l : Math.max(B[i].h-B[i].l, Math.abs(B[i].h-B[i-1].c), Math.abs(B[i].l-B[i-1].c));
+    if(i<n){ s+=tr; a[i]=s/(i+1); } else a[i]=(a[i-1]*(n-1)+tr)/n;
+  }
+  return a;
+}
+function invert(B){ return B.map(function(b){ return {t:b.t,o:-b.o,h:-b.l,l:-b.h,c:-b.c}; }); }
+
+var DEF={
+  N:5,            // velas a cada lado para confirmar un maximo/minimo (swing)
+  sweepLook:40,   // cuantas velas atras busca el minimo que el OB barrio
+  maxAge:150,     // un OB caduca si no vuelve en tantas velas
+  minIRL:1,       // minimos internos (liquidez interna) exigidos por encima del OB
+  buf:0.1,        // colchon del stop en ATR
+  entry:'top',    // 'top' = inicio del OB, 'mid' = 50 %
+  zone:'full',    // 'full' = con mechas, 'body' = solo cuerpo
+  mode:'RE',      // 'RE' = entrada de riesgo, 'CE' = con confirmacion (CDC)
+  ceWait:10,      // velas que espera el CDC tras tocar el OB
+  n2:2,           // swing pequeno para el CDC
+  minRR:1,        // R minimo hasta el objetivo grande
+  maxHold:150,    // salida por tiempo
+  feeRT:0.001,    // coste ida y vuelta (0,1 %)
+  req:{sweep:true,irl:true,unmit:true,disc:true,fvg:false},
+  cont:true, rev:false   // continuacion (libro: 8 de cada 10) / reversion
+};
+
+function lb(A,t){ var lo=0,hi=A.length; while(lo<hi){ var m=(lo+hi)>>1; if(A[m].t<t) lo=m+1; else hi=m; } return lo; }
+function pivots(B,N){
+  var n=B.length, PH=new Array(n).fill(false), PL=new Array(n).fill(false);
+  for(var i=N;i<n-N;i++){
+    var hh=true,hl=true;
+    for(var x=1;x<=N;x++){
+      if(!(B[i].h>B[i-x].h)) hh=false;
+      if(!(B[i].h>=B[i+x].h)) hh=false;
+      if(!(B[i].l<B[i-x].l)) hl=false;
+      if(!(B[i].l<=B[i+x].l)) hl=false;
+      if(!hh&&!hl) break;
+    }
+    PH[i]=hh; PL[i]=hl;
+  }
+  return {PH:PH,PL:PL};
+}
+
+/* Simulacion de una operacion larga ya abierta. Devuelve R (sin costes) y vela de salida. */
+function simLong(B,from,fill,stop,tp1,tp2,kind,maxHold,skipTp0){
+  var risk=fill-stop, n=B.length, end=Math.min(n-1,from+maxHold);
+  var be=false, half=false, r1=0;
+  var tgt = kind==='erl'?tp2 : kind==='2R'?fill+2*risk : kind==='1R'?fill+risk : tp2;
+  for(var x=from;x<=end;x++){
+    var b=B[x], st = (kind==='irl'&&half)? fill : stop, noTp=(skipTp0&&x===from);
+    if(b.l<=st){
+      var px = b.o<st? b.o : st;
+      var rr=(px-fill)/risk;
+      if(kind==='irl'&&half) return {i:x,r:0.5*r1+0.5*rr};
+      return {i:x,r:rr};
+    }
+    if(kind==='irl'){
+      if(noTp) continue;
+      if(!half && b.h>=tp1){ half=true; r1=(tp1-fill)/risk; if(b.h>=tp2){ return {i:x,r:0.5*r1+0.5*((tp2-fill)/risk)}; } continue; }
+      if(half && b.h>=tp2) return {i:x,r:0.5*r1+0.5*((tp2-fill)/risk)};
+    } else if(!noTp && b.h>=tgt){ return {i:x,r:(tgt-fill)/risk}; }
+  }
+  var last=B[end].c, rr2=(last-fill)/risk;
+  if(kind==='irl'&&half) return {i:end,r:0.5*r1+0.5*rr2};
+  return {i:end,r:rr2};
+}
+
+/* Analiza en sentido alcista. Devuelve eventos, OB (setups) y operaciones candidatas. */
+function scanBull(B,opt){
+  var o=Object.assign({},DEF,opt||{}); o.req=Object.assign({},DEF.req,(opt&&opt.req)||{});
+  var n=B.length, N=o.N, atr=ATR(B,14), P=pivots(B,N), P2=pivots(B,o.n2), P2L=o.ltf?pivots(o.ltf,o.n2):null;
+  var highs=[], lows=[], events=[], setups=[], cands=[], act=[];
+  var trend=0, top=null, slCur=null;
+  for(var k=0;k<n;k++){
+    var i=k-N;
+    if(i>=N){
+      if(P.PH[i]){ var pv={i:i,p:B[i].h}; highs.push(pv); if(trend===1){ if(!top||pv.p>=top.p) top=pv; } else top=pv; }
+      if(P.PL[i]) lows.push({i:i,p:B[i].l});
+    }
+    /* ruptura alcista (BOS si ya era alcista, CDC si venia de bajista) */
+    if(top && top.i<k && B[k].c>top.p){
+      var s=top.i; for(var x=top.i;x<=k;x++){ if(B[x].l<B[s].l) s=x; }
+      var was=trend, noPull=(s===top.i);
+      events.push({i:k,type:was===1?'BOS':'CDC',dir:1,level:top.p,from:top.i,s:s});
+      slCur={p:B[s].l,i:s}; trend=1;
+      var j=s; if(!(B[s].c<B[s].o)){ for(var y=s-1;y>=Math.max(0,s-3);y--){ if(B[y].c<B[y].o){ j=y; break; } } }
+      var lo=o.zone==='body'?Math.min(B[j].o,B[j].c):B[j].l, hi=o.zone==='body'?Math.max(B[j].o,B[j].c):B[j].h;
+      var sweep=false, sweepLvl=null;
+      for(var q=lows.length-1;q>=0;q--){ var L=lows[q]; if(L.i>=s) continue; if(L.i<s-o.sweepLook) break; if(B[s].l<L.p){ sweep=true; sweepLvl=L.p; break; } }
+      var fvg=false; for(var fx=j+1;fx<k;fx++){ if(fx-1>=0 && B[fx-1].h<B[fx+1].l){ fvg=true; break; } }
+      /* mitigado antes = el precio salio del OB y luego volvio a tocarlo antes de la ruptura */
+      var mit=false, left=false; for(var z=j+1;z<=k;z++){ if(!left){ if(B[z].l>hi) left=true; } else if(B[z].l<=hi){ mit=true; break; } }
+      if(!noPull) act.push(setups[setups.push({id:setups.length,type:was===1?'cont':'rev',j:j,s:s,slp:B[s].l,k:k,lo:lo,hi:hi,bl:Math.min(B[j].o,B[j].c),fvg:fvg,sweep:sweep,sweepLvl:sweepLvl,mitigBefore:mit,status:'wait',dir:1})-1]);
+      top=null;
+    } else if(trend===1 && slCur && B[k].c<slCur.p){
+      events.push({i:k,type:'CDC',dir:-1,level:slCur.p,from:slCur.i,s:k});
+      trend=-1; top=highs.length?highs[highs.length-1]:null;
+    }
+    /* seguimiento de cada OB */
+    var nact=[];
+    for(var si=0;si<act.length;si++){
+      var st=act[si];
+      (function(){
+      if(st.status!=='wait'||st.k>=k) return;
+      var entryLevel=o.entry==='mid'?(st.lo+st.hi)/2:(o.entry==='close'?st.bl:st.hi);
+      var touched=B[k].l<=entryLevel;
+      if(!touched){
+        if(B[k].c<st.slp){ st.status='dead'; return; }
+        if(k-st.k>o.maxAge){ st.status='expired'; return; }
+        return;
+      }
+      /* toque del OB en la vela k: evaluamos las reglas con lo conocido hasta k-1 */
+      st.m=k; st.status='touched';
+      var irl=0; for(var q2=0;q2<lows.length;q2++){ var Lq=lows[q2]; if(Lq.i>st.s && Lq.i+N<=k-1 && Lq.p>st.hi) irl++; }
+      var trTop=-Infinity; for(var w=st.s;w<=k-1;w++){ if(B[w].h>trTop) trTop=B[w].h; }
+      var eq=(st.slp+trTop)/2, disc=entryLevel<=eq;
+      st.irl=irl; st.trTop=trTop; st.eq=eq; st.disc=disc;
+      var ok=(!o.req.sweep||st.sweep)&&(!o.req.irl||irl>=o.minIRL)&&(!o.req.unmit||!st.mitigBefore)&&(!o.req.disc||disc)&&(!o.req.fvg||st.fvg);
+      if(st.type==='cont'&&!o.cont) ok=false;
+      if(st.type==='rev'&&!o.rev) ok=false;
+      if(B[k].c<st.slp) ok=false;      // la estructura ya se rompio
+      st.ok=ok; if(!ok){ st.why='reglas'; return; }
+      var fill, from, stop, tIdx=k, PB=B, mh=o.maxHold;
+      if(o.ltf){
+        PB=o.ltf; var dt=(k+1<n)?B[k+1].t-B[k].t:B[k].t-B[k-1].t, dtL=PB.length>1?PB[1].t-PB[0].t:dt;
+        mh=Math.round(o.maxHold*dt/dtL);
+        var a0=lb(PB,B[k].t), x0=-1;
+        for(var xx=a0;xx<PB.length&&PB[xx].t<B[k].t+dt;xx++){ if(PB[xx].l<=entryLevel){ x0=xx; break; } }
+        if(x0<0){ st.ok=false; st.why='sin datos LTF'; return; }
+        if(o.mode==='RE'){
+          fill=Math.min(entryLevel,PB[x0].o); from=x0; stop=st.lo-o.buf*atr[k-1>=0?k-1:0];
+        } else {
+          var refL=null; for(var hL=x0-1;hL>=Math.max(0,x0-300);hL--){ if(P2L.PH[hL] && hL+o.n2<=x0){ refL=hL; break; } }
+          if(refL===null){ st.ok=false; st.why='sin referencia CDC'; return; }
+          var refPL=PB[refL].h, foundL=-1, minL=PB[x0].l, endT=B[Math.min(n-1,k+o.ceWait)].t+dt;
+          for(var y=x0;y<PB.length-1&&PB[y].t<endT;y++){
+            if(PB[y].l<minL) minL=PB[y].l;
+            if(PB[y].c<st.lo) break;
+            if(PB[y].c>refPL){ foundL=y; break; }
+          }
+          if(foundL<0){ st.ok=false; st.why='sin CDC'; return; }
+          from=foundL+1; fill=PB[from].o; stop=minL-o.buf*atr[k-1>=0?k-1:0]; tIdx=k;
+        }
+      } else if(o.mode==='RE'){
+        fill=Math.min(entryLevel,B[k].o); from=k; stop=st.lo-o.buf*atr[k-1>=0?k-1:0];
+      } else {
+        /* CE sin velas menores: espera un CDC interno: cierre por encima del ultimo maximo pequeno previo */
+        var ref=null; for(var h2=k-1;h2>=st.s;h2--){ if(P2.PH[h2] && h2+o.n2<=k-1){ ref=h2; break; } }
+        if(ref===null){ st.ok=false; st.why='sin referencia CDC'; return; }
+        var refP=B[ref].h, found=-1, minLow=B[k].l;
+        for(var t=k;t<=Math.min(n-2,k+o.ceWait);t++){
+          if(B[t].l<minLow) minLow=B[t].l;
+          if(B[t].c<st.lo){ break; }
+          if(B[t].c>refP && t>k-1){ found=t; break; }
+        }
+        if(found<0){ st.ok=false; st.why='sin CDC'; return; }
+        from=found+1; fill=B[from].o; stop=minLow-o.buf*atr[found]; tIdx=found;
+      }
+      if(stop>=fill){ st.ok=false; st.why='riesgo<=0'; return; }
+      if(o.mode==='RE' && PB[from].o<stop){ st.ok=false; st.why='hueco'; return; }
+      var tp2=trTop, tp1=Infinity;
+      for(var hq=0;hq<highs.length;hq++){ var Hh=highs[hq]; if(Hh.i>st.s && Hh.i+N<=k-1 && Hh.p>fill*1.002 && Hh.p<tp1) tp1=Hh.p; }
+      if(!(tp1<Infinity)||tp1>tp2) tp1=tp2;
+      var risk=fill-stop;
+      if(tp2<=fill || (tp2-fill)/risk<o.minRR){ st.ok=false; st.why='R corto'; return; }
+      var c={setup:st.id,dir:1,type:st.type,mode:o.mode,i:from,m:k,fill:fill,stop:stop,tp1:tp1,tp2:tp2,risk:risk,riskPct:risk/Math.abs(fill),
+             irl:irl,sweep:st.sweep,disc:disc,rrErl:(tp2-fill)/risk,t:PB[from].t,ex:{}};
+      ['erl','irl','2R','1R'].forEach(function(kd){
+        var r=simLong(PB,from,fill,stop,tp1,tp2,kd,mh,o.mode==='RE');
+        c.ex[kd]={i:r.i,r:r.r-o.feeRT*Math.abs(fill)/risk};
+      });
+      cands.push(c); st.trade=cands.length-1;
+      })();
+      if(st.status==='wait') nact.push(st);
+    }
+    act=nact;
+  }
+  return {events:events,setups:setups,cands:cands,highs:highs,lows:lows,trend:trend,slCur:slCur,atr:atr};
+}
+
+/* Ejecuta ambos sentidos y elige operaciones una a una (una abierta a la vez). */
+function scan(B,opt){
+  var o=Object.assign({},DEF,opt||{});
+  var up=scanBull(B,o);
+  var Bi=invert(B), o2=Object.assign({},o); if(o.ltf) o2.ltf=invert(o.ltf); var dn=scanBull(Bi,o2);
+  function back(c){ return Object.assign({},c,{dir:-1,fill:-c.fill,stop:-c.stop,tp1:-c.tp1,tp2:-c.tp2}); }
+  var cands=up.cands.concat(dn.cands.map(back));
+  cands.sort(function(a,b){ return a.i-b.i; });
+  var res={up:up,dn:dn,cands:cands,sel:{}};
+  ['erl','irl','2R','1R'].forEach(function(kd){
+    var busy=-1, list=[];
+    cands.forEach(function(c){ if(c.i>busy){ list.push({c:c,i0:c.i,i1:c.ex[kd].i,r:c.ex[kd].r}); busy=c.ex[kd].i; } });
+    res.sel[kd]=list;
+  });
+  return res;
+}
+
+function stats(list){
+  var n=list.length; if(!n) return {n:0};
+  var w=0,sum=0,gp=0,gl=0,eq=0,pk=0,dd=0,sq=0;
+  list.forEach(function(t){ sum+=t.r; sq+=t.r*t.r; if(t.r>0){w++; gp+=t.r;} else gl+=-t.r; eq+=t.r; if(eq>pk)pk=eq; if(pk-eq>dd)dd=pk-eq; });
+  var m=sum/n, sd=n>1?Math.sqrt(Math.max(0,(sq-n*m*m)/(n-1))):0, se=sd/Math.sqrt(n);
+  return {n:n,win:w/n,avg:m,sum:sum,pf:gl>0?gp/gl:Infinity,dd:dd,se:se,t:se>0?m/se:0};
+}
+
+/* Control: mismas distancias de stop pero entrando en velas al azar (mismo sentido), objetivo 2R. */
+function baseline(B,trades,kind,reps,feeRT,seed){
+  var rnd=(function(s){ return function(){ s=(s*1664525+1013904223)>>>0; return s/4294967296; }; })(seed||7);
+  var n=B.length, sum=0, cnt=0, Bi=invert(B);
+  trades.forEach(function(t){
+    var rp=t.c.riskPct;
+    for(var r=0;r<reps;r++){
+      var x=60+Math.floor(rnd()*(n-260)), BB=t.c.dir===1?B:Bi, f=BB[x].c, risk=f*rp*(t.c.dir===1?1:1);
+      var stopP=f-Math.abs(f)*rp; var rr=simLong(BB,x+1,BB[x+1].o,BB[x+1].o-Math.abs(BB[x+1].o)*rp,0,0,kind,150,false);
+      sum+=rr.r-feeRT/rp; cnt++;
+    }
+  });
+  return cnt?sum/cnt:0;
+}
+
+
+/* ---- Modelo "barrido del maximo/minimo del dia anterior" (PDL/PDH) con sesgo de la estructura diaria ----
+   Regla: si el sesgo es alcista y el precio pierde el minimo del dia anterior (PDL) y luego una vela cierra de nuevo por encima,
+   compra en la apertura siguiente; stop bajo el minimo del barrido; objetivo = maximo del dia anterior (PDH). Una sola entrada por dia.
+   period = duracion del "dia" en segundos (86400; para probar con velas diarias se usa 7 dias). */
+function groupPeriods(B,period){
+  var D=[], cur=null, key=null;
+  for(var i=0;i<B.length;i++){
+    var k=Math.floor(B[i].t/period);
+    if(k!==key){ cur={t:B[i].t,o:B[i].o,h:B[i].h,l:B[i].l,c:B[i].c,a:i,b:i+1}; D.push(cur); key=k; }
+    else { if(B[i].h>cur.h)cur.h=B[i].h; if(B[i].l<cur.l)cur.l=B[i].l; cur.c=B[i].c; cur.b=i+1; }
+  }
+  return D;
+}
+function biasSeries(D,N,mode){
+  var out=new Array(D.length).fill(0);
+  if(mode==='none') return out;
+  var up=scanBull(D,{N:N}), dn=scanBull(invert(D),{N:N});
+  var ev=[]; up.events.forEach(function(e){ if(e.dir===1) ev.push({i:e.i,d:1}); }); dn.events.forEach(function(e){ if(e.dir===1) ev.push({i:e.i,d:-1}); });
+  ev.sort(function(a,b){ return a.i-b.i; });
+  var p=0,cur=0;
+  for(var i=0;i<D.length;i++){ while(p<ev.length&&ev[p].i<=i){ cur=ev[p].d; p++; } out[i]=cur; }
+  return out;
+}
+function pdBull(B,D,bias,o,atr){
+  var cands=[];
+  for(var d=1;d<D.length;d++){
+    if(o.biasMode!=='none' && bias[d-1]!==1) continue;
+    var pdh=D[d-1].h, pdl=D[d-1].l, day=D[d];
+    var raid=-1, minLow=Infinity, ent=-1;
+    for(var x=day.a;x<day.b-1;x++){
+      if(raid<0){ if(B[x].l<pdl){ raid=x; minLow=B[x].l; if(B[x].c>pdl){ ent=x; break; } } }
+      else { if(B[x].l<minLow) minLow=B[x].l; if(B[x].c>pdl){ ent=x; break; } if(B[x].c<pdl*(1-o.maxRaid)) break; }
+    }
+    if(ent<0) continue;
+    var from=ent+1, fill=B[from].o, stop=minLow-o.buf*atr[ent];
+    if(fill<=stop||fill>=pdh) continue;
+    var risk=fill-stop, rr=(pdh-fill)/risk; if(rr<o.minRR) continue;
+    var hold=day.b-1-from; if(hold<1) continue;
+    var c={dir:1,type:'pdl',mode:'PDL',i:from,m:ent,fill:fill,stop:stop,tp1:pdh,tp2:pdh,risk:risk,riskPct:risk/fill,rrErl:rr,t:B[from].t,ex:{}};
+    ['erl','irl','2R','1R'].forEach(function(kd){ var r=simLong(B,from,fill,stop,pdh,pdh,kd,hold,false); c.ex[kd]={i:r.i,r:r.r-o.feeRT*fill/risk}; });
+    cands.push(c);
+  }
+  return cands;
+}
+function scanPD(B,opt){
+  var o=Object.assign({period:86400,N:3,buf:0.1,feeRT:0.001,minRR:1,maxRaid:0.05,biasMode:'struct'},opt||{});
+  var D=groupPeriods(B,o.period), bias=biasSeries(D,o.N,o.biasMode), atr=ATR(B,14);
+  var up=pdBull(B,D,bias,o,atr);
+  var Bi=invert(B), Di=groupPeriods(Bi,o.period), biasI=bias.map(function(v){ return -v; });
+  var dn=pdBull(Bi,Di,biasI,o,ATR(Bi,14)).map(function(c){ return Object.assign({},c,{dir:-1,fill:-c.fill,stop:-c.stop,tp1:-c.tp1,tp2:-c.tp2,type:'pdh',mode:'PDH'}); });
+  var cands=up.concat(dn).sort(function(a,b){ return a.i-b.i; });
+  var res={cands:cands,sel:{},D:D,bias:bias};
+  ['erl','irl','2R','1R'].forEach(function(kd){ var busy=-1,list=[]; cands.forEach(function(c){ if(c.i>busy){ list.push({c:c,i0:c.i,i1:c.ex[kd].i,r:c.ex[kd].r}); busy=c.ex[kd].i; } }); res.sel[kd]=list; });
+  return res;
+}
+
+function agg(B,m){ var out=[]; for(var i=0;i+m<=B.length;i+=m){ var h=-Infinity,l=Infinity; for(var x=i;x<i+m;x++){ if(B[x].h>h)h=B[x].h; if(B[x].l<l)l=B[x].l; } out.push({t:B[i].t,o:B[i].o,h:h,l:l,c:B[i+m-1].c}); } return out; }
+var api={scanPD:scanPD,groupPeriods:groupPeriods,agg:agg,lb:lb,ATR:ATR,invert:invert,pivots:pivots,scanBull:scanBull,scan:scan,stats:stats,baseline:baseline,simLong:simLong,DEF:DEF};
+if(typeof module!=='undefined'&&module.exports) module.exports=api; else root.SMCE=api;
+})(typeof window!=='undefined'?window:this);
+
+</script>
+<script>
+/* ===== Estudio, señales, laboratorio y plan ===== */
+(function(){
+var E=window.SMCE, Q=function(s){return document.querySelector(s)}, QA=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+function num(id,d){var v=parseFloat(String(Q(id).value).replace(',','.'));return isFinite(v)?v:d}
+function h(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function rr(x,d){if(x===undefined||x===null||!isFinite(x))return '—';return (x>=0?'+':'−')+Math.abs(x).toFixed(d===undefined?2:d).replace('.',',')+' R'}
+function pc(x,d){return (x*100).toFixed(d||0).replace('.',',')+' %'}
+function dt(t){return new Date(t*1000).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'})}
+var TFS={'15m':900,'1h':3600,'4h':14400,'1d':86400},PERDAY={'15m':96,'1h':24,'4h':6,'1d':1};
+var HOSTS=['https://data-api.binance.vision','https://api.binance.com'];
+
+/* ---------- navegación ---------- */
+QA('.go').forEach(function(b){b.onclick=function(){var t=QA('.tab').filter(function(x){return x.getAttribute('data-t')===b.getAttribute('data-go')})[0];if(t){t.click();window.scrollTo(0,0)}}});
+function onTab(t){Q('#prm').style.display=(t==='s'||t==='b')?'block':'none';if(t==='s'&&!SG.bars)loadSg()}
+QA('.tab').forEach(function(b){b.addEventListener('click',function(){onTab(b.getAttribute('data-t'))})});
+
+/* ---------- datos ---------- */
+var CACHE={};
+function jget(u){return fetch(u).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
+function kl(iv,lim,end){var q='/api/v3/klines?symbol=BTCUSDT&interval='+iv+'&limit='+lim+(end?'&endTime='+end:'');return jget(HOSTS[0]+q).catch(function(){return jget(HOSTS[1]+q)})}
+function getBars(iv,count,prog){var key=iv+':'+count,now0=Date.now();if(CACHE[key]&&now0-CACHE[key].at<60000)return Promise.resolve(CACHE[key].b);
+ var out=[],end=null;
+ function step(){var lim=Math.min(1000,count-out.length);if(lim<=0)return Promise.resolve();
+  return kl(iv,lim,end).then(function(j){if(!j.length)return;var bars=j.map(function(k){return{t:Math.floor(k[0]/1000),o:+k[1],h:+k[2],l:+k[3],c:+k[4]}});out=bars.concat(out);end=j[0][0]-1;if(prog)prog(out.length,count);if(j.length<lim)return;return step()})}
+ return step().then(function(){var now=Date.now()/1000;while(out.length&&out[out.length-1].t+TFS[iv]>now)out.pop();CACHE[key]={at:Date.now(),b:out};return out})}
+
+/* ---------- parámetros ---------- */
+function getOpt(ex){var o={N:num('#pN',5),entry:Q('#pEntry').value,zone:Q('#pZone').value,minIRL:num('#pIRL',1),buf:num('#pBuf',.1),maxAge:num('#pAge',150),minRR:num('#pMinRR',1),feeRT:num('#pFee',.1)/100,rev:Q('#pRev').checked,cont:true,
+ req:{sweep:Q('#rSweep').checked,irl:Q('#rIrl').checked,unmit:Q('#rUnmit').checked,disc:Q('#rDisc').checked,fvg:Q('#rFvg').checked}};return Object.assign(o,ex||{})}
+
+/* ================= SEÑALES ================= */
+var SG={bars:null,tf:'1h',timer:null,sel:0,items:[],A:null};
+function loadSg(){var tf=Q('#sgTf').value;Q('#sgSt').textContent='Cargando…';
+ getBars(tf,1000).then(function(B){SG.bars=B;SG.tf=tf;renderSg();Q('#sgSt').textContent='Actualizado '+new Date().toLocaleTimeString('es-ES')}).catch(function(e){Q('#sgSt').innerHTML='<span class="down">No pude descargar los datos ('+h(e.message||e)+'). Prueba otra vez o abre la página en tu navegador normal.</span>'})}
+function analyze(B,o){var n=B.length,Bi=E.invert(B),up=E.scanBull(B,o),dn=E.scanBull(Bi,o),lu=-1,ld=-1;
+ up.events.forEach(function(e){if(e.dir===1)lu=e.i});dn.events.forEach(function(e){if(e.dir===1)ld=e.i});
+ var bias=lu<0&&ld<0?0:(lu>ld?1:-1),items=[];
+ [[1,B,up],[-1,Bi,dn]].forEach(function(sd){var dir=sd[0],Bs=sd[1],R=sd[2],cv=function(x){return dir===1?x:-x};
+  R.setups.forEach(function(st){if(!(st.status==='wait'||(st.status==='touched'&&n-1-st.m<=6)))return;
+   var irl=0;R.lows.forEach(function(q){if(q.i>st.s&&q.i+o.N<=n-1&&q.p>st.hi)irl++});
+   var top=-Infinity,ti=st.s;for(var w=st.s;w<n;w++)if(Bs[w].h>top){top=Bs[w].h;ti=w}
+   var eL=o.entry==='mid'?(st.lo+st.hi)/2:(o.entry==='close'?st.bl:st.hi),eq=(st.slp+top)/2,disc=eL<=eq,tp1=Infinity;
+   R.highs.forEach(function(x){if(x.i>st.s&&x.i+o.N<=n-1&&x.p>eL*1.002&&x.p<tp1)tp1=x.p});if(!(tp1<top))tp1=top;
+   var stop=st.lo-o.buf*R.atr[n-1],risk=eL-stop,rrr=risk>0?(top-eL)/risk:0;
+   var chk=[['Ruptura de estructura',true],['Barrido de liquidez',st.sweep],['Liquidez interna ('+irl+')',irl>=o.minIRL],['Sin tocar antes',!st.mitigBefore&&st.status==='wait'],[dir===1?'En descuento':'En premium',disc],['Hueco (FVG)',st.fvg,true]];
+   var valid=chk.every(function(c){return c[2]||c[1]})&&(st.type==='cont'||o.rev);
+   items.push({dir:dir,type:st.type,status:st.status,j:st.j,k:st.k,m:st.m,zlo:dir===1?st.lo:-st.hi,zhi:dir===1?st.hi:-st.lo,entry:cv(eL),stop:cv(stop),tp1:cv(tp1),tp2:cv(top),eq:cv(eq),slp:cv(st.slp),chk:chk,valid:valid,rr:rrr,risk:risk,irl:irl,aligned:dir===bias,atr:R.atr[n-1]})})});
+ var price=B[n-1].c;items.sort(function(a,b){if(a.aligned!==b.aligned)return a.aligned?-1:1;if(a.valid!==b.valid)return a.valid?-1:1;return Math.abs(a.entry-price)-Math.abs(b.entry-price)});
+ return{up:up,dn:dn,bias:bias,items:items,n:n,lu:lu,ld:ld}}
+function renderSg(){var B=SG.bars,o=getOpt(),A=analyze(B,o),n=A.n,nv=Math.min(n,120),off=n-nv,ix=function(i){return i-off},ann=[],price=B[n-1].c;SG.A=A;SG.items=A.items;
+ var C=B.slice(off).map(function(b){return[b.o,b.c,b.h,b.l]});
+ var side=A.bias===1?A.up:A.bias===-1?A.dn:null,tr=null;
+ if(side&&side.slCur){var dir=A.bias,cv=function(x){return dir===1?x:-x},Bs=dir===1?B:E.invert(B),top=-Infinity,ti=side.slCur.i;for(var w=side.slCur.i;w<n;w++)if(Bs[w].h>top){top=Bs[w].h;ti=w}
+  var strong=cv(side.slCur.p),weak=cv(top),eq=(strong+weak)/2,lo=Math.min(strong,weak),hi=Math.max(strong,weak),a0=Math.max(0,ix(side.slCur.i));tr={dir:dir,strong:strong,weak:weak,eq:eq,lo:lo,hi:hi,since:n-1-ti};
+  ann.push({t:'z',a:a0,b:null,p1:eq,p2:hi,col:'#e5534b',txt:'Premium'},{t:'z',a:a0,b:null,p1:lo,p2:eq,col:'#26b36b',txt:'Descuento'},{t:'h',a:a0,b:null,p:eq,col:'#cfd7e6',dash:'3 4',txt:'50 %'},{t:'h',a:a0,b:null,p:weak,col:'#f0b429',txt:'Punto débil'},{t:'h',a:a0,b:null,p:strong,col:'#ff9b94',dash:'5 3',txt:'Punto fuerte'})}
+ A.tr=tr;
+ A.items.slice(0,6).forEach(function(it,k){if(it.status==='touched'&&ix(it.m)<0)return;var col=it.valid?'#4dd4ff':'#8b97ab';ann.push({t:'z',a:Math.max(0,ix(it.j)),b:it.status==='touched'?Math.max(0,ix(it.m)):null,p1:it.zlo,p2:it.zhi,col:col,txt:'OB '+(it.dir===1?'↑':'↓')+(it.valid?' ✓':' ✗')})});
+ var evs=[];A.up.events.forEach(function(e){if(e.dir===1&&e.i>=off)evs.push({a:e.from,b:e.i,p:e.level,dir:1,ty:e.type})});A.dn.events.forEach(function(e){if(e.dir===1&&e.i>=off)evs.push({a:e.from,b:e.i,p:-e.level,dir:-1,ty:e.type})});
+ evs.sort(function(x,y){return x.b-y.b}).slice(-6).forEach(function(e){ann.push({t:'h',a:Math.max(0,ix(e.a)),b:ix(e.b),p:e.p,col:e.dir===1?'#26b36b':'#e5534b',dash:'4 3',txt:e.ty+(e.dir===1?' ↑':' ↓')})});
+ A.up.highs.forEach(function(p){if(p.i>=off)ann.push({t:'l',i:ix(p.i),p:p.p,txt:'▾',col:'#8b97ab',dy:-3})});A.up.lows.forEach(function(p){if(p.i>=off)ann.push({t:'l',i:ix(p.i),p:p.p,txt:'▴',col:'#8b97ab',dy:11})});
+ (function(){var eqs=0;[[A.up.highs,'EQH'],[A.up.lows,'EQL']].forEach(function(z){var L=z[0].filter(function(p){return p.i>=off-20}).slice(-12);for(var i=0;i<L.length&&eqs<4;i++)for(var j=i+1;j<L.length&&eqs<4;j++){if(L[j].i-L[i].i>=3&&Math.abs(L[i].p-L[j].p)/L[i].p<.0015){ann.push({t:'h',a:Math.max(0,ix(L[i].i)),b:ix(L[j].i),p:(L[i].p+L[j].p)/2,col:'#f0b429',dash:'2 3',txt:z[1]});eqs++;break}}})})();
+ if(SG.tf!=='1d'){var D=E.groupPeriods(B,86400);if(D.length>=2){var pv=D[D.length-2],a1=Math.max(0,ix(pv.a));ann.push({t:'h',a:a1,b:null,p:pv.h,col:'#a58a3a',dash:'6 3',txt:'PDH'},{t:'h',a:a1,b:null,p:pv.l,col:'#a58a3a',dash:'6 3',txt:'PDL'})}
+  if(SG.tf==='15m'||SG.tf==='1h'){var ah=-Infinity,al=Infinity,af=-1,key=null;for(var q=n-1;q>=0;q--){var hr=new Date(B[q].t*1000).getUTCHours(),dk=Math.floor(B[q].t/86400);if(hr>=1&&hr<7){if(key===null)key=dk;if(dk!==key)break;ah=Math.max(ah,B[q].h);al=Math.min(al,B[q].l);af=q}else if(key!==null)break}
+   if(af>=0){var a2=Math.max(0,ix(af));ann.push({t:'h',a:a2,b:null,p:ah,col:'#4dd4ff',dash:'2 4',txt:'Asia máx.'},{t:'h',a:a2,b:null,p:al,col:'#4dd4ff',dash:'2 4',txt:'Asia mín.'})}}}
+ ann.push({t:'h',a:Math.max(0,nv-10),b:null,p:price,col:'#cfd7e6',txt:fx(price)});
+ var el=Q('#c-sg');chart(el,C,ann,{W:760,H:440,mr:70,fitA:false});
+ el.onclick=function(ev){var i=el._pick(ev);if(i<0)return;var b=B[off+i];Q('#sgTap').innerHTML='<b>'+dt(b.t)+'</b> · abre '+fx(b.o)+' · máx '+fx(b.h)+' · mín '+fx(b.l)+' · cierra '+fx(b.c)};
+ /* resumen */
+ var hrU=new Date().getUTCHours(),kz=hrU>=8&&hrU<11?'Londres (08-11 UTC)':hrU>=13&&hrU<16?'Nueva York (13-16 UTC)':hrU>=1&&hrU<7?'rango de Asia (01-07 UTC)':'fuera de esas franjas';
+ var s='<h2>Qué diría el libro ahora ('+Q('#sgTf').selectedOptions[0].text+')</h2><p>Precio <b>'+fx(price)+'</b> · Sesgo por la última ruptura: '+(A.bias>0?'<span class="badge b1">alcista</span>':A.bias<0?'<span class="badge b2">bajista</span>':'<span class="badge b0">sin definir</span>')+'</p>';
+ if(tr){var pos=(price-tr.lo)/(tr.hi-tr.lo),zone=price>tr.eq?'PREMIUM (caro)':'DESCUENTO (barato)';s+='<p>Rango de trabajo: punto fuerte <b>'+fx(tr.strong)+'</b> · punto débil <b>'+fx(tr.weak)+'</b> · equilibrio '+fx(tr.eq)+'. El precio está en <b>'+zone+'</b> ('+pc(Math.max(0,Math.min(1,pos)))+' del rango). Fase: <b>'+(tr.since>=3?'retroceso (lleva '+tr.since+' velas bajando desde el máximo)':'impulso')+'</b>.</p>'+(tr.dir===1?(price>tr.eq?'<p class="note">En una tendencia alcista el libro prefiere comprar en descuento; espera a que baje.</p>':'<p class="note">Estás en la mitad barata: es donde el libro busca compras.</p>'):(price<tr.eq?'<p class="note">En una tendencia bajista el libro prefiere vender en premium; espera a que suba.</p>':'<p class="note">Estás en la mitad cara: es donde el libro busca ventas.</p>'))}
+ else s+='<p class="note">Aún no hay una ruptura de estructura clara en estos datos.</p>';
+ s+='<p class="note">Hora (UTC): '+hrU+':00 · ahora estás '+(kz==='fuera de esas franjas'?'fuera de las franjas «killzone» del libro':'en '+kz)+'. En Bitcoin no está probado que importe.</p>';
+ var nv2=A.items.filter(function(x){return x.valid&&x.aligned&&x.status==='wait'}).length;
+ s+='<p><b>'+(nv2?nv2+' zona(s) que cumple(n) las reglas y va(n) a favor del sesgo.':'Ninguna zona cumple todas las reglas a favor del sesgo.')+'</b> '+(nv2?'Mira el plan abajo.':'Lo normal es esperar: el libro avisa de que no hay que entrar en todas.')+'</p><p class="note">Solo práctica y no es consejo financiero.</p>';
+ Q('#sgSum').innerHTML=s;
+ /* lista */
+ var L='<h2>Zonas detectadas</h2>';
+ if(!A.items.length)L+='<p class="note">No hay order blocks pendientes en estos datos con los parámetros actuales.</p>';
+ else{L+='<table><thead><tr><th></th><th>Zona</th><th>Comprobación</th><th></th></tr></thead><tbody>';A.items.slice(0,8).forEach(function(it,k){
+  var fail=it.chk.filter(function(c){return !c[2]&&!c[1]}).map(function(c){return c[0]});
+  L+='<tr><td>'+(it.dir===1?'<span class="up">▲ compra</span>':'<span class="down">▼ venta</span>')+'<br><span class="note">'+(it.aligned?'a favor':'contra el sesgo')+(it.type==='rev'?' · reversión':'')+'</span></td><td>'+fx(it.zlo)+' – '+fx(it.zhi)+'<br><span class="note">'+(it.status==='touched'?'tocada hace '+(n-1-it.m)+' velas':'esperando')+'</span></td><td>'+it.chk.map(function(c){return'<span class="badge '+(c[1]?'b1':c[2]?'b0':'b2')+'" style="margin:1px">'+(c[1]?'✓ ':'✗ ')+h(c[0])+'</span>'}).join(' ')+'</td><td>'+(it.valid&&it.aligned?'<span class="badge b1">cumple</span>':'<span class="badge b3">le falta</span>')+'<br><button data-p="'+k+'" style="margin-top:4px;padding:3px 9px">Plan</button></td></tr>'});L+='</tbody></table><p class="note">Las zonas «contra el sesgo» y las de reversión solo tienen sentido tras un barrido grande de liquidez. El hueco (FVG) es opcional: no impide que «cumpla».</p>'}
+ Q('#sgList').innerHTML=L;QA('#sgList [data-p]').forEach(function(b){b.onclick=function(){SG.sel=+b.getAttribute('data-p');renderPlan();Q('#sgPlan').scrollIntoView({behavior:'smooth'})}});
+ var first=0;for(var f=0;f<A.items.length;f++){if(A.items[f].valid&&A.items[f].aligned){first=f;break}}SG.sel=first;renderPlan()}
+function renderPlan(){var it=SG.items[SG.sel],P=Q('#sgPlan');if(!it){P.innerHTML='<h2>Plan</h2><p class="note">Sin zona seleccionada.</p>';return}
+ var cap=num('#pCap',350),rk=num('#pRisk',.5)/100,fee=num('#pFee',.1)/100,risk=Math.abs(it.entry-it.stop),rUsd=cap*rk,units=rUsd/risk,notional=units*it.entry,lev=notional/cap,col=it.dir===1?'#26b36b':'#e5534b';
+ var r1=Math.abs(it.tp1-it.entry)/risk,r2=Math.abs(it.tp2-it.entry)/risk,feeR=fee*it.entry/risk,buy=it.dir===1;
+ var s='<h2>Plan para la zona seleccionada</h2><div class="plan" style="border-color:'+col+'"><b style="color:'+col+'">'+(buy?'🟢 COMPRA':'🔴 VENTA')+'</b> · zona '+fx(it.zlo)+' – '+fx(it.zhi)+' · '+(it.valid&&it.aligned?'<span class="badge b1">cumple las reglas</span>':'<span class="badge b3">no cumple todas: solo para practicar</span>')+'<div class="pg"><div><span>Entrada (orden límite)</span><b>'+fx(it.entry)+'</b></div><div><span>Stop</span><b style="color:#e5534b">'+fx(it.stop)+'</b></div><div><span>Objetivo 1 (liquidez interna)</span><b>'+fx(it.tp1)+'</b></div><div><span>Objetivo 2 (punto débil)</span><b>'+fx(it.tp2)+'</b></div><div><span>Ratio a objetivo 1</span><b>'+r1.toFixed(1).replace('.',',')+' : 1</b></div><div><span>Ratio a objetivo 2</span><b>'+r2.toFixed(1).replace('.',',')+' : 1</b></div></div>'
+ +'<p style="margin:8px 0 2px"><b>Con tus números</b> (capital '+fx(cap)+' $, riesgo '+(rk*100).toString().replace('.',',')+' %):</p><div class="pg"><div><span>Pierdes si salta el stop</span><b>'+fx(rUsd)+' $</b></div><div><span>Cantidad</span><b>'+units.toFixed(5).replace('.',',')+' BTC</b></div><div><span>Tamaño de la posición</span><b>'+fx(notional)+' $</b></div><div><span>Apalancamiento</span><b>'+lev.toFixed(1).replace('.',',')+'×</b></div><div><span>Comisión ida y vuelta</span><b>'+rr(-feeR)+'</b></div></div>'
+ +'<ol style="margin:8px 0 2px"><li><b>Entrada de riesgo:</b> pon la orden límite en '+fx(it.entry)+' y el stop en '+fx(it.stop)+'.</li><li><b>Con confirmación:</b> deja la orden sin poner; cuando el precio entre en la zona, baja a velas más pequeñas ('+(SG.tf==='1d'?'4 horas':SG.tf==='4h'?'15 minutos':'5 minutos')+') y espera a que una vela cierre '+(buy?'por encima del último máximo pequeño':'por debajo del último mínimo pequeño')+'. El stop pasa a estar bajo el mínimo de esa reacción: más corto.</li><li>En el objetivo 1 cierra la mitad y mueve el stop a tu precio de entrada. El resto va al objetivo 2.</li></ol>'
+ +(it.risk/it.atr>3?'<div class="warn">El stop está a más de 3 ATR: es lejano. En velas pequeñas el libro redefine la zona a una más pequeña dentro de ella.</div>':'')+(lev>5?'<div class="warn">Necesitarías más de 5× de apalancamiento para arriesgar solo el '+(rk*100).toString().replace('.',',')+' % con ese stop. Un stop corto sube mucho el tamaño y las comisiones.</div>':'')
+ +(feeR>.2?'<div class="warn">La comisión se come '+rr(-feeR)+' de cada operación: con stops así de cortos cuesta ganar.</div>':'')+'<p class="note">Reglas del libro que no mide este programa: redefinir la zona en velas menores, sesión correcta, inducement. Solo práctica y no es consejo financiero.</p></div>';
+ P.innerHTML=s}
+Q('#sgGo').onclick=loadSg;Q('#sgTf').onchange=function(){SG.bars=null;loadSg()};
+Q('#sgAuto').onchange=function(){clearInterval(SG.timer);if(Q('#sgAuto').checked)SG.timer=setInterval(loadSg,30000)};
+QA('#prm input,#prm select').forEach(function(x){x.addEventListener('change',function(){if(SG.bars&&Q('#s-s').classList.contains('on'))renderSg()})});
+
+/* ================= LABORATORIO ================= */
+function verdict(s,base){if(!s.n)return'<span class="down">Sin operaciones:</span> con estas reglas casi nunca se da la situación en estos datos.';
+ if(s.n<30)return'<span style="color:#f0b429">Solo '+s.n+(s.n===1?' operación':' operaciones')+':</span> muestra demasiado pequeña. No se puede concluir nada, ni a favor ni en contra.';
+ if(s.avg<=0)return'<span class="down">No hay ventaja:</span> de media pierde después de comisiones ('+rr(s.avg)+' por operación).';
+ if(s.t<2)return'<span style="color:#f0b429">Sale positivo pero puede ser suerte:</span> t = '+s.t.toFixed(1).replace('.',',')+' (hace falta más de 2) con '+s.n+' operaciones.';
+ if(base!==null&&s.avg<base+.1)return'<span style="color:#f0b429">Positivo, pero no mejora a entrar al azar con los mismos stops</span> ('+rr(base)+'). Probablemente es el mercado, no la regla.';
+ return'<span class="up">Posible ventaja:</span> '+rr(s.avg)+' por operación con '+s.n+' operaciones. Compruébalo en otro periodo y en demo antes de fiarte.'}
+function srow(name,s,extra){if(!s.n)return'<tr><td>'+name+'</td><td>0</td><td colspan="5" class="note">sin operaciones</td></tr>';return'<tr><td>'+name+'</td><td>'+s.n+'</td><td>'+pc(s.win)+'</td><td><b class="'+(s.avg>0?'up':'down')+'">'+rr(s.avg)+'</b></td><td>'+rr(s.sum,1)+'</td><td>'+(isFinite(s.pf)?s.pf.toFixed(2).replace('.',','):'∞')+'</td><td>'+s.t.toFixed(1).replace('.',',')+'</td>'+(extra||'')+'</tr>'}
+var SH='<thead><tr><th></th><th>Ops.</th><th>Aciertos</th><th>Media</th><th>Suma</th><th>Factor</th><th>t</th></tr></thead>';
+function eqSvg(list){if(!list.length)return'';var W=600,H=150,e=0,pts=[0];list.forEach(function(t){e+=t.r;pts.push(e)});var mn=Math.min.apply(null,pts),mx=Math.max.apply(null,pts);if(mx===mn){mx+=1;mn-=1}
+ var d=pts.map(function(p,i){return(i/(pts.length-1||1)*(W-10)+5).toFixed(1)+','+(H-10-(p-mn)/(mx-mn)*(H-20)).toFixed(1)}).join(' '),y0=H-10-(0-mn)/(mx-mn)*(H-20);
+ return'<svg class="c" viewBox="0 0 '+W+' '+H+'"><line x1="0" x2="'+W+'" y1="'+y0+'" y2="'+y0+'" stroke="#2a3447" stroke-dasharray="4 3"/><polyline fill="none" stroke="#7c5cff" stroke-width="2" points="'+d+'"/><text x="6" y="14">'+rr(e,1)+' al final · mínimo '+rr(mn,1)+' · máximo '+rr(mx,1)+'</text></svg>'}
+function runLab(){var strat=Q('#lbStrat').value,tf=Q('#lbTf').value,days=+Q('#lbDays').value,mode=Q('#lbMode').value,lt=Q('#lbLtf').value,cnt=Math.min(60000,Math.round(days*PERDAY[tf])),st=Q('#lbSt');
+ Q('#lbOut').innerHTML='';st.textContent='Descargando velas…';var prog=function(a,b){st.textContent='Descargando… '+a+' de '+b};
+ getBars(tf,cnt,prog).then(function(B){if(strat==='ob'&&mode==='CE'&&lt!=='none'&&TFS[lt]<TFS[tf]){var ratio=TFS[tf]/TFS[lt];return getBars(lt,Math.min(90000,Math.round(B.length*ratio)),prog).then(function(L){return[B,L]})}return[B,null]})
+ .then(function(r){st.textContent='Calculando…';setTimeout(function(){try{labCompute(strat,tf,r[0],r[1],mode);st.textContent='Listo: '+r[0].length+' velas de '+tf+(r[1]?' y '+r[1].length+' velas menores':'')+', del '+dt(r[0][0].t).split(',')[0]+' al '+dt(r[0][r[0].length-1].t).split(',')[0]}catch(e){st.innerHTML='<span class="down">Error: '+h(e.message)+'</span>'}},30)})
+ .catch(function(e){st.innerHTML='<span class="down">No pude descargar los datos ('+h(e.message||e)+').</span>'})}
+function buckets(list,B){var T={'Londres 08-11 UTC':[],'Nueva York 13-16 UTC':[],'Asia 01-07 UTC':[],'Otras horas':[]};list.forEach(function(t){var hr=new Date(t.c.t*1000).getUTCHours(),k=hr>=8&&hr<11?'Londres 08-11 UTC':hr>=13&&hr<16?'Nueva York 13-16 UTC':hr>=1&&hr<7?'Asia 01-07 UTC':'Otras horas';T[k].push(t)});return T}
+function labCompute(strat,tf,B,L,mode){var ex=Q('#lbExit').value,base=getOpt(),out='',PB=L||B,fee=base.feeRT,res,sel,nm={erl:'Todo al punto débil',irl:'Mitad en liquidez interna + resto',"2R":'Objetivo 2:1',"1R":'Objetivo 1:1'};
+ if(strat==='ob'){base.mode=mode;if(L)base.ltf=L;res=E.scan(B,base);sel=res.sel}
+ else{var po={period:tf==='1d'?7*86400:86400,N:3,buf:base.buf,feeRT:fee,minRR:base.minRR};res=E.scanPD(B,Object.assign({biasMode:'struct'},po));sel=res.sel}
+ var bl=sel['2R'].length?E.baseline(PB,sel['2R'],'2R',40,fee,3):null;
+ out+='<div class="card"><h2>Resultado'+(strat==='ob'?' · order block ('+(mode==='RE'?'entrada de riesgo':'con confirmación')+')':' · barrido del día anterior'+(tf==='1d'?' (con velas diarias se usa «semana anterior»)':''))+'</h2><table>'+SH+'<tbody>';
+ ['erl','irl','2R','1R'].forEach(function(k){out+=srow((k===ex?'▶ ':'')+nm[k],E.stats(sel[k]))});out+='</tbody></table>';
+ out+='<p class="note">«Media» es lo que ganas o pierdes por operación en R (tu riesgo), ya con comisión de '+pc(fee,2)+' ida y vuelta. «t» mide si el resultado se distingue de la suerte: conviene más de 2 (y con 30 o más operaciones).'+(bl!==null?' <b>Entrar al azar</b> con los mismos stops y objetivo 2:1 dio <b>'+rr(bl)+'</b> de media (en Bitcoin sube la tendencia y eso ayuda al azar).':'')+'</p>';
+ var S=E.stats(sel[ex]);out+='<div class="why"><b>Veredicto ('+nm[ex]+'):</b> '+verdict(S,ex==='2R'?bl:null)+'</div></div>';
+ if(S.n){var lst=sel[ex],half=Math.floor(lst.length/2),lg=lst.filter(function(t){return t.c.dir===1}),sh=lst.filter(function(t){return t.c.dir===-1});
+  out+='<div class="card"><h2>¿Es estable?</h2><table>'+SH+'<tbody>'+srow('Primera mitad',E.stats(lst.slice(0,half)))+srow('Segunda mitad',E.stats(lst.slice(half)))+srow('Compras',E.stats(lg))+srow('Ventas',E.stats(sh))+'</tbody></table><p class="note">Si una mitad gana y la otra pierde, o solo funciona un lado, es casi seguro que no es una ventaja real.</p></div>';
+  if(tf==='15m'||tf==='1h'){var T=buckets(lst,B);out+='<div class="card"><h2>¿Importan los horarios?</h2><table>'+SH+'<tbody>'+Object.keys(T).map(function(k){return srow(k,E.stats(T[k]))}).join('')+'</tbody></table><p class="note">Las «killzones» vienen del forex. Con pocas operaciones por franja, las diferencias casi siempre son ruido.</p></div>'}
+  out+='<div class="card"><h2>Curva de resultados (R acumulados)</h2>'+eqSvg(lst)+'</div>'}
+ if(strat==='ob'){var full={sweep:false,irl:false,unmit:false,disc:false,fvg:false},V=[['Las reglas que tienes marcadas',{}],['Sin «barrido»',{req:{sweep:false}}],['Sin «liquidez interna»',{req:{irl:false}}],['Sin «sin tocar antes»',{req:{unmit:false}}],['Sin «descuento/premium»',{req:{disc:false}}],['Todas + hueco (FVG)',{req:{fvg:true}}],['Ninguna regla',{req:full}]];
+  out+='<div class="card"><h2>¿Qué aporta cada regla?</h2><table>'+SH+'<tbody>';V.forEach(function(v){var o=Object.assign({},base,{req:Object.assign({},base.req,v[1].req||{})});var r2=E.scan(B,o);out+=srow(v[0],E.stats(r2.sel[ex]))});out+='</tbody></table><p class="note">Salida mirada: '+nm[ex]+'. Si al quitar una regla el resultado no empeora, esa regla no está aportando. Cuantas más reglas, menos operaciones y menos fiable el resultado.</p></div>'}
+ else{var r3=E.scanPD(B,{period:tf==='1d'?7*86400:86400,N:3,buf:base.buf,feeRT:fee,minRR:base.minRR,biasMode:'none'});out+='<div class="card"><h2>¿Aporta algo el sesgo de la estructura?</h2><table>'+SH+'<tbody>'+srow('Con sesgo (lo que pide MAPS)',E.stats(sel[ex]))+srow('Sin sesgo (cualquier barrido)',E.stats(r3.sel[ex]))+'</tbody></table></div>'}
+ if(S.n){var rows=sel[ex].slice(-25).reverse();out+='<details class="card"><summary>Últimas '+rows.length+' operaciones</summary><table><thead><tr><th>Fecha</th><th></th><th>Entrada</th><th>Stop</th><th>R</th></tr></thead><tbody>'+rows.map(function(t){return'<tr><td>'+dt(t.c.t)+'</td><td>'+(t.c.dir===1?'▲':'▼')+'</td><td>'+fx(t.c.fill)+'</td><td>'+fx(t.c.stop)+'</td><td class="'+(t.r>0?'up':'down')+'">'+rr(t.r)+'</td></tr>'}).join('')+'</tbody></table></details>'}
+ out+='<p class="note">Cómo se simula: si la misma vela toca el stop y el objetivo, cuenta como stop. Las órdenes límite se llenan al precio de la zona. Solo una operación abierta a la vez. El mercado de Bitcoin sube de media en estos años: por eso se compara con entrar al azar. Solo práctica y no es consejo financiero.</p>';
+ Q('#lbOut').innerHTML=out}
+Q('#lbGo').onclick=runLab;Q('#lbStrat').onchange=function(){Q('#lbObRow').style.display=Q('#lbStrat').value==='ob'?'flex':'none'};
+
+/* ================= AUTOEVALUACIÓN ================= */
+var QZ=[
+{q:'¿Qué es un order block según el libro de chart.wzrd?',o:['La última vela antes de un impulso que rompe un punto estructural','Cualquier vela con mucho volumen','La vela más grande del día','Un hueco entre dos velas'],a:0,e:'Es la última vela (de cualquier color) antes de un movimiento fuerte que rompe un máximo o mínimo importante. Sin esa ruptura no vale.'},
+{q:'Una mecha pasa un mínimo anterior pero la vela cierra por encima. ¿Qué es?',o:['Un BOS bajista','Un barrido de liquidez','Un CHoCH alcista','Un hueco'],a:1,e:'La mecha se llevó los stops de debajo y el cierre volvió dentro: barrido. La ruptura real pide cerrar con el cuerpo más allá del nivel.'},
+{q:'En un rango, ¿dónde busca comprar el libro?',o:['En premium, la mitad de arriba','En descuento, la mitad de abajo','Justo en el máximo','Da igual'],a:1,e:'Comprar barato: por debajo del equilibrio (el 50 %). Vender en la mitad de arriba.'},
+{q:'Según ICT Trading Concepts, ¿cuándo es válido un nuevo mínimo (lower low)?',o:['Siempre que sea más bajo que el anterior','Cuando el retroceso posterior toma la liquidez (inducement) situada encima de la pierna','Cuando hay volumen','Solo en 1 minuto'],a:1,e:'Hasta que se toma esa liquidez, el mínimo es interno y romperlo no cuenta como BOS.'},
+{q:'¿Qué es el «máximo protegido» en una estructura bajista?',o:['El máximo más alto del año','El último lower high tras el BOS: si un cuerpo cierra por encima, termina la secuencia','Un máximo con mucho volumen','El máximo del día anterior'],a:1,e:'Mientras ninguna vela cierre con el cuerpo por encima, la tendencia bajista sigue vigente.'},
+{q:'¿Qué es la «liquidez» en SMC?',o:['Dinero en tu cuenta','Órdenes pendientes y stops acumulados sobre máximos o bajo mínimos','Volumen de la última hora','El spread'],a:1,e:'Son los stops que mucha gente pone en los mismos sitios. El precio suele ir a por ellos.'},
+{q:'¿Dónde va el stop de una compra en un order block?',o:['Dentro del bloque, en el 50 %','Justo por debajo del mínimo del bloque','Muy lejos, por si acaso','No lleva'],a:1,e:'Más allá del extremo de la zona. Si el precio la atraviesa, la idea ha fallado.'},
+{q:'¿Cuál es la diferencia entre entrada de riesgo (RE) y con confirmación (CE)?',o:['RE usa más apalancamiento','RE pone la orden límite sin esperar; CE espera un cambio de carácter en velas menores','RE es solo para ventas','No hay diferencia'],a:1,e:'CE tiene stop más corto, pero a veces el precio no da la entrada.'},
+{q:'¿Cuántas de cada 10 operaciones deberían ser de continuación (a favor de la tendencia), según el libro?',o:['2','5','8','10'],a:2,e:'«Las reversiones matan traders»: se busca sobre todo seguir la tendencia.'},
+{q:'Según los apuntes MAPS, tras una operación perdida…',o:['Reentras con el doble','No reentras ese día, o lo haces con la mitad de tamaño','Quitas el stop','Cambias de activo'],a:1,e:'Se mitiga la pérdida reduciendo el riesgo, no aumentándolo.'},
+{q:'Un order block que el precio ya ha tocado varias veces…',o:['Es más fuerte','Pierde fiabilidad','Se convierte en soporte eterno','No cambia'],a:1,e:'Cada toque gasta las órdenes que había. Por eso una de las reglas es «sin tocar».'},
+{q:'En mis pruebas con Bitcoin diario, entrar en todos los order blocks sin filtros…',o:['Ganó claramente','Perdió de media después de comisiones','Dio exactamente cero','No se pudo probar'],a:1,e:'−0,40 R por operación con objetivo 2:1 en 29 operaciones (2018-2026). Poca muestra, pero no apoya la idea.'},
+{q:'Las «killzones» (Londres y Nueva York) del libro…',o:['Están probadas en Bitcoin','Nacieron en forex; en Bitcoin (24 h) hay que medirlas','Son obligatorias','Solo valen en 1 día'],a:1,e:'El Laboratorio las mide en 15 minutos y 1 hora.'},
+{q:'¿Qué ratio mínimo recompensa/riesgo piden los apuntes MAPS?',o:['1:1','1:2','1:3','1:20'],a:2,e:'«Al menos 1:3»; el ideal sería 5:1.'}];
+var qi=0,qs=0,qdone=false;
+function qRender(){var c=Q('#qz');if(qi>=QZ.length){c.innerHTML='<div class="fb"><b>Resultado: '+qs+' de '+QZ.length+'.</b> '+(qs>=12?'Muy bien: ya tienes el vocabulario.':qs>=8?'Bien. Repasa las que fallaste en «Estudio».':'Vuelve a leer los conceptos y repite.')+'</div><div class="row"><button id="qr" class="pri">Repetir</button></div>';Q('#qr').onclick=function(){qi=0;qs=0;qRender()};return}
+ var q=QZ[qi];qdone=false;c.innerHTML='<div class="note">Pregunta '+(qi+1)+' de '+QZ.length+' · aciertos: '+qs+'</div><div class="q"><b>'+h(q.q)+'</b></div><div class="opts">'+q.o.map(function(x,j){return'<button data-j="'+j+'">'+h(x)+'</button>'}).join('')+'</div><div class="fb" id="qfb">Elige una respuesta.</div><div class="row"><button id="qn" disabled>Siguiente →</button></div>';
+ QA('#qz [data-j]').forEach(function(b){b.onclick=function(){if(qdone)return;qdone=true;var j=+b.getAttribute('data-j');if(j===q.a){qs++;b.classList.add('ok');Q('#qfb').innerHTML='✅ <b>Correcto.</b> '+h(q.e)}else{b.classList.add('bad');QA('#qz [data-j]')[q.a].classList.add('ok');Q('#qfb').innerHTML='❌ <b>No.</b> '+h(q.e)}Q('#qn').disabled=false}});
+ Q('#qn').onclick=function(){qi++;qRender()}}
+qRender();
+
+/* ================= MÁS EJERCICIOS ================= */
+var W5=[[.3,.4],[.5,.3],[.25,.45],[.4,.2],[.35,.35]];
+var S_IDM=path(110,[109,107.6,106,107.2,108.6,107.4,105.4,103.4,101.6,102.9,104.2,103,101,99.4,97.8],W5);
+EX.push({q:'Toca la vela del <b>punto fuerte</b> (el mínimo que dio origen al impulso que rompió el máximo en la vela 6).',C:S_EST,ok:4,msg:'Es el mínimo (100,5) desde el que salió el impulso que cerró por encima del máximo de 105. Si se pierde, la idea alcista se cae.',h:'busca el mínimo justo antes de la gran subida.',A:[{t:'h',a:2,b:6,p:105,col:'#8b97ab',dash:'4 3',txt:'máximo roto'}]},
+{q:'Toca la vela del <b>punto débil</b> (el máximo de la última pierna: el objetivo natural).',C:S_EST,ok:13,msg:'Es el máximo más alto (110,5). Después el precio retrocede; es hacia donde «quiere volver» en una tendencia alcista.',h:'es el techo de la subida, antes de que empiece a caer.',A:[]},
+{q:'¿En qué vela está el <b>mejor precio para comprar</b> dentro de este rango (el mínimo más bajo)?',C:S_PD,ok:7,msg:'La vela 7 llega al mínimo del rango (≈100,6): zona de descuento profundo. Comprar cerca de ahí da un stop corto y mucho recorrido hasta el equilibrio.',h:'busca el mínimo más bajo de todo el gráfico.',A:A_PD},
+{q:'Toca la vela en la que el order block alcista <b>falla</b> (cierra por debajo de la zona).',C:S_BRK,ok:7,msg:'La vela 7 cierra en 99,4, por debajo del bloque (100 a 101,2). La zona deja de valer y pasa a ser resistencia (breaker).',h:'la primera vela que cierra bajo la caja verde.',A:[{t:'z',a:1,b:7,p1:100,p2:101.2,col:'#26b36b',txt:'order block'}]},
+{q:'Tendencia bajista. Toca la vela del <b>máximo protegido</b> (el lower high que queda tras romper el mínimo).',C:S_IDM,ok:11,msg:'El máximo de la vela 11 (104,7) es el del último retroceso, antes de que la vela 12 cierre por debajo del mínimo 101,25. Mientras nada cierre por encima de él, la tendencia bajista sigue.',h:'el máximo del rebote antes de la ruptura del mínimo.',A:[{t:'h',a:9,b:null,p:101.25,col:'#8b97ab',dash:'4 3',txt:'último mínimo'}]},
+{q:'Misma tendencia bajista. Toca la vela que hace el <b>BOS bajista</b> (cierra con el cuerpo por debajo del último mínimo).',C:S_IDM,ok:12,msg:'La vela 12 cierra en 101,0, bajo el mínimo 101,25. Una mecha por debajo no habría bastado: hace falta cierre.',h:'la vela que cierra por debajo de la línea del último mínimo.',A:[{t:'h',a:9,b:null,p:101.25,col:'#8b97ab',dash:'4 3',txt:'último mínimo'}]});
+exRender();
+
+/* ================= MI PLAN ================= */
+var PLAN='MI PLAN (práctica con Bitcoin)\n\n1. Activo: BTC. Cuenta: demo o práctica, nunca dinero que no pueda perder.\n2. Sesgo: estructura en 4 horas. Zona: 1 hora. Confirmación: 15 minutos.\n3. Solo a favor del sesgo (8 de cada 10 operaciones).\n4. Solo order blocks que cumplan: ruptura, barrido, liquidez interna, sin tocar y en descuento (compras) o premium (ventas).\n5. Entrada: (elegir RE o CE y no cambiarla durante 100 operaciones).\n6. Stop: más allá de la zona (+0,1 ATR). Nunca se mueve en mi contra.\n7. Objetivos: la mitad en la liquidez interna y stop a mi precio de entrada; el resto en el punto débil.\n8. Riesgo: 0,5 % del capital por operación. Máximo 2 pérdidas al día. Una sola operación abierta.\n9. Si me saca el stop, no reentro ese día.\n10. Antes de usar dinero real: 100 operaciones en demo con resultado mayor que 0 R después de comisiones.\n11. No opero si estoy cansado, con prisa o queriendo recuperar.';
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);return true}catch(e){return null}}
+Q('#plTxt').value=ls('spx-plan')||PLAN;
+Q('#plSave').onclick=function(){Q('#plSt').textContent=ls('spx-plan',Q('#plTxt').value)?'Guardado ✓':'Tu navegador no permite guardar aquí: copia el texto.'};
+Q('#plReset').onclick=function(){Q('#plTxt').value=PLAN;Q('#plSt').textContent='Plantilla restaurada (pulsa Guardar).'};
+var CK=['El sesgo en 4 horas está claro (no estoy adivinando).','La zona cumple las reglas: ruptura, barrido, liquidez interna, sin tocar, descuento/premium.','Voy a favor del sesgo (o he visto un barrido grande de liquidez).','Sé dónde está el stop y cuánto pierdo en euros si salta.','Arriesgo el % de mi plan, no más.','Hay al menos 1 : 2 hasta el primer objetivo y 1 : 3 hasta el segundo.','Llevo menos de 2 pérdidas hoy y no tengo otra operación abierta.','No estoy persiguiendo el precio ni queriendo recuperar.','La comisión no se come más de 0,2 R.','He apuntado por qué entro.'];
+Q('#chk').innerHTML=CK.map(function(c,i){return'<label style="display:flex;gap:8px;align-items:flex-start;margin:6px 0"><input type="checkbox" class="ck" style="width:auto;margin-top:4px"><span>'+h(c)+'</span></label>'}).join('')+'<div class="fb" id="ckfb">Marca todo para tener luz verde.</div>';
+QA('.ck').forEach(function(c){c.onchange=function(){var n=QA('.ck').filter(function(x){return x.checked}).length;Q('#ckfb').innerHTML=n===CK.length?'🟢 <b>Luz verde.</b> Pon la orden con su stop.':'Faltan '+(CK.length-n)+'. Sin todo marcado, no se entra.'}});
+var DG=[];try{DG=JSON.parse(ls('spx-diario')||'[]')}catch(e){DG=[]}
+function dgRender(){var n=DG.length,w=DG.filter(function(t){return t.r>0}).length,sum=DG.reduce(function(a,t){return a+t.r},0);
+ Q('#dgOut').innerHTML=(n?'<p><b>'+n+' operaciones</b> · aciertos '+pc(w/n)+' · total <b class="'+(sum>=0?'up':'down')+'">'+rr(sum,1)+'</b> · media '+rr(sum/n)+'</p>'+(n<100?'<p class="note">Llevas '+n+' de las 100 que pide el plan antes de usar dinero real.</p>':'')+'<table><thead><tr><th>Fecha</th><th></th><th>Resultado</th><th>Nota</th></tr></thead><tbody>'+DG.slice().reverse().slice(0,30).map(function(t){return'<tr><td>'+h(t.d)+'</td><td>'+h(t.s+' '+t.m)+'</td><td class="'+(t.r>0?'up':'down')+'">'+rr(t.r,1)+'</td><td>'+h(t.n)+'</td></tr>'}).join('')+'</tbody></table><div class="row"><button id="dgUndo">Borrar la última</button></div>':'<p class="note">Aún no hay operaciones. Apunta cada una, también las que no tomaste por no cumplir.</p>');
+ var u=Q('#dgUndo');if(u)u.onclick=function(){DG.pop();ls('spx-diario',JSON.stringify(DG));dgRender()}}
+Q('#dgAdd').onclick=function(){var r=parseFloat(String(Q('#dgR').value).replace(',','.'));if(!isFinite(r))return;DG.push({d:new Date().toLocaleDateString('es-ES'),s:Q('#dgDir').value,m:Q('#dgMode').value,r:r,n:Q('#dgNote').value});ls('spx-diario',JSON.stringify(DG));Q('#dgR').value='';Q('#dgNote').value='';dgRender()};
+dgRender();
+})();
+
+(function(){
+var $=function(s){return document.querySelector(s)};
+var f1=function(x){return x.toFixed(1).replace('.',',')};
+var M=206;
+function T(p){return M-p}
+function mkC(C,sg){return sg>0?C.map(function(c){return c.slice()}):C.map(function(c){return[T(c[0]),T(c[1]),T(c[3]),T(c[2])]})}
+function mkA(A,sg){if(sg>0)return A;return A.map(function(a){var b={};for(var k in a)b[k]=a[k];
+ if(a.t==='h')b.p=T(a.p);if(a.t==='z'){b.p1=T(a.p2);b.p2=T(a.p1)}if(a.t==='l'){b.p=T(a.p);b.dy=-(a.dy===undefined?-6:a.dy)}if(a.t==='m'){b.p=T(a.p)}return b})}
+function P(p,sg){return sg>0?p:T(p)}
+
+/* datos base (precio ~100; el corto es el espejo) */
+var CL=[[102,103.2,103.5,101.8],[103.2,104.6,105,103],[104.6,103.4,104.8,103.2],[103.4,102,103.6,101.8],[102,100.8,102.2,100.5],[100.8,101.8,102,100.6],[101.8,103,103.3,101.6],[103,102.2,103.2,102],[102.2,101,102.4,100.8],[101,100.2,101.2,100],[100.2,101.2,101.5,100.1],[101.2,102,102.3,101],[102,101,102.1,100.8],[101,100.3,101.2,100.1],[100.3,100.6,100.9,98.4],[100.6,100.1,100.8,99.6],[100.1,102.6,102.9,100],[102.6,103.6,103.9,102.4],[103.6,102.6,103.7,102.2],[102.6,101.4,102.7,101.1],[101.4,100.4,101.5,100.1],[100.4,101.6,101.8,100.2],[101.6,103.4,103.6,101.5],[103.4,104.6,104.9,103.2],[104.6,105.4,105.6,104.5],[105.4,104.8,105.5,104.6]];
+var CB=[[101,102,102.3,100.8],[102,103.6,104,101.9],[103.6,102.6,103.8,102.4],[102.6,101.4,102.8,101.2],[101.4,102.4,102.6,101.3],[102.4,103.5,104,102.3],[103.5,102.8,103.7,102.6],[102.8,102.2,103,102],[102.2,103,103.2,102.1],[103,103.6,103.9,102.9],[103.6,105,105.3,103.5],[105,105.6,105.9,104.9],[105.6,104.7,105.7,104.3],[104.7,105.3,105.5,104.4],[105.3,106.5,106.7,105.2],[106.5,107.6,108,106.4]];
+var CR=(function(){var cl=[102,103,102.2,101.2,100.8,101.8,103,103.4,102.4,101.4,100.7,101.6,102.8,103.3,102.3,101.2,100.6,101.7],W=[[.3,.4],[.5,.3],[.25,.45],[.4,.2],[.35,.35]],p=101.6,o=[];cl.forEach(function(c,k){var w=W[k%5];o.push([p,c,Math.max(p,c)+w[0],Math.min(p,c)-w[1]]);p=c});return o})();
+
+function opt(t,ok,fb){return{t:t,ok:ok,fb:fb}}
+function scBarrido(sg){
+ var L=sg>0,D=function(a,b){return L?a:b};
+ var ent=P(100.8,sg),stp=P(99.5,sg),tgt=P(105,sg),risk=Math.abs(ent-stp),rr=Math.abs(tgt-ent)/risk;
+ return{name:D('🟢 1 · Largo: barrido + giro','🔴 2 · Corto: barrido + giro'),C:mkC(CL,sg),
+ A:mkA([
+  {s:0,t:'h',a:9,b:null,p:100.05,col:'#f0b429',dash:'5 3',txt:D('Mínimos iguales (liquidez)','Máximos iguales (liquidez)')},
+  {s:1,t:'m',i:14,p:98.4,sym:'⚑',col:'#ff9b94'},{s:1,t:'l',i:14,p:98.4,txt:'Barrido',dy:16,col:'#ff9b94'},
+  {s:2,t:'h',a:11,b:null,p:102.3,col:'#7be0a5',dash:'4 3',txt:'CHoCH'},{s:2,t:'z',a:15,b:null,p1:99.6,p2:100.8,col:'#4dd4ff',txt:'Order block'},
+  {s:3,t:'h',a:15,b:null,p:100.8,col:'#4dd4ff'},
+  {s:4,t:'h',a:15,b:null,p:99.5,col:'#e5534b',dash:'5 3',txt:'Stop'},{s:4,t:'h',a:15,b:null,p:105,col:'#26b36b',dash:'2 3',txt:'Objetivo'}
+ ],sg),
+ steps:[
+ {up:14,q:D('El precio baja a dos mínimos casi iguales (≈100). Mucha gente ha puesto su stop justo debajo. ¿Qué haces?','El precio sube a dos máximos casi iguales (≈106). Mucha gente ha puesto su stop justo encima. ¿Qué haces?'),o:[
+   opt(D('Compro ya: es un suelo doble','Vendo ya: es un techo doble'),0,'Un doble '+D('suelo','techo')+' sin más es solo una zona. Los stops de ahí son liquidez y el precio suele ir a buscarlos antes de girar.'),
+   opt(D('Vendo: va a romper el suelo','Compro: va a romper el techo'),0,'Aún no hay ninguna vela que cierre fuera. Apostar a la ruptura antes de verla también es adivinar.'),
+   opt('Espero: veo dónde está la liquidez, pero falta el barrido y el giro',1,'Sí. Ya sabes dónde mirar, pero no hay señal. Esperar es una decisión.')]},
+ {up:16,q:D('La vela 15 bajó a 98,4 (por debajo de los mínimos) y cerró en 100,6, dentro del rango. ¿Qué es?','La vela 15 subió a 107,6 (por encima de los máximos) y cerró en 105,4, dentro del rango. ¿Qué es?'),o:[
+   opt(D('Una ruptura bajista real','Una ruptura alcista real'),0,'En una ruptura la vela cierra fuera y se queda fuera. Aquí la mecha salió y el cierre volvió dentro.'),
+   opt('Un barrido de liquidez: la mecha recoge los stops y el cierre vuelve',1,'Exacto. Alguien ha recogido los stops de '+D('abajo','arriba')+'. Es la primera mitad de la señal, no la entrada.'),
+   opt('Nada importante',0,'Es justo la pieza que buscan las cuatro fuentes antes de operar.')]},
+ {up:17,q:D('La vela 17 cierra por encima del último máximo pequeño (102,3). ¿Qué haces?','La vela 17 cierra por debajo del último mínimo pequeño (103,7). ¿Qué haces?'),o:[
+   opt('Es un giro (CHoCH). No persigo la vela: marco el order block y pongo una orden límite',1,'Sí. El giro confirma el barrido. Entras al volver a la zona, con el stop corto, no en la vela grande.'),
+   opt(D('Compro a mercado ahora','Vendo a mercado ahora'),0,'Perseguirías una vela ya grande. El stop quedaría lejos y el ratio sería malo.'),
+   opt(D('Vendo: está caro tras subir','Compro: está barato tras bajar'),0,'Vas contra el giro que acaba de confirmarse.')]},
+ {up:17,q:'Tu orden límite está en '+f1(ent)+' (borde del order block). ¿Dónde pones el stop?',o:[
+   opt(f1(P(100.5,sg))+' ('+D('apenas por debajo','apenas por encima')+' de la entrada)',0,'Demasiado ajustado: el precio suele volver a tocar la zona y te sacaría por una mecha.'),
+   opt(f1(stp)+' ('+D('justo bajo','justo sobre')+' el order block)',1,'Sí. Si el precio pierde la zona, la idea ya no vale. Riesgo '+f1(risk)+', objetivo '+f1(Math.abs(tgt-ent))+': ratio '+f1(rr)+' a 1.'),
+   opt(f1(P(95,sg))+' (muy lejos, «por si acaso»)',0,'Con un stop tan lejos el ratio se hunde y arriesgas más de lo que planeaste.')]},
+ {up:21,q:'El precio vuelve y toca tu zona. ¿Qué haces?',o:[
+   opt('Nada: la orden límite ya hace su trabajo y el stop no se toca',1,'Correcto. El plan se decidió antes, con la cabeza fría. Ahora toca esperar.'),
+   opt('Cancelo la orden por miedo',0,'Este es el momento que casi siempre da miedo, y por eso se decide antes.'),
+   opt('Acerco el stop para arriesgar menos',0,'Acercarlo te saca con la mecha normal de la vuelta. Si el riesgo es mucho, reduce el tamaño, no el stop.')]},
+ {up:26,q:D('El precio llegó al máximo anterior (105,0) = objetivo.','El precio llegó al mínimo anterior (101,0) = objetivo.')+' Resultado: +'+f1(rr)+' R (antes de comisión). ¿Qué haces?',o:[
+   opt('Cierro según el plan y lo apunto en el diario',1,'Sí. Un buen resultado hecho con el proceso correcto es lo que hay que repetir.'),
+   opt('Lo dejo correr sin ningún plan',0,'Sin plan, una ganancia vuelve a ser riesgo. Si quieres dejar correr, decide cuánto antes de entrar.'),
+   opt('Abro otra enseguida para aprovechar',0,'Sin nueva señal completa es otra vez adivinar.')],end:'Este era un caso limpio y ordenado. Con Bitcoin real casi nunca sale tan perfecto: por eso el Laboratorio mide cuántas veces funciona de verdad.'}]}}
+function scBos(){
+ var ent=104.5,stp=103.7,tgt=106.1;
+ return{name:'🚀 3 · Ruptura real: no vendas en contra',C:mkC(CB,1),
+ A:[{s:0,t:'h',a:1,b:null,p:104,col:'#f0b429',dash:'5 3',txt:'Máximos iguales (liquidez)'},
+  {s:1,t:'l',i:10,p:105.3,txt:'Cierra fuera',dy:-8,col:'#7be0a5'},
+  {s:2,t:'z',a:10,b:null,p1:104,p2:104.6,col:'#4dd4ff',txt:'Nivel roto (soporte)'},
+  {s:3,t:'h',a:12,b:null,p:104.5,col:'#4dd4ff'},
+  {s:4,t:'h',a:12,b:null,p:103.7,col:'#e5534b',dash:'5 3',txt:'Stop'},{s:4,t:'h',a:12,b:null,p:106.1,col:'#26b36b',dash:'2 3',txt:'Objetivo 2:1'}],
+ steps:[
+ {up:10,q:'El precio sube a los máximos iguales (104,0), sin haber hecho ninguna señal de venta. ¿Qué haces?',o:[
+   opt('Vendo: es un techo doble',0,'Otra vez una zona sin señal. Si rompe, vendes contra la tendencia.'),
+   opt('Compro ya, antes de que se escape',0,'Comprar en el máximo sin confirmar es el error típico de llegar tarde.'),
+   opt('Espero a ver cómo cierra la vela que lo toque',1,'Sí. Qué hace el cierre decide si es un barrido o una ruptura.')]},
+ {up:11,q:'La vela 11 cierra en 105,0, con cuerpo por encima de 104,0 y casi sin mecha arriba. ¿Barrido o ruptura?',o:[
+   opt('Ruptura (BOS): el cuerpo cierra fuera',1,'Sí. En un barrido el cierre vuelve dentro del rango. Aquí se queda fuera. Ojo: las fuentes discrepan entre usar la mecha o el cierre; en esta página cuenta el cierre con cuerpo.'),
+   opt('Barrido: hay que vender',0,'Un barrido necesita que el cierre vuelva dentro. Este cierre está fuera.'),
+   opt('No se puede saber',0,'Se sabe: cierre con cuerpo fuera = ruptura. Lo que no se sabe es lo que hará después, por eso se espera el retroceso.')]},
+ {up:12,q:'El precio ha llegado a 105,9 con fuerza. ¿Qué haces?',o:[
+   opt('Compro ahora arriba del todo',0,'Perseguirías el precio. El stop quedaría lejos y el ratio, pobre.'),
+   opt('Vendo: ya ha subido mucho',0,'La estructura es alcista y acaba de romper. Vender «porque ha subido» es luchar contra ella.'),
+   opt('Pongo una orden límite de compra en el retroceso al nivel roto (≈104,5)',1,'Sí. Lo que era techo suele volverse suelo. Entras más barato y con el stop corto.')]},
+ {up:12,q:'Tu orden límite de compra está en 104,5. ¿Dónde pones el stop?',o:[
+   opt('104,4',0,'Justo debajo de la entrada: una mecha normal del retroceso te saca.'),
+   opt('103,7 (bajo la zona rota)',1,'Sí. Si el precio vuelve a meterse bajo 104,0, la ruptura falló. Riesgo 0,8; objetivo 2:1 en 106,1.'),
+   opt('100,0',0,'Lejos, sin sentido: pierdes el ratio.')]},
+ {up:16,q:'El precio tocó tu zona, rebotó y llegó a 106,1 (2:1). Resultado: +2,0 R. ¿Qué haces?',o:[
+   opt('Cierro según el plan y lo apunto',1,'Sí.'),
+   opt('Vendo ahora: está caro',0,'Sin señal completa de venta, solo adivinas.'),
+   opt('Compro más arriba',0,'Sin plan nuevo, solo persigues.')],end:'Fíjate en lo que distingue esto del caso 1: allí el barrido volvía dentro; aquí la ruptura se quedaba fuera. Confundirlos es el fallo más común.'}]}}
+function scRango(){
+ return{name:'⏸️ 4 · Día sin señal',C:CR,
+ A:[{s:0,t:'h',a:0,b:null,p:104,col:'#e5534b',dash:'4 3',txt:'Máximo del rango'},{s:0,t:'h',a:0,b:null,p:100,col:'#26b36b',dash:'4 3',txt:'Mínimo del rango'},{s:0,t:'h',a:0,b:null,p:102,col:'#cfd7e6',dash:'2 3',txt:'Equilibrio 50 %'}],
+ fitA:false,
+ steps:[
+ {up:8,q:'El precio se mueve sin rumbo entre 100 y 104 y ahora está cerca de 102,4. ¿Qué haces?',o:[
+   opt('Compro: sube y baja, ya subirá',0,'En el medio del rango no es ni barato ni caro, y no hay barrido ni giro.'),
+   opt('Vendo: ya tocó el techo antes',0,'Tampoco hay barrido ni giro. Es adivinar.'),
+   opt('No hago nada: estoy en el equilibrio y no hay señal',1,'Exacto. La mayor parte del tiempo la respuesta es esperar.')]},
+ {up:14,q:'Llevas un rato esperando y estás aburrido. El precio roza el techo (103,3) sin pasarlo. ¿Vendes?',o:[
+   opt('Sí, si no opero no gano',0,'El aburrimiento no es una señal. Exige barrido (pasa el techo y vuelve) más giro.'),
+   opt('No: no ha barrido nada, no hay señal completa',1,'Correcto. El techo no se ha superado: falta la señal.'),
+   opt('Compro porque va a romper',0,'Tampoco hay ruptura con cierre fuera.')]},
+ {up:18,q:'Pasa la sesión y el precio sigue dentro del rango. ¿Cómo valoras el día?',o:[
+   opt('Bueno: seguí mi plan aunque no operara',1,'Sí. Protegiste capital y paciencia. Cada entrada sin señal cuesta comisión y, a menudo, stop.'),
+   opt('Malo: no gané nada',0,'Ganar no se mide por operar. Un día sin señal válida es un día correcto.'),
+   opt('Malo: debí operar más para compensar',0,'Compensar es el camino a las pérdidas grandes.')],end:'Si quieres practicarlo con datos reales, el Laboratorio muestra cuántas señales completas salen de verdad en un año: suelen ser pocas.'}]}}
+
+var SC=[scBarrido(1),scBarrido(-1),scBos(),scRango()];
+var cur=null,si=0,score=0,answered=false,shown=0,timer=null,scores={};
+function draw(up,stepI){var A=cur.A.filter(function(a){return a.s<=stepI});chart($('#c-sm'),cur.C,A,{upto:up,fit:cur.C,N:cur.C.length,fitA:cur.fitA})}
+function anim(from,to,cb){clearInterval(timer);if(from>=to){draw(to,si);cb&&cb();return}var u=from;timer=setInterval(function(){u++;draw(u,si);if(u>=to){clearInterval(timer);cb&&cb()}},380)}
+function showStep(first){var st=cur.steps[si];answered=false;$('#smNx').style.display='none';$('#smFb').style.display='none';$('#smOpts').innerHTML='';
+ $('#smInfo').textContent='Paso '+(si+1)+' de '+cur.steps.length+' · ves '+st.up+' velas · aciertos: '+score;
+ var from=first?st.up:shown;shown=st.up;$('#smQ').innerHTML='';
+ anim(from,st.up,function(){$('#smQ').innerHTML=st.q;var os=st.o.map(function(o,i){return{o:o,i:i}});
+  os.sort(function(a,b){return((a.i*7+si*3+cur.name.length)%5)-((b.i*7+si*3+cur.name.length)%5)});
+  os.forEach(function(x){var b=document.createElement('button');b.textContent=x.o.t;b.onclick=function(){answer(x.o,b)};$('#smOpts').appendChild(b)})})}
+function answer(o,b){if(answered)return;answered=true;var st=cur.steps[si];if(o.ok)score++;
+ Array.prototype.forEach.call($('#smOpts').children,function(x){x.disabled=true});
+ b.style.outline='2px solid '+(o.ok?'#7be0a5':'#ff9b94');
+ $('#smFb').style.display='block';$('#smFb').innerHTML=(o.ok?'✅ <b>Bien.</b> ':'❌ <b>No.</b> ')+o.fb+(o.ok?'':'<br><span class="note">La buena era: '+st.o.filter(function(x){return x.ok})[0].t+'.</span>');
+ $('#smInfo').textContent='Paso '+(si+1)+' de '+cur.steps.length+' · aciertos: '+score;
+ $('#smNx').style.display='inline-block';$('#smNx').textContent=si<cur.steps.length-1?'Siguiente →':'Ver resumen'}
+$('#smNx').onclick=function(){if(si<cur.steps.length-1){si++;showStep(false)}else end()};
+function end(){var st=cur.steps[si],n=cur.steps.length;scores[cur.name]=score;$('#smNx').style.display='none';$('#smOpts').innerHTML='';$('#smFb').style.display='none';$('#smQ').innerHTML='';draw(cur.C.length,si);
+ var t=score===n?'Perfecto.':score>=n-1?'Muy bien.':'Repítelo con calma.';
+ $('#smEnd').innerHTML='<div class="fb"><b>'+t+' '+score+' de '+n+'.</b><br>'+(st.end||'')+'<br><br><button id="smAg">Repetir este caso</button></div>';
+ $('#smAg').onclick=function(){load(SC.indexOf(cur))};$('#smInfo').textContent='Terminado · '+score+' de '+n}
+function load(k){cur=SC[k];si=0;score=0;shown=0;$('#smEnd').innerHTML='';
+ Array.prototype.forEach.call($('#smSel').children,function(b,i){b.style.outline=i===k?'2px solid #4dd4ff':'none'});showStep(true)}
+SC.forEach(function(s,k){var b=document.createElement('button');b.textContent=s.name;b.onclick=function(){load(k)};$('#smSel').appendChild(b)});
+load(0);
+})();
+
+</script>
+</body></html>
