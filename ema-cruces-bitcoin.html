@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cruces EMA 10/20 en Bitcoin (prueba)</title>
+<style>
+:root{--bg:#0f141d;--panel:#171e2b;--panel2:#1e2736;--ink:#e8edf6;--mut:#8b97ab;--line:#2a3447;--up:#26b36b;--down:#e5534b;--acc:#7c5cff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,system-ui,Segoe UI,Roboto,sans-serif}
+main{max-width:900px;margin:0 auto;padding:12px 12px 70px}h1{font-size:20px;margin:8px 0 4px}h2{font-size:16px;margin:0 0 8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0}
+.note{font-size:13px;color:var(--mut)}.warn{background:#2a2410;border:1px solid #6b5a1c;color:#ffe9a8;border-radius:12px;padding:9px 12px;font-size:13px;margin:10px 0}
+button,select,input{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 11px}
+button{cursor:pointer;font-weight:700}button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button:disabled{opacity:.5}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}input[type=number]{width:100px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:right}th:first-child,td:first-child{text-align:left}th{color:var(--mut);font-weight:600}
+.up{color:var(--up)}.down{color:var(--down)}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}.kp div{background:var(--panel2);border-radius:10px;padding:8px 10px}.kp span{display:block;font-size:12px;color:var(--mut)}.kp b{font-size:19px}
+.bar{height:8px;background:#0b0f16;border-radius:5px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .2s}
+.ver{font-size:15.5px;line-height:1.55}
+svg text{font-size:10px;fill:#8b97ab}
+</style></head><body>
+<main>
+<h1>📉 ¿Sigue la tendencia cada cruce de EMA 10 y 20 en Bitcoin?</h1>
+<div class="note">Descarga las velas reales de Binance en tu navegador y mide qué pasa tras cada cruce de la EMA de 10 con la de 20: entras cuando cruza y sales cuando vuelve a cruzar al otro lado.</div>
+<div class="warn"><b>Solo práctica y no es consejo financiero.</b> Es una medición del pasado: no garantiza nada del futuro.</div>
+<div class="card">
+<div class="row">
+<div><label>Velas</label><select id="iv"><option value="1m">1 minuto</option><option value="5m">5 minutos</option><option value="15m">15 minutos</option><option value="1h">1 hora</option></select></div>
+<div><label>Días hacia atrás</label><input type="number" id="dy" value="60" min="5" max="365"></div>
+<div><label>Comisión por lado (%)</label><input type="number" id="fee" value="0.05" step="0.01" min="0"></div>
+<button id="go" class="pri">▶ Descargar y analizar</button>
+</div>
+<div class="bar"><i id="pb"></i></div><div class="note" id="st">Con velas de 1 minuto y 60 días son unas 86 400 velas (unas 87 descargas). Tarda menos de un minuto.</div>
+</div>
+<div id="out"></div>
+</main>
+<script>
+var $=function(s){return document.querySelector(s)},MS={'1m':6e4,'5m':3e5,'15m':9e5,'1h':36e5};
+var NF=function(x,d){return new Intl.NumberFormat('es-ES',{maximumFractionDigits:d===undefined?2:d,minimumFractionDigits:d===undefined?2:d}).format(x)};
+function cl(v,d){return '<span class="'+(v>=0?'up':'down')+'">'+(v>=0?'+':'')+NF(v,d===undefined?3:d)+' %</span>'}
+async function getKl(iv,days){
+ var ms=MS[iv],end=Date.now(),t=end-days*864e5,out=[],tot=Math.ceil(days*864e5/ms/1000),n=0;
+ while(t<end){var r=await fetch('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval='+iv+'&startTime='+t+'&limit=1000');
+  if(!r.ok)throw new Error('Binance respondió '+r.status);var j=await r.json();if(!j.length)break;
+  j.forEach(function(k){if(k[6]<end)out.push([k[0],+k[4]])});t=j[j.length-1][0]+ms;n++;
+  $('#pb').style.width=Math.min(100,n/tot*100)+'%';$('#st').textContent='Descargando… '+out.length+' velas'}
+ return out}
+function ema(c,n){var e=new Array(c.length).fill(null),a=2/(n+1),s=0,i;for(i=0;i<n;i++)s+=c[i];e[n-1]=s/n;for(i=n;i<c.length;i++)e[i]=a*c[i]+(1-a)*e[i-1];return e}
+/* cruce en la vela i: el signo de (EMA10-EMA20) cambia respecto a la vela anterior. Se entra al cierre de esa vela y se sale al cierre de la vela del siguiente cruce. */
+function analyze(k,fee){
+ var c=k.map(function(x){return x[1]}),e10=ema(c,10),e20=ema(c,20),cr=[],i;
+ for(i=20;i<c.length;i++){var a=e10[i-1]-e20[i-1],b=e10[i]-e20[i];if((a<=0&&b>0)||(a>=0&&b<0))cr.push({i:i,dir:b>0?1:-1})}
+ var tr=[];for(i=0;i+1<cr.length;i++){var s=cr[i],e=cr[i+1],g=s.dir*(c[e.i]/c[s.i]-1)*100;tr.push({t:k[s.i][0],dir:s.dir,g:g,n:g-2*fee,min:(k[e.i][0]-k[s.i][0])/6e4,bars:e.i-s.i})}
+ return{tr:tr,c:c,k:k}}
+function st(a){var n=a.length;if(!n)return null;var w=a.filter(function(x){return x.g>0}).length,wn=a.filter(function(x){return x.n>0}).length,sg=0,sn=0,gp=0,gl=0;a.forEach(function(x){sg+=x.g;sn+=x.n;if(x.n>0)gp+=x.n;else gl-=x.n});
+ var med=a.map(function(x){return x.g}).sort(function(p,q){return p-q})[Math.floor(n/2)],md=a.map(function(x){return x.min}).sort(function(p,q){return p-q})[Math.floor(n/2)];
+ return{n:n,w:w/n*100,wn:wn/n*100,mg:sg/n,mn:sn/n,sn:sn,med:med,md:md,pf:gl>0?gp/gl:null}}
+function row(lab,s){if(!s)return'<tr><td>'+lab+'</td><td colspan="6">sin datos</td></tr>';return'<tr><td>'+lab+'</td><td>'+s.n+'</td><td>'+NF(s.w,0)+' %</td><td>'+cl(s.mg)+'</td><td>'+cl(s.mn)+'</td><td>'+cl(s.sn,1)+'</td><td>'+NF(s.md,0)+' min</td></tr>'}
+function equity(tr){var W=760,H=200,pl=40,y=0,pts=[],mn=0,mx=0,i;tr.forEach(function(x){y+=x.n;pts.push(y);mn=Math.min(mn,y);mx=Math.max(mx,y)});
+ var X=function(i){return pl+i/(pts.length-1||1)*(W-pl-8)},Y=function(v){return 10+(mx-v)/((mx-mn)||1)*(H-30)},d='';
+ pts.forEach(function(v,i){d+=(i?'L':'M')+X(i)+' '+Y(v)});
+ return'<svg viewBox="0 0 '+W+' '+H+'" width="100%"><line x1="'+pl+'" x2="'+W+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="#2a3447"/><path d="'+d+'" fill="none" stroke="#7c5cff" stroke-width="1.6"/><text x="2" y="'+(Y(mx)+3)+'">'+NF(mx,0)+' %</text><text x="2" y="'+(Y(mn)+3)+'">'+NF(mn,0)+' %</text><text x="2" y="'+(Y(0)+3)+'">0</text></svg>'}
+function report(R,fee,iv,days){
+ var tr=R.tr,all=st(tr),up=st(tr.filter(function(x){return x.dir>0})),dn=st(tr.filter(function(x){return x.dir<0})),k=R.k;
+ var bk=[['Menos de 5 min',0,5],['5 a 15 min',5,15],['15 a 60 min',15,60],['1 a 4 horas',60,240],['Más de 4 horas',240,1e9]];
+ var wk={};tr.forEach(function(x){var d=new Date(x.t),dw=(d.getUTCDay()+6)%7,w=new Date(x.t-dw*864e5).toISOString().slice(0,10);(wk[w]=wk[w]||[]).push(x)});
+ var ws=Object.keys(wk).sort(),pos=0;ws.forEach(function(w){if(wk[w].reduce(function(s,x){return s+x.n},0)>0)pos++});
+ var first=new Date(k[0][0]).toISOString().slice(0,10),last=new Date(k[k.length-1][0]).toISOString().slice(0,10);
+ var gross=all.mg,v='';
+ v+='En '+all.n+' cruces ('+first+' a '+last+', velas de '+iv+'), tras el cruce el precio acabó <b>a favor</b> de la dirección del cruce el <b>'+NF(all.w,0)+' %</b> de las veces (sin comisiones). ';
+ if(all.w<50)v+='Es decir, <b>la mayoría de los cruces no siguen la tendencia</b>: el precio vuelve a cruzar con pérdida. Un porcentaje bajo no es malo por sí solo: lo que importa es si las pocas ganadoras, que suelen ser grandes, compensan las pérdidas y las comisiones. ';
+ else if(all.w<55)v+='Es casi un cara o cruz: <b>no hay una tendencia clara que se siga</b>. ';
+ else v+='Algo más veces gana que pierde. ';
+ v+='Cada operación dio de media '+cl(gross)+' antes de comisiones y '+cl(all.mn)+' después de comisiones ('+NF(fee*2,2)+' % ida y vuelta). ';
+ if(all.mn>0)v+='<b>Salió positivo</b>, pero revisa abajo si es estable y si depende de pocos cruces grandes.';
+ else v+='<b>Con comisiones se pierde dinero de media.</b>';
+ var h='<div class="card"><h2>Resultado</h2><div class="kp"><div><span>Cruces medidos</span><b>'+all.n+'</b></div><div><span>Siguieron la tendencia</span><b>'+NF(all.w,0)+' %</b></div><div><span>Media por cruce (sin comisión)</span><b>'+cl(all.mg)+'</b></div><div><span>Media por cruce (con comisión)</span><b>'+cl(all.mn)+'</b></div><div><span>Suma con comisión</span><b>'+cl(all.sn,1)+'</b></div><div><span>Duración típica</span><b>'+NF(all.md,0)+' min</b></div></div><p class="ver">'+v+'</p></div>';
+ h+='<div class="card"><h2>Por tipo de cruce</h2><div style="overflow-x:auto"><table><thead><tr><th>Cruce</th><th>Casos</th><th>A favor</th><th>Media sin com.</th><th>Media con com.</th><th>Suma con com.</th><th>Duración típica</th></tr></thead><tbody>'+row('🟢 Por encima (alcista)',up)+row('🔴 Por debajo (bajista)',dn)+row('Todos',all)+'</tbody></table></div><div class="note">«A favor» = al llegar el cruce contrario, el precio estaba mejor que al entrar, mirando solo la dirección. El resultado en % es sobre el precio.</div></div>';
+ h+='<div class="card"><h2>¿Cuánto dura cada tendencia?</h2><div style="overflow-x:auto"><table><thead><tr><th>Duración hasta el siguiente cruce</th><th>Casos</th><th>A favor</th><th>Media sin com.</th><th>Media con com.</th><th>Suma con com.</th><th>Duración típica</th></tr></thead><tbody>'+bk.map(function(b){return row(b[0],st(tr.filter(function(x){return x.min>=b[1]&&x.min<b[2]})))}).join('')+'</tbody></table></div><div class="note">Si la mayoría de cruces duran muy poco, son falsas señales: el precio oscila alrededor de las medias.</div></div>';
+ h+='<div class="card"><h2>Resultado acumulado con comisiones</h2>'+equity(tr)+'<div class="note">Cada punto es un cruce. Línea ascendente = ganando. '+pos+' de '+ws.length+' semanas terminaron en positivo.</div></div>';
+ $('#out').innerHTML=h}
+$('#go').onclick=async function(){var b=$('#go');b.disabled=true;$('#out').innerHTML='';$('#pb').style.width='0';
+ try{var iv=$('#iv').value,days=Math.max(5,Math.min(365,+$('#dy').value||60)),fee=Math.max(0,+$('#fee').value||0),k=await getKl(iv,days);
+  if(k.length<200)throw new Error('Llegaron muy pocas velas');var R=analyze(k,fee);if(R.tr.length<5)throw new Error('Muy pocos cruces');report(R,fee,iv,days);$('#st').textContent='Listo: '+k.length+' velas y '+R.tr.length+' cruces medidos.'}
+ catch(e){$('#st').innerHTML='<span class="down">No pude completar: '+(e.message||e)+'.</span> Comprueba tu conexión y vuelve a intentarlo.'}
+ b.disabled=false};
+</script></body></html>

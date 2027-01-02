@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Medias 4-18-40 (práctica)</title>
+<style>
+:root{--bg:#0f141d;--panel:#171e2b;--panel2:#1e2736;--ink:#e8edf6;--mut:#8b97ab;--line:#2a3447;--up:#26b36b;--down:#e5534b;--acc:#7c5cff;--gold:#f0b429;--liq:#4dd4ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,system-ui,Segoe UI,Roboto,sans-serif}
+html.emb body>div:first-child{display:none!important}
+main{max-width:980px;margin:0 auto;padding:12px 12px 80px}
+h1{font-size:20px;margin:8px 0 4px}h2{font-size:16.5px;margin:0 0 8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0}
+.note{font-size:13px;color:var(--mut)}.warn{background:#2a2410;border:1px solid #6b5a1c;color:#ffe9a8;border-radius:12px;padding:9px 12px;font-size:13px;margin:10px 0}
+button,select,input{font:inherit;color:var(--ink);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:7px 11px}
+button{cursor:pointer;font-weight:700}button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:8px 0}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}input[type=number]{width:90px}
+input[type=checkbox]{width:auto;vertical-align:middle;margin-right:5px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{padding:7px 5px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mut);font-weight:600}.num{text-align:right;font-variant-numeric:tabular-nums}
+tbody tr.r{cursor:pointer}tbody tr.r:hover{background:var(--panel2)}tbody tr.sel{background:#232c3f}
+.up{color:var(--up)}.down{color:var(--down)}
+.bd{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.bd.b1{background:#12351f;color:#7be0a5;border:1px solid #1d6b45}.bd.b2{background:#3a1b19;color:#ff9b94;border:1px solid #7a2a26}
+.bd.b3{background:#3a3010;color:#ffd96b;border:1px solid #6b5a1c}.bd.b0{background:#222a38;color:var(--mut);border:1px solid var(--line)}
+.new{background:var(--acc);color:#fff;border-radius:6px;font-size:11px;padding:1px 6px;margin-left:5px;font-weight:700}
+.tg{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:8px;background:#0b0f16;color:var(--mut);margin-left:4px}
+svg text{font-size:10px;fill:#8b97ab}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin:6px 0}.lg i{display:inline-block;width:22px;height:3px;vertical-align:middle;margin-right:5px;border-radius:2px}
+#hv{font-size:13px;min-height:38px;background:#0b0f16;border-radius:10px;padding:6px 10px;margin-top:6px}
+details{margin:8px 0}details summary{cursor:pointer;font-weight:700}
+.sum{font-size:14.5px}
+.sc .sh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:6px}.sc .sh b{font-size:16px}
+.plan{border:1.5px solid;border-radius:12px;padding:8px 10px;margin:8px 0;background:#10161f}.plan .ph{font-weight:800;font-size:14.5px;margin-bottom:6px}
+.pg{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}.pg div{background:#171e2b;border-radius:8px;padding:5px 8px}.pg span{display:block;font-size:11.5px;color:var(--mut)}.pg b{font-size:16px;font-variant-numeric:tabular-nums}
+@media(max-width:640px){#mt thead{display:none}#mt,#mt tbody,#mt tr,#mt td{display:block;width:100%}#mt tr.r{border:1px solid var(--line);border-radius:12px;margin:8px 0;padding:8px 10px}#mt td{border:0;padding:3px 0;text-align:left}#mt td.num{text-align:left}#mt td[data-l]::before{content:attr(data-l)": ";color:var(--mut);font-size:12px}}
+</style><script>if(self!==top)document.documentElement.classList.add('emb')</script></head><body>
+<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:6px;background:#0b0f16;border-bottom:1px solid #2a3447;font:600 13px -apple-system,system-ui,sans-serif"><a href="inicio.html" style="background:#7c5cff;color:#fff;padding:7px 12px;border-radius:10px;text-decoration:none">🏠 Inicio</a><a href="senales-libro.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">📡 Señales del libro</a><a href="estrategias-libro.html" style="background:#1e2736;color:#e8edf6;padding:7px 12px;border-radius:10px;text-decoration:none">📚 Libro</a></div>
+<main>
+<h1>📈 Medias exponenciales 4 · 18 · 40</h1>
+<div class="note">Avisa cuando las tres medias exponenciales (EMA) de 4, 18 y 40 velas <b>se cruzan</b> o están <b>muy juntas</b> y <b>después se rompe una resistencia o un soporte</b>, en acciones, índices, oro, divisas y Bitcoin.</div>
+<div class="warn"><b>Solo práctica y no es consejo financiero.</b> Es un aviso para mirar el gráfico, no una orden de comprar ni de vender. Mira abajo «¿Funciona?» para ver lo que salió en mis pruebas. Los datos se guardan una vez al día o a la semana (no son tiempo real), salvo Bitcoin, que se intenta leer en directo.</div>
+
+<div class="card">
+<div class="row">
+<div><label>Velas</label><select id="tf"><option value="d">Diarias</option><option value="w">Semanales</option></select></div>
+<div><label>Grupo</label><select id="gr"></select></div>
+<div><label>«Muy juntas» = separación menor que (× ATR)</label><input type="number" id="K" min=".1" max="3" step=".1"></div>
+<div><label>Suelo o resistencia = mín. o máx. de las últimas (velas)</label><input type="number" id="R" min="5" max="60" step="1"></div>
+<div><label>Medias juntas o cruzadas en las (velas) anteriores</label><input type="number" id="W" min="1" max="30" step="1"></div>
+<div><label>Rotura reciente = en las últimas (velas)</label><input type="number" id="L" min="1" max="10" step="1"></div>
+</div>
+<div class="row">
+<label style="margin:0"><input type="checkbox" id="on">Solo activos con señal</label>
+<label style="margin:0"><input type="checkbox" id="cur">Contar la vela de hoy (aún sin cerrar)</label>
+<button id="rf" class="pri">↻ Recargar</button><span class="note" id="stt"></span>
+</div>
+<div class="note">ATR = lo que se mueve una vela de media (14 velas). Así «muy juntas» significa lo mismo en Bitcoin que en el euro. Con 0,5, las tres medias están a menos de media vela de distancia entre sí.</div>
+</div>
+
+<div class="card"><div class="sum" id="sum"></div></div>
+<h2 style="margin:14px 2px 0">Señales ahora, con su gráfico</h2>
+<div id="cards"></div>
+<h2 style="margin:14px 2px 0">Todos los activos</h2>
+<div class="card">
+<div style="overflow-x:auto"><table id="mt"><thead><tr><th>Activo</th><th>Estado</th><th>Detalle</th><th class="num">Precio</th><th class="num">Separación</th><th>Datos hasta</th></tr></thead><tbody id="tb"></tbody></table></div>
+<div class="note" style="margin-top:6px">Pulsa un activo para ver su gráfico con las tres medias.</div></div>
+
+<div class="card" id="det" style="display:none">
+<h2 id="dt"></h2>
+<div class="lg"><span><i style="background:#f0b429"></i>EMA 4</span><span><i style="background:#4dd4ff"></i>EMA 18</span><span><i style="background:#b69cff"></i>EMA 40</span><span>● cruce</span><span>▲▼ rotura</span></div>
+<div id="cv"></div><div id="hv">Pasa el dedo o el ratón por el gráfico para ver cada vela.</div>
+<h2 style="margin-top:12px">Roturas anteriores de este activo</h2>
+<div class="note">Solo las roturas que tuvieron medias juntas o cruzadas justo antes. Verde = el precio siguió a favor de la rotura, rojo = en contra, a las 10 y a las 20 velas. En el gráfico, los triángulos apagados son roturas sin medias juntas antes (no cuentan).</div>
+<div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Rotura</th><th class="num">Precio</th><th class="num">A 10 velas</th><th class="num">A 20 velas</th></tr></thead><tbody id="hist"></tbody></table></div>
+</div>
+
+<div class="card"><h2>Cómo se lee</h2>
+<p style="margin:4px 0"><b>EMA</b>: media de los últimos N cierres que da más peso a lo reciente. La de 4 es muy rápida, la de 18 media y la de 40 lenta.</p>
+<p style="margin:4px 0"><b>Paso 1 · Preparación:</b> las tres medias se <b>cruzan</b> o están <b>muy juntas</b>. Eso suele pasar cuando el precio va de lado y está decidiendo.</p>
+<p style="margin:4px 0"><b>Paso 2 · Rotura:</b> el precio <b>cierra</b> por encima de la <b>resistencia</b> (el máximo de las últimas 20 velas) o por debajo del <b>soporte</b> (el mínimo de las últimas 20 velas). Si pasa en las velas siguientes a la preparación, sale la señal.</p>
+<p style="margin:4px 0"><b>Entrada, stop y objetivos:</b> entrada = precio actual (o el nivel que debe romper, si aún está «preparado»). <b>Stop</b> = el mínimo de las últimas velas menos un cuarto de ATR en una compra (o el máximo más un cuarto de ATR en una venta), es decir, justo al otro lado del movimiento de rotura. <b>Objetivo 1</b> = ganar lo mismo que arriesgas (1:1) y <b>objetivo 2</b> = el doble (2:1). Si el stop queda a más de 3 ATR, la página avisa de que la entrada es tardía.</p>
+<p style="margin:4px 0"><b>Preparado</b> significa que el paso 1 ya se ha dado y falta el 2. La tabla te dice qué precio exacto debe romper.</p>
+<details><summary>¿Funciona? Lo que salió en mis pruebas</summary>
+<p class="note">Probé estas reglas con Bitcoin diario real (unos 8 años, 2018-2026, velas de Binance), mirando qué hizo el precio 20 días después de cada rotura, en la dirección de la rotura. Algunos casos están pegados en el tiempo, así que no son del todo independientes. No cuenta comisiones.</p>
+<ul class="note">
+<li>Roturas <b>con</b> medias juntas o cruzadas antes: 179 casos, a favor de la rotura <b>+4,8 %</b> de media y acertó el 60 %. Solo alcistas: 109 casos, +7,3 % (61 %). Solo bajistas: 70 casos, +0,9 % (59 %).</li>
+<li>Roturas <b>sin</b> esa preparación: 122 casos, +3,4 % de media y acertó el 56 %. Alcistas: +5,2 % (60 %). Bajistas: −2,1 % (43 %).</li>
+<li>Un día cualquiera de Bitcoin: +2,8 % en 20 días (54 %).</li>
+<li>Con el stop y los objetivos de esta página (entrar al cierre de la vela de rotura, objetivo 2:1, máximo 40 velas, comisión del 0,1 % ida y vuelta): <b>80 casos, +0,37 R de media</b> y ganó el 52 %. Con objetivo 1:1: +0,08 R (56 %). Sin exigir medias juntas antes salió casi igual (+0,35 R, 127 casos), así que la preparación no añadió ventaja visible aquí. «R» es lo que arriesgas en cada operación.</li>
+</ul>
+<p class="note">Cómo leerlo: con la preparación sale algo mejor, pero Bitcoin subió muchísimo en esos años, y eso ayuda a las roturas alcistas por sí solo. Las bajistas casi no dieron ventaja. Es una pista, no una prueba. En acciones y divisas no lo he probado.</p></details>
+</div>
+</main>
+<script>
+var $=function(s){return document.querySelector(s)};
+function ld(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v?Object.assign({},d,v):d}catch(e){return d}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+var P=ld('m4-p',{tf:'d',K:.5,L:3,R:20,W:10,grp:'',on:true,cur:false}),PREV={},SAVE={},A={},AN={},SEL=null;
+try{PREV=JSON.parse(localStorage.getItem('m4-seen')||'{}')||{};SAVE=JSON.parse(JSON.stringify(PREV))}catch(e){PREV={};SAVE={}}
+var NF=new Intl.NumberFormat('es-ES',{maximumFractionDigits:2}),NP=new Intl.NumberFormat('es-ES',{maximumFractionDigits:1,minimumFractionDigits:1});
+function f(x,d){return d===undefined?NF.format(x):new Intl.NumberFormat('es-ES',{maximumFractionDigits:d,minimumFractionDigits:d}).format(x)}
+function fp(x){x=+x;return (x>=0?'+':'')+NP.format(x)+' %'}
+function dec(x){return x>=100?2:x>=10?2:x>=1?3:5}
+function fx(x){return f(x,dec(x))}
+
+/* ---- datos ---- */
+function wk(bars){var out=[],cur=null;bars.forEach(function(b){var t=Date.parse(b[0]+'T00:00:00Z'),dw=(new Date(t).getUTCDay()+6)%7,ws=new Date(t-dw*864e5).toISOString().slice(0,10);if(!cur||cur[0]!==ws){cur=[ws,b[1],b[2],b[3],b[4],b[5]||0];out.push(cur)}else{cur[2]=Math.max(cur[2],b[2]);cur[3]=Math.min(cur[3],b[3]);cur[4]=b[4];cur[5]+=b[5]||0}});return out}
+function clean(bars){return (bars||[]).filter(function(b){return b&&b.length>=5&&isFinite(b[1])&&isFinite(b[2])&&isFinite(b[3])&&isFinite(b[4])})}
+function add(k,name,grp,d,w,src,live){var a=A[k],last=function(x){return x&&x.length?x[x.length-1][0]:''};
+ d=clean(d);w=clean(w);
+ if(a&&!live&&last(a.d)>=last(d)&&last(a.d)!==''){if(!a.w.length&&w.length)a.w=w;return}
+ A[k]={name:name||(a&&a.name)||k,grp:grp||(a&&a.grp)||'Otros',d:d.length?d:(a?a.d:[]),w:w.length?w:(d.length?wk(d):(a?a.w:[])),src:src,live:!!live}}
+function loadAll(){
+ $('#stt').textContent='Cargando datos…';A={};var errs=[];
+ var p1=fetch('historial-fases.json?t='+Date.now()).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var t=j.tickers||{};Object.keys(t).forEach(function(k){var v=t[k];add(k,v.name,v.grp,v.d,v.w,'historial')})}).catch(function(){errs.push('historial-fases.json')});
+ var p2=fetch('acciones.json?t='+Date.now()).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var t=j.tickers||{};Object.keys(t).forEach(function(k){var v=t[k],b=Array.isArray(v)?v:(v.bars||v.d);if(!b)return;add(k,v.name,v.grp||'Acciones y otros',b,null,'acciones')})}).catch(function(){errs.push('acciones.json')});
+ var p3=Promise.all([live('1d'),live('1w')]).then(function(r){if(r[0]&&r[0].length>60)add('BTC','Bitcoin','Cripto',r[0],r[1]&&r[1].length>60?r[1]:null,'Binance (directo)',true)}).catch(function(){});
+ return Promise.all([p1,p2,p3]).then(function(){var n=Object.keys(A).length;$('#stt').textContent=n?(n+' activos cargados'+(errs.length?' · no se encontró: '+errs.join(', '):'')):'';if(!n)$('#sum').innerHTML='<span class="down">No hay datos todavía.</span> Falta el archivo <b>historial-fases.json</b> o <b>acciones.json</b> en la web (mira LEEME-FASES.txt para activarlo).'})}
+function live(iv){return fetch('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval='+iv+'&limit=1000').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){return j.map(function(k){return[new Date(k[0]).toISOString().slice(0,10),+k[1],+k[2],+k[3],+k[4],+k[5]]})}).catch(function(){return null})}
+
+/* ---- cálculo ---- */
+function ema(c,n){var e=new Array(c.length).fill(null),a=2/(n+1),s=0,i;if(c.length<n)return e;for(i=0;i<n;i++)s+=c[i];e[n-1]=s/n;for(i=n;i<c.length;i++)e[i]=a*c[i]+(1-a)*e[i-1];return e}
+function atr(b,n){var r=new Array(b.length).fill(null),s=0,i,tr=[];for(i=0;i<b.length;i++)tr.push(i?Math.max(b[i][2]-b[i][3],Math.abs(b[i][2]-b[i-1][4]),Math.abs(b[i][3]-b[i-1][4])):b[i][2]-b[i][3]);for(i=0;i<b.length;i++){s+=tr[i];if(i>=n)s-=tr[i-n];if(i>=n-1)r[i]=s/n}return r}
+function closedOnly(bars,tf){if(P.cur||!bars.length)return bars;var today=new Date().toISOString().slice(0,10),l=bars[bars.length-1][0];
+ var open=tf==='d'?(l>=today):(new Date(Date.parse(l+'T00:00:00Z')+7*864e5).toISOString().slice(0,10)>today);return open?bars.slice(0,-1):bars}
+/* Señal = (medias juntas o cruzadas) y después rotura de la resistencia (máximo de las últimas R velas) o del soporte (mínimo de las últimas R velas) */
+function analyze(k){var a=A[k],raw=P.tf==='d'?a.d:a.w,bars=closedOnly(raw,P.tf);if(bars.length<80)return null;
+ var c=bars.map(function(b){return b[4]}),e4=ema(c,4),e18=ema(c,18),e40=ema(c,40),at=atr(bars,14),n=bars.length,L=n-1,i,j,cr=[],crAt={},R=P.R,W=P.W,
+ pr=[[4,18,e4,e18],[18,40,e18,e40],[4,40,e4,e40]],arm=new Array(n).fill(false);
+ for(i=41;i<n;i++)pr.forEach(function(p){var x=p[2],y=p[3],up=x[i-1]<=y[i-1]&&x[i]>y[i],dn=x[i-1]>=y[i-1]&&x[i]<y[i];if(up||dn){var o={i:i,a:p[0],b:p[1],dir:up?1:-1};cr.push(o);crAt[i]=o;arm[i]=true}});
+ for(i=40;i<n;i++)if((Math.max(e4[i],e18[i],e40[i])-Math.min(e4[i],e18[i],e40[i]))/at[i]<=P.K)arm[i]=true;
+ var lastArm=function(i){for(var q=i;q>=Math.max(40,i-W);q--)if(arm[q])return q;return -1},bo=[];
+ for(i=Math.max(R,41);i<n;i++){var hi2=-1e18,lo2=1e18;for(j=i-R;j<i;j++){hi2=Math.max(hi2,bars[j][2]);lo2=Math.min(lo2,bars[j][3])}
+  var d=c[i]>hi2?1:c[i]<lo2?-1:0;if(d)bo.push({i:i,dir:d,lvl:d>0?hi2:lo2,arm:lastArm(i)})}
+ var hiN=-1e18,loN=1e18;for(j=Math.max(0,L-R+1);j<=L;j++){hiN=Math.max(hiN,bars[j][2]);loN=Math.min(loN,bars[j][3])}
+ var rec=bo.filter(function(b){return b.i>L-P.L&&b.arm>=0}),lastBo=rec.length?rec[rec.length-1]:null,la=lastArm(L),
+ hi=Math.max(e4[L],e18[L],e40[L]),lo=Math.min(e4[L],e18[L],e40[L]),
+ ord=e4[L]>e18[L]&&e18[L]>e40[L]?1:e4[L]<e18[L]&&e18[L]<e40[L]?-1:0,rank=lastBo?3:(la>=0?2:0);
+ return{bars:bars,c:c,e4:e4,e18:e18,e40:e40,at:at,cr:cr,crAt:crAt,bo:bo,L:L,sp:(hi-lo)/at[L],spPct:(hi-lo)/c[L]*100,ord:ord,rank:rank,lastBo:lastBo,la:la,hiN:hiN,loN:loN,price:c[L]}}
+function stateOf(x){
+ if(x.rank===3){var u=x.lastBo.dir>0;return{cls:u?'b1':'b2',t:u?'Rotura de resistencia':'Rotura de soporte'}}
+ if(x.rank===2)return{cls:'b3',t:'Preparado · vigila la rotura'};
+ return{cls:'b0',t:'Sin señal'}}
+function why(x,j){var o=x.crAt[j];return o?'cruzadas (EMA '+o.a+' '+(o.dir>0?'sobre':'bajo')+' EMA '+o.b+')':'muy juntas'}
+function detail(x){var s=[],b=x.lastBo;
+ if(x.rank===3){s.push((b.dir>0?'🟢 Cerró por encima de ':'🔴 Cerró por debajo de ')+fx(b.lvl)+' · '+x.bars[b.i][0]);
+  s.push('🟡 Antes, medias '+why(x,b.arm)+' · '+x.bars[b.arm][0]);
+  if(x.ord===b.dir)s.push('<span class="note">Las medias ya van ordenadas a favor.</span>')}
+ else if(x.rank===2){s.push('🟡 Medias '+why(x,x.la)+' · '+x.bars[x.la][0]);
+  s.push('⬆ Resistencia '+fx(x.hiN)+' ('+(x.hiN>=x.price?'+':'')+f((x.hiN/x.price-1)*100,1)+' %)');
+  s.push('⬇ Soporte '+fx(x.loN)+' ('+f((x.loN/x.price-1)*100,1)+' %)')}
+ else s.push('<span class="note">Sin medias juntas ni cruzadas en las últimas '+P.W+' velas, o sin rotura.</span>');
+ return s.join('<br>')}
+
+/* ---- panel ---- */
+function sigOf(k,x){return k+'|'+P.tf+'|'+(x.rank===3?'r-'+x.lastBo.dir+'-'+x.bars[x.lastBo.i][0]:'prep')}
+function render(){
+ var keys=Object.keys(A),rows=[],grps={},cur=P.grp;
+ keys.forEach(function(k){grps[A[k].grp]=1;var x=AN[k]=analyze(k);if(x)rows.push({k:k,x:x})});
+ var sel=$('#gr'),gs=Object.keys(grps).sort();sel.innerHTML='<option value="">Todos</option>'+gs.map(function(g){return'<option'+(g===cur?' selected':'')+'>'+esc(g)+'</option>'}).join('');
+ if(cur&&!grps[cur]){P.grp='';cur=''}
+ var all=rows.filter(function(r){return!cur||A[r.k].grp===cur});
+ all.sort(function(a,b){return b.x.rank-a.x.rank||(b.x.lastBo?b.x.lastBo.i-b.x.L:-99)-(a.x.lastBo?a.x.lastBo.i-a.x.L:-99)||A[a.k].name.localeCompare(A[b.k].name)});
+ var sig=all.filter(function(r){return r.x.rank>0}),show=P.on?sig:all,seen=PREV[P.tf],newSet={};(seen||[]).forEach(function(s){newSet[s]=1});
+ var cur2=[];
+ var h=show.map(function(r){var x=r.x,s=stateOf(x),sg=x.rank>0?sigOf(r.k,x):null;if(sg)cur2.push(sg);var nw=sg&&seen&&!newSet[sg]&&x.rank===3;
+  return'<tr class="r'+(SEL===r.k?' sel':'')+'" data-k="'+esc(r.k)+'"><td><b>'+esc(A[r.k].name)+'</b>'+(nw?'<span class="new">NUEVA</span>':'')+'<br><span class="note">'+esc(A[r.k].grp)+'</span></td><td><span class="bd '+s.cls+'">'+s.t+'</span></td><td class="note" style="color:var(--ink)">'+detail(x)+'</td><td class="num" data-l="Precio">'+fx(x.price)+'</td><td class="num" data-l="Separación de medias">'+f(x.spPct,2)+' %<br><span class="note">'+f(x.sp,2)+' ATR</span></td><td data-l="Datos hasta">'+x.bars[x.L][0]+(A[r.k].live?'<span class="tg">directo</span>':'')+'</td></tr>'}).join('');
+ $('#tb').innerHTML=h||'<tr><td colspan="6" class="note">'+(keys.length?'Ningún activo cumple la señal ahora mismo. Prueba con «Muy juntas» más grande, más velas para «Ruptura reciente» o «Medias juntas en las velas anteriores», o quita el filtro «Solo activos con señal».':'Sin datos.')+'</td></tr>';
+ cards(sig);
+ var nb=sig.filter(function(r){return r.x.rank===3}).length,np=sig.filter(function(r){return r.x.rank===2}).length;
+ $('#sum').innerHTML='<b>'+nb+'</b> con rotura reciente tras medias juntas o cruzadas · <b>'+np+'</b> preparados (medias juntas o cruzadas, aún sin romper) · '+all.length+' activos mirados'+(all.length<keys.length?' (grupo elegido)':'');
+ if(Object.keys(A).length){SAVE[P.tf]=cur2;try{localStorage.setItem('m4-seen',JSON.stringify(SAVE))}catch(e){}}
+ if(SEL&&AN[SEL])drawDetail(SEL);else $('#det').style.display='none'}
+
+/* ---- plan de entrada, stop y objetivos ---- */
+function plan(x){var a=x.at[x.L],L=x.L,b=x.lastBo,bars=x.bars;
+ function lows(f){var m=1e18,j;for(j=Math.max(0,f);j<=L;j++)m=Math.min(m,bars[j][3]);return m}
+ function highs(f){var m=-1e18,j;for(j=Math.max(0,f);j<=L;j++)m=Math.max(m,bars[j][2]);return m}
+ function mk(side,entry,stop,now){var risk=Math.abs(entry-stop),sg=side>0?1:-1;return{side:side,entry:entry,stop:stop,risk:risk,riskPct:risk/entry*100,riskATR:risk/a,t1:entry+sg*risk,t2:entry+sg*2*risk,now:now,late:risk/a>3,dead:now&&(side>0?x.price<=stop:x.price>=stop)}}
+ if(x.rank===3){var f=b.i-3;return[mk(b.dir,x.price,b.dir>0?lows(f)-.25*a:highs(f)+.25*a,true)]}
+ if(x.rank===2){var f2=L-4;return[mk(1,x.hiN,lows(f2)-.25*a,false),mk(-1,x.loN,highs(f2)+.25*a,false)]}
+ return[]}
+function planHtml(pl){return pl.map(function(p){var buy=p.side>0,col=buy?'#26b36b':'#e5534b',
+ ttl=p.now?(buy?'🟢 COMPRA ahora':'🔴 VENTA ahora (solo si tu bróker permite vender en corto)'):(buy?'🟢 COMPRA si una vela CIERRA por encima de '+fx(p.entry):'🔴 VENTA si una vela CIERRA por debajo de '+fx(p.entry));
+ return'<div class="plan" style="border-color:'+col+'"><div class="ph" style="color:'+col+'">'+ttl+'</div><div class="pg"><div><span>Entrada'+(p.now?' (precio actual)':'')+'</span><b>'+fx(p.entry)+'</b></div><div><span>Stop</span><b style="color:#e5534b">'+fx(p.stop)+'</b></div><div><span>Objetivo 1 (1:1)</span><b>'+fx(p.t1)+'</b></div><div><span>Objetivo 2 (2:1)</span><b>'+fx(p.t2)+'</b></div></div><div class="note">Si falla, pierdes un '+f(p.riskPct,2)+' % del precio ('+f(p.riskATR,1)+' ATR).'+(p.dead?' <b class="down">El precio ya perdió el stop: señal invalidada.</b>':p.late?' <b style="color:#f0b429">Stop lejano (más de 3 ATR): entrada tardía o arriesgada. Mejor esperar un retroceso.</b>':'')+'</div></div>'}).join('')}
+
+/* ---- gráfico ---- */
+function chartSvg(x,N,H,W){
+ W=W||760;N=Math.min(N,x.bars.length);var s0=x.bars.length-N,pl=8,pr=56,pt=10,pb=22,bw=(W-pl-pr)/N,hi=-1e18,lo=1e18,i,pls=plan(x);
+ for(i=s0;i<x.bars.length;i++){hi=Math.max(hi,x.bars[i][2],x.e4[i]||0,x.e18[i]||0,x.e40[i]||0);lo=Math.min(lo,x.bars[i][3],x.e4[i]||1e18,x.e18[i]||1e18,x.e40[i]||1e18)}
+ pls.forEach(function(q){if(q.risk<4*x.at[x.L]){hi=Math.max(hi,q.entry,q.stop,q.t2);lo=Math.min(lo,q.entry,q.stop,q.t2)}});
+ var pd=(hi-lo)*.05;hi+=pd;lo-=pd;var Y=function(p){return pt+(hi-p)/(hi-lo)*(H-pt-pb)},X=function(j){return pl+(j-s0+.5)*bw},s='';
+ for(i=0;i<5;i++){var p=lo+(hi-lo)*i/4;s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+Y(p)+'" y2="'+Y(p)+'" stroke="#2a3447" stroke-width=".5"/><text x="'+(W-pr+4)+'" y="'+(Y(p)+3)+'">'+fx(p)+'</text>'}
+ for(i=s0;i<x.bars.length;i++){var b=x.bars[i],col=b[4]>=b[1]?'#26b36b':'#e5534b',cx=X(i);s+='<line x1="'+cx+'" x2="'+cx+'" y1="'+Y(b[2])+'" y2="'+Y(b[3])+'" stroke="'+col+'" stroke-width="1"/><rect x="'+(cx-Math.max(1,bw*.32))+'" y="'+Math.min(Y(b[1]),Y(b[4]))+'" width="'+Math.max(2,bw*.64)+'" height="'+Math.max(1,Math.abs(Y(b[1])-Y(b[4])))+'" fill="'+col+'"/>'}
+ var lv=function(v,col,x1,txt,dash,w){if(v<lo||v>hi)return'';return'<line x1="'+x1+'" x2="'+(W-pr)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="'+col+'" stroke-width="'+(w||1.3)+'" stroke-dasharray="'+dash+'"/><text x="'+(W-pr-4)+'" y="'+(Y(v)-4)+'" text-anchor="end" style="fill:'+col+'">'+txt+'</text>'};
+ if(x.rank===3){var bb=x.lastBo;s+=lv(bb.lvl,bb.dir>0?'#26b36b':'#e5534b',Math.max(pl,X(Math.max(s0,bb.i-P.R))),bb.dir>0?'Resistencia rota':'Soporte roto','6 3')}
+ else if(x.rank===2){s+=lv(x.hiN,'#f0b429',pl,'Resistencia '+fx(x.hiN),'2 3')+lv(x.loN,'#f0b429',pl,'Soporte '+fx(x.loN),'2 3')}
+ pls.forEach(function(q){var x1=Math.max(pl,X(Math.max(s0,x.L-12)));if(q.risk>=4*x.at[x.L])return;
+  s+=lv(q.stop,'#e5534b',x1,'Stop '+fx(q.stop),'5 3',1.6)+lv(q.t1,'#26b36b',x1,'Obj. 1 '+fx(q.t1),'1 3')+lv(q.t2,'#26b36b',x1,'Obj. 2 '+fx(q.t2),'1 3');if(q.now)s+=lv(q.entry,'#4dd4ff',x1,'Entrada '+fx(q.entry),'0',1.6)});
+ [[x.e4,'#f0b429'],[x.e18,'#4dd4ff'],[x.e40,'#b69cff']].forEach(function(l){var d='';for(var j=s0;j<x.bars.length;j++)if(l[0][j]!==null)d+=(d?'L':'M')+X(j)+' '+Y(l[0][j]);s+='<path d="'+d+'" fill="none" stroke="'+l[1]+'" stroke-width="1.7"/>'});
+ x.cr.forEach(function(c){if(c.i<s0)return;var e=c.a===4?x.e4:x.e18;s+='<circle cx="'+X(c.i)+'" cy="'+Y(e[c.i])+'" r="3" fill="'+(c.dir>0?'#26b36b':'#e5534b')+'" stroke="#0f141d" stroke-width="1.2" opacity=".8"/>'});
+ x.bo.forEach(function(b){if(b.i<s0)return;var ar=b.arm>=0,cx=X(b.i),op=ar?1:.3,bl=Y(x.bars[b.i][3]),bh=Y(x.bars[b.i][2]);
+  s+=b.dir>0?'<polygon points="'+cx+','+(bl+4)+' '+(cx-5)+','+(bl+13)+' '+(cx+5)+','+(bl+13)+'" fill="#26b36b" opacity="'+op+'"/>':'<polygon points="'+cx+','+(bh-4)+' '+(cx-5)+','+(bh-13)+' '+(cx+5)+','+(bh-13)+'" fill="#e5534b" opacity="'+op+'"/>'});
+ var st=Math.max(1,Math.floor(N/5));for(i=s0;i<x.bars.length;i+=st)s+='<text x="'+X(i)+'" y="'+(H-6)+'" text-anchor="middle">'+x.bars[i][0].slice(2)+'</text>';
+ return{svg:s,s0:s0,W:W,H:H,pl:pl,bw:bw}}
+var LEG='<div class="lg"><span><i style="background:#f0b429"></i>EMA 4</span><span><i style="background:#4dd4ff"></i>EMA 18</span><span><i style="background:#b69cff"></i>EMA 40</span><span>● cruce</span><span>▲▼ rotura</span></div>';
+function cards(list){
+ $('#cards').innerHTML=list.length?list.map(function(r){var x=r.x,s=stateOf(x),c=chartSvg(x,60,320,460);
+  return'<div class="card sc"><div class="sh"><b>'+esc(A[r.k].name)+'</b><span class="bd '+s.cls+'">'+s.t+'</span><span class="note">'+x.bars[x.L][0]+(A[r.k].live?' · directo':'')+'</span></div>'+
+  '<svg viewBox="0 0 '+c.W+' '+c.H+'" width="100%">'+c.svg+'</svg>'+planHtml(plan(x))+'<p class="note" style="margin:6px 0">'+detail(x).replace(/<br>/g,' · ')+'</p><button data-d="'+esc(r.k)+'">Ver historial y gráfico grande</button></div>'}).join(''):'<div class="card note">Ahora mismo ningún activo tiene señal. Prueba con «Muy juntas» más grande o más velas en «Rotura reciente» y «Medias juntas en las velas anteriores».</div>'}
+function drawDetail(k){var x=AN[k];if(!x){$('#det').style.display='none';return}SEL=k;
+ var c=chartSvg(x,120,300),s0=c.s0,bw=c.bw,pl=c.pl,W=c.W;
+ $('#cv').innerHTML='<svg viewBox="0 0 '+W+' '+c.H+'" width="100%" id="svg" style="touch-action:pan-y">'+c.svg+'</svg>';
+ $('#dt').textContent=A[k].name+' · '+(P.tf==='d'?'velas diarias':'velas semanales')+' · '+stateOf(x).t;
+ var hh=[];
+ x.bo.filter(function(b){return b.arm>=0}).slice(-10).reverse().forEach(function(c){var p0=x.c[c.i],v1=c.i+10<x.bars.length?(x.c[c.i+10]/p0-1)*100:null,v2=c.i+20<x.bars.length?(x.c[c.i+20]/p0-1)*100:null,cl=function(v,d){return v===null?'—':'<span class="'+((v*d)>=0?'up':'down')+'">'+fp(v)+'</span>'};
+  hh.push('<tr><td>'+x.bars[c.i][0]+'</td><td>'+(c.dir>0?'🟢 rotura de resistencia ':'🔴 rotura de soporte ')+fx(c.lvl)+'</td><td class="num">'+fx(p0)+'</td><td class="num">'+cl(v1,c.dir)+'</td><td class="num">'+cl(v2,c.dir)+'</td></tr>')});
+ $('#hist').innerHTML=hh.join('')||'<tr><td colspan="5" class="note">No hay rupturas con medias juntas o cruzadas antes en el historial disponible.</td></tr>';
+ $('#det').style.display='block';
+ var svg=$('#svg'),mv=function(e){var r=svg.getBoundingClientRect(),t=e.touches?e.touches[0]:e,px=(t.clientX-r.left)*(W/r.width),j=s0+Math.floor((px-pl)/bw);if(j<s0||j>=x.bars.length)return;var b=x.bars[j];
+  $('#hv').innerHTML='<b>'+b[0]+'</b> · A '+fx(b[1])+' · Máx '+fx(b[2])+' · Mín '+fx(b[3])+' · C '+fx(b[4])+'<br><span style="color:#f0b429">EMA4 '+fx(x.e4[j])+'</span> · <span style="color:#4dd4ff">EMA18 '+fx(x.e18[j])+'</span> · <span style="color:#b69cff">EMA40 '+fx(x.e40[j])+'</span>'};
+ svg.addEventListener('mousemove',mv);svg.addEventListener('touchstart',mv,{passive:true});svg.addEventListener('touchmove',mv,{passive:true})}
+
+/* ---- eventos ---- */
+$('#cards').addEventListener('click',function(e){var b=e.target.closest('[data-d]');if(!b)return;SEL=b.getAttribute('data-d');render();$('#det').scrollIntoView({behavior:'smooth',block:'start'})});
+$('#tb').addEventListener('click',function(e){var r=e.target.closest('tr.r');if(!r)return;SEL=r.getAttribute('data-k');render();$('#det').scrollIntoView({behavior:'smooth',block:'start'})});
+function setP(){P.tf=$('#tf').value;P.grp=$('#gr').value;P.K=Math.max(.1,Math.min(3,+$('#K').value||.5));P.L=Math.max(1,Math.min(10,Math.round(+$('#L').value||3)));P.R=Math.max(5,Math.min(60,Math.round(+$('#R').value||20)));P.W=Math.max(1,Math.min(30,Math.round(+$('#W').value||10)));P.on=$('#on').checked;P.cur=$('#cur').checked;sv('m4-p',P);render()}
+$('#tf').value=P.tf;$('#K').value=P.K;$('#L').value=P.L;$('#R').value=P.R;$('#W').value=P.W;$('#on').checked=P.on;$('#cur').checked=P.cur;
+['tf','gr','K','L','R','W','on','cur'].forEach(function(i){$('#'+i).addEventListener('change',setP)});
+$('#rf').onclick=function(){loadAll().then(render)};
+loadAll().then(render);
+</script>
+</body></html>

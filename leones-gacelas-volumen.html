@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quién compra y quién vende en cada fase</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f6f4ef;color:#222;line-height:1.5}
+.w{max-width:720px;margin:0 auto;padding:14px 12px 40px}
+h1{font-size:22px;margin:6px 0 4px}
+.sub{color:#555;font-size:15px;margin:0 0 12px}
+.card{background:#fff;border:1px solid #e3dfd5;border-radius:14px;padding:12px 14px;margin:10px 0}
+.card h2{font-size:16px;margin:0 0 6px}
+.card p{margin:4px 0;font-size:15px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.tab{flex:1;min-width:110px;padding:10px 8px;font-size:14px;border:1.5px solid #cfc9bb;background:#fff;border-radius:12px;cursor:pointer;font-weight:600;color:#333}
+.tab.on{color:#fff;border-color:transparent}
+.nav{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.btn{padding:10px 14px;font-size:15px;border:1.5px solid #cfc9bb;background:#fff;border-radius:12px;cursor:pointer;color:#222}
+.btn.pri{background:#222;color:#fff;border-color:#222}
+.btn:disabled{opacity:.35;cursor:default}
+.dots{display:flex;gap:5px;margin:6px 0 2px}
+.dot{flex:1;height:7px;border-radius:4px;background:#ddd7c9}
+.dot.on{background:var(--c)}
+.dot.past{background:var(--c);opacity:.45}
+svg{display:block;width:100%;height:auto;touch-action:none}
+.ts{font-size:11px;fill:#666}
+.hv{margin-top:6px;padding:8px 10px;border-radius:10px;background:#f1eee6;font-size:14px;min-height:46px}
+.who{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:480px){.who{grid-template-columns:1fr}}
+.pl{border-radius:12px;padding:10px 12px;border:1.5px solid #e3dfd5;background:#fff}
+.pl .h{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
+.pl .e{font-size:28px;line-height:1}
+.bd{display:inline-block;padding:3px 9px;border-radius:99px;font-size:13px;font-weight:700;color:#fff;margin:6px 0 4px}
+.bd.buy{background:#168a62}.bd.sell{background:#d2502c}.bd.hold{background:#7d7d7d}
+.pl p{margin:2px 0;font-size:14.5px}
+.vol{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:700;background:#fff3d6;color:#8a5a00;border:1px solid #ecd493}
+.kid{border-left:5px solid var(--c);background:#fbfaf6;padding:10px 12px;border-radius:0 12px 12px 0;font-size:15.5px;margin-top:10px}
+.cnt{display:flex;gap:14px;font-weight:700;font-size:15px;margin-top:4px;flex-wrap:wrap}
+.price{background:#fffbea;border:1.5px solid #ecd493;border-radius:12px;padding:8px 12px;margin-bottom:10px}
+.price .pt{font-size:13px;color:#7a5a00;font-weight:700}.price .pn{font-size:21px;font-weight:800}.price .ps{font-size:13px;color:#666}
+.nm{margin-top:6px}.nm .row{display:flex;align-items:center;gap:6px;font-size:13px;margin:3px 0}.nm .lb{width:48px;color:#555}
+.nm .bar{flex:1;height:10px;background:#eee9dc;border-radius:5px;overflow:hidden}.nm .bar i{display:block;height:100%;border-radius:5px}
+.nm b{width:26px;text-align:right;font-size:15px}.nm .net{font-size:13px;margin-top:3px}
+.eq{font-size:14px;background:#f1eee6;border-radius:10px;padding:8px 10px;margin:10px 0 0}
+.mood{border:1.5px solid #e3dfd5;border-radius:12px;padding:8px 12px}
+.mh{font-size:15px;margin-bottom:6px}
+.gauge{position:relative;height:12px;border-radius:6px;background:linear-gradient(90deg,#7a1fa2,#d2502c 22%,#cfc9bb 50%,#f0b429 78%,#e8890c)}
+.gauge .mk{position:absolute;top:-4px;width:6px;height:20px;border-radius:3px;background:#222;border:2px solid #fff;transform:translateX(-50%);transition:left .5s}
+.gl{display:flex;justify-content:space-between;font-size:12px;color:#555;margin-top:3px}
+.mw{margin:6px 0 0;font-size:14.5px}
+table{border-collapse:collapse;width:100%;font-size:12.5px;table-layout:fixed}
+th:first-child,td:first-child{width:30%}
+th,td{border:1px solid #e3dfd5;padding:5px 6px;word-break:break-word;text-align:left;vertical-align:top}
+th{background:#f1eee6}
+.note{font-size:13px;color:#666;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>🍅 Quién compra y quién vende en cada fase</h1>
+<p class="sub">Explicado con cajas de tomates. Los datos del dibujo son inventados para aprender, no son un mercado real.</p>
+
+<div class="card">
+<h2>Las reglas del juego (30 segundos)</h2>
+<p>🍅 <b>El mercado</b> es un mercado de tomates. El <b>precio</b> es lo que cuesta una caja.</p>
+<p>🦁 <b>El león</b> es un comprador enorme. Si compra de golpe, todos lo notan. Por eso se esconde.</p>
+<p>🦌 <b>Las gacelas</b> son la gente pequeña. Se asustan fácil y se ilusionan fácil.</p>
+<p>🔁 <b>Cada trato tiene dos lados:</b> cada caja que alguien compra, otro la vende.</p>
+<p>📊 <b>El volumen</b> es cuántas cajas cambian de manos. Mucho volumen significa que alguien grande ha movido muchas cajas.</p>
+<p>En cada paso verás el <b>precio</b>, <b>cuántas cajas compra y vende cada uno</b> y <b>cómo se sienten las gacelas</b>, del pánico a la euforia. También hay 100 tomates: los <span style="color:#c9751a;font-weight:700">naranjas son del león</span> y los <span style="color:#6a8fc9;font-weight:700">azules son de las gacelas</span>. Verás cómo pasan de unas manos a otras.</p>
+</div>
+
+<div class="tabs" id="tabs"></div>
+<div class="card" id="intro"></div>
+<div class="dots" id="dots"></div>
+
+<div class="card">
+<svg id="sv" viewBox="0 0 400 270" role="img" aria-label="Velas y volumen de la fase elegida"></svg>
+<div class="hv" id="hv">Toca o pasa el ratón por una vela para ver qué pasó en ella.</div>
+</div>
+
+<div class="card" id="step"></div>
+
+<div class="nav">
+<button class="btn" id="prev">← Anterior</button>
+<button class="btn pri" id="next">Siguiente →</button>
+<button class="btn" id="play">▶ Verlo seguido</button>
+</div>
+
+<div class="card">
+<h2>Resumen: qué hace cada uno y cómo se ve en el volumen</h2>
+<table>
+<tr><th>Fase</th><th>🦁 León</th><th>🦌 Gacelas</th><th>📊 Volumen</th></tr>
+<tr><td><b>1. Acumula&shy;ción</b></td><td>Compra mucho abajo y vende poquito arriba. Va llenando su almacén.</td><td>Cansadas y asustadas: venden barato.</td><td>Alto en las mechas de abajo, bajo en las subidas pequeñas.</td></tr>
+<tr><td><b>2. Intermedia</b></td><td>Aguanta. Deja que suba.</td><td>Las atentas empiezan a comprar y luego entran más.</td><td>Sube con volumen creciente. Los respiros tienen poco volumen.</td></tr>
+<tr><td><b>3. Distribu&shy;ción</b></td><td>Vende caro, primero poquito y luego mucho.</td><td>Compran ilusionadas. Al final se asustan y venden.</td><td>Altísimo en las mechas de arriba. Sube con poco volumen cuando solo es para seguir vendiendo.</td></tr>
+</table>
+<p class="note">Un volumen alto es una pista, no una prueba: no dice con certeza quién compró o vendió. En mercados reales las fases son mucho menos limpias que en este dibujo, y esta idea no garantiza ganar. Los ejemplos son inventados y es solo práctica, no es consejo financiero.</p>
+</div>
+</div>
+
+<script>
+// vela: [apertura, cierre, máximo, mínimo, volumen, tipo]
+var D=[
+[100,101,101.5,99.5,.8,'an'],[101,102.5,104.5,100.8,.8,'au'],[102.5,101.5,104.8,101.2,.8,'au'],[101.5,100,101.8,99.6,.7,'an'],[100,100.6,101,96.8,3,'ad'],[100.6,101.8,102.2,100.4,.8,'an'],[101.8,101,104.4,100.7,.8,'au'],[101,99.6,101.2,99.3,.7,'an'],[99.6,100.2,100.4,96.6,3.2,'ad'],[100.2,101.2,101.6,100,.8,'an'],[101.2,100.4,104.1,100.2,.8,'au'],[100.4,100.9,101.1,96.9,3.1,'ad'],
+[100.9,104,104.6,100.6,1.4,'iu'],[104,107.5,108,103.8,1.8,'iu'],[107.5,106,108,105.6,.8,'ip'],[106,110,110.5,105.8,2,'iu'],[110,114,114.6,109.8,2.2,'iu'],[114,112.4,114.2,112,.8,'ip'],[112.4,117,117.5,112.2,2.1,'iu'],[117,121,121.6,116.8,2.3,'iu'],[121,119.6,121.2,119.2,.8,'ip'],[119.6,124,124.5,119.4,2,'iu'],
+[124,126.5,127,123.8,1,'dr'],[126.5,128.5,129,126.3,.9,'dr'],[128.5,126,133.5,125.8,3.4,'ds'],[126,124.2,126.4,123.8,1,'df'],[124.2,123,124.5,121.8,.9,'df'],[123,125.5,125.9,122.8,.6,'dp'],[125.5,127.8,128.2,125.3,.8,'dr'],[127.8,125.6,134,125.3,3.6,'ds'],[125.6,123.8,126,123.4,1.1,'df'],[123.8,125,125.5,123.6,.6,'dp'],[125,122,125.2,121.5,2,'dc'],[122,117,122.3,116.6,3,'dc']];
+var RX={
+an:'Vela tranquila con volumen normal. Nada especial.',
+au:'Mecha de arriba con poco volumen: sube un poco y alguien vende unas pocas cajas para frenarlo (el león).',
+ad:'Mecha de abajo con MUCHO volumen: las gacelas asustadas venden y el león compra muchas cajas baratas.',
+iu:'Sube con volumen alto: mucha gente compra. Es una subida con fuerza.',
+ip:'Pequeño respiro con poco volumen: casi nadie vende de verdad.',
+dr:'Sube con poco volumen: sube sin fuerza, solo para que las cajas parezcan más caras.',
+ds:'Mecha de arriba con MUCHÍSIMO volumen: el león vende muchas cajas caras a las gacelas ilusionadas.',
+df:'Baja un poco con poco volumen. Las gacelas piensan: «es una oferta».',
+dp:'Subidita con poco volumen: sirve para poder seguir vendiendo caro.',
+dc:'Cae y el volumen sube: las gacelas se asustan y venden todas a la vez.'};
+var PH=[
+{name:'1. Acumulación',c:'#0f9d8a',from:0,to:12,
+ intro:'<b>Acumulación.</b> El precio está bajo y casi todo el mundo está cansado de perder. El león quiere llenar su almacén de cajas baratas sin que nadie se dé cuenta. Por eso compra a escondidas.',
+ steps:[
+ {up:2,t:'El precio está bajo y todo parece aburrido',l:['buy','COMPRA muy poquito','Pocas cajas, sin hacer ruido.'],g:['sell','VENDEN','Están cansadas de perder y venden sus cajas baratas.'],v:'Volumen bajo',k:'Si el león comprara de golpe, todos lo notarían y el precio subiría. Por eso va despacito y a escondidas.',n:22},
+ {up:4,t:'Sube un poquito',l:['sell','VENDE poquito','Suelta unas pocas cajas para frenar la subida. Deja una mecha arriba.'],g:['hold','DUDAN','Ven que sube pero no se fían. No compran.'],v:'Volumen bajo',k:'Es como pisar el freno antes de que el precio suba demasiado. Así él puede seguir comprando barato.',n:21},
+ {up:6,t:'Baja de golpe y hay susto',l:['buy','COMPRA MUCHO','Aprovecha el susto y se lleva muchas cajas baratas. Por eso el precio rebota y deja una mecha abajo.'],g:['sell','VENDEN con miedo','Se asustan y regalan sus cajas.'],v:'Volumen ALTO',k:'Aquí está la pista: mucho volumen en una mecha de abajo. Muchas cajas cambiaron de manos y el precio no siguió cayendo.',n:34},
+ {up:10,t:'Lo repite varias veces',l:['buy','VENDE poquito arriba, COMPRA mucho abajo','Sube un poco, vende poquito. Baja de golpe, compra mucho.'],g:['sell','Cada vez menos caso','Se aburren. Unas venden y otras se van del mercado.'],v:'Alto solo en las mechas de abajo',k:'El precio se queda en un pasillo, sin subir ni bajar. Mientras tanto, el león sigue llenando el almacén.',n:50},
+ {up:12,t:'Su almacén ya está casi lleno',l:['hold','AGUANTA','Ya tiene muchas cajas. Ahora le conviene que suba.'],g:['hold','NO MIRAN','Ya no les interesa el mercado.'],v:'Volumen bajo, con picos abajo',k:'Ahora el león ya puede dejar que el precio suba. Lo difícil ya lo hizo: llenar el almacén barato.',n:60}]},
+{name:'2. Intermedia',c:'#2f6fe0',from:12,to:22,
+ intro:'<b>Fase intermedia.</b> El precio empieza a subir de verdad. El león ya tiene sus cajas y casi no vende. Otras gacelas más atentas se dan cuenta y empiezan a comprar. Se compran y venden entre ellas.',
+ steps:[
+ {up:14,t:'Empieza a subir',l:['hold','AGUANTA','No vende nada. Quiere que suba.'],g:['buy','COMPRAN las atentas','Las más listas ven que el precio sube y compran.'],v:'Volumen ALTO y creciente',k:'El precio sube y cada vez más gente compra. Por eso hay mucho volumen: es una subida con fuerza.',n:60},
+ {up:17,t:'Un respiro',l:['hold','AGUANTA','Sigue sin vender.'],g:['sell','Unas VENDEN','Algunas venden para ganar un poquito.'],v:'Volumen bajo en el respiro',k:'En el respiro hay poco volumen: casi nadie vende de verdad. El precio solo descansa.',n:60},
+ {up:20,t:'Sube otra vez',l:['hold','AGUANTA','Sigue esperando.'],g:['buy','COMPRAN más','Salen buenas noticias y mucha gente quiere entrar.'],v:'Volumen ALTO',k:'Cada subida viene con volumen alto. Eso quiere decir que la subida tiene gasolina.',n:60},
+ {up:22,t:'Ya lo ve todo el mundo',l:['sell','EMPIEZA a vender poquito','Suelta algunas cajas ya caras.'],g:['buy','COMPRAN con ilusión','Ya lo ven todos y quieren subirse.'],v:'Volumen alto',k:'La fiesta se llena de gente. Aquí el león empieza a pensar en vender. Aviso: si sigue subiendo pero con cada vez menos volumen, la subida se está cansando.',n:58}]},
+{name:'3. Distribución',c:'#d98a0b',from:22,to:34,
+ intro:'<b>Distribución.</b> El precio está muy caro y todos hablan de él. Ahora el león quiere vender sus cajas a las gacelas ilusionadas. Lo hace despacio, para que nadie se asuste.',
+ steps:[
+ {up:24,t:'Sube, pero con poca fuerza',l:['sell','VENDE poquito, sin ruido','Suelta cajas sin que el precio caiga.'],g:['buy','COMPRAN ilusionadas','Creen que seguirá subiendo y compran caro.'],v:'Volumen bajo',k:'Sube sin mucha fuerza: solo para que el precio parezca más caro y vender mejor.',n:52},
+ {up:27,t:'El gran día de venta',l:['sell','VENDE MUCHO','Aprovecha que hay muchos compradores para soltar muchas cajas.'],g:['buy','COMPRAN ilusionadas','Compran la subida. No saben que el león les está vendiendo.'],v:'Volumen MUY ALTO (mecha arriba)',k:'Muchísimo volumen arriba y el precio ya no sube más: alguien está vendiendo mucho. Es el mismo truco de la acumulación, pero al revés.',n:35},
+ {up:30,t:'Venden en cada subidita',l:['sell','VENDE en cada subida','Cada vez que el precio sube un poco, suelta más cajas.'],g:['buy','COMPRAN la caída','Piensan que bajar es una oferta y compran.'],v:'Bajo al subir, altísimo en la mecha',k:'Fíjate en la segunda mecha de arriba con volumen altísimo: otra gran venta. El precio ya no pasa del mismo techo.',n:18},
+ {up:32,t:'Casi no le queda nada',l:['sell','TERMINA de vender','Ya casi no tiene cajas.'],g:['buy','Siguen COMPRANDO','Esperan que vuelva a subir.'],v:'Volumen bajo',k:'Las gacelas ya tienen casi todas las cajas. Ya no queda quien compre más caro.',n:12},
+ {up:34,t:'Llega el miedo',l:['hold','MIRA DESDE FUERA','Ya vendió. No le importa que baje.'],g:['sell','VENDEN con pánico','El precio cae y todas venden a la vez.'],v:'Volumen ALTO al caer',k:'Cuando cae con volumen alto, es miedo. Después de esto, el ciclo puede volver a empezar: el león podrá volver a comprar barato.',n:10}]}
+];
+
+// q = [león compra, león vende, gacelas compran, gacelas venden]; m = [ánimo de las gacelas -100..100, etiqueta, por qué]
+var EX=[[
+ {q:[3,1,1,3],m:[-35,'😴 Desánimo','Llevan mucho tiempo perdiendo dinero. Ya no tienen ganas de nada y venden para quitarse el problema.']},
+ {q:[1,2,2,1],m:[-20,'😐 Desconfianza','Ven que sube un poco, pero piensan: «seguro que vuelve a bajar». No se atreven a comprar.']},
+ {q:[14,1,1,14],m:[-85,'😱 MIEDO','El precio cae de golpe y piensan que va a caer más. Quieren salir ya, aunque sea regalando las cajas.']},
+ {q:[22,6,6,22],m:[-50,'😟 Miedo que se gasta','Cada susto asusta un poco menos. Las que aguantan se cansan y las que se asustan venden.']},
+ {q:[12,2,2,12],m:[-10,'😴 Aburrimiento','Ya no miran el mercado. Es justo lo que quería el león: nadie vigila sus compras.']}],
+[
+ {q:[0,0,8,8],m:[20,'🙂 Interés','Algunas gacelas ven que el precio sube y se interesan. Compran a otras gacelas que venden.']},
+ {q:[0,0,10,10],m:[10,'😌 Calma','El precio descansa. Nadie tiene prisa ni miedo.']},
+ {q:[0,0,14,14],m:[45,'😀 Ilusión','Suben las noticias buenas y mucha gente piensa: «yo también quiero ganar».']},
+ {q:[0,2,9,7],m:[70,'🤩 Entusiasmo','Ya lo ve todo el mundo y todos quieren subirse. Empieza la fiesta.']}],
+[
+ {q:[1,7,7,1],m:[65,'😄 Ilusión','El precio está alto y sube. Piensan: «esto va a seguir subiendo».']},
+ {q:[1,18,18,1],m:[95,'🤑 EUFORIA','Compran sin mirar el precio, solo por miedo a «perder el tren». Cuando todos están eufóricos, el león vende.']},
+ {q:[2,19,19,2],m:[55,'🤞 Esperanza','Baja un poco y piensan: «es una oferta». No ven que el león sigue vendiendo.']},
+ {q:[0,6,6,0],m:[60,'🤞 Esperanza','Siguen esperando que suba otra vez. No saben que ya no queda quien compre más caro.']},
+ {q:[0,2,22,20],m:[-90,'😱 PÁNICO','El precio cae y el volumen sube: todas quieren salir a la vez. Unas venden asustadas y otras compran «de oferta».']}]];
+PH.forEach(function(P,i){P.steps.forEach(function(S,j){S.q=EX[i][j].q;S.m=EX[i][j].m})});
+var ph=0,st=0,hv=-1,playT=null;
+var SV=document.getElementById('sv'),NS='http://www.w3.org/2000/svg';
+function $(i){return document.getElementById(i)}
+function setC(){document.documentElement.style.setProperty('--c',PH[ph].c)}
+function tabs(){var h='';PH.forEach(function(p,i){h+='<button class="tab'+(i===ph?' on':'')+'" style="'+(i===ph?'background:'+p.c:'')+'" data-i="'+i+'">'+p.name+'</button>'});$('tabs').innerHTML=h;
+ Array.prototype.forEach.call($('tabs').children,function(b){b.onclick=function(){stop();ph=+b.getAttribute('data-i');st=0;hv=-1;render()}})}
+function chart(){
+ var P=PH[ph],S=P.steps[st],n=P.to-P.from,sl=360/n,x0=20,hi=0,lo=1e9,i,s='';
+ for(i=P.from;i<P.to;i++){hi=Math.max(hi,D[i][2]);lo=Math.min(lo,D[i][3])}
+ var pd=(hi-lo)*.1;hi+=pd;lo-=pd;
+ var Y=function(p){return 20+(hi-p)/(hi-lo)*150};
+ for(i=P.from;i<S.up;i++){
+  var c=D[i],k=i-P.from,cx=x0+k*sl+sl/2,col=c[1]>=c[0]?'#1d9e75':'#d85a30',bw=Math.max(5,sl*.55),
+      cur=i>=(st>0?P.steps[st-1].up:P.from),op=cur?1:.4;
+  s+='<g opacity="'+op+'"><line x1="'+cx+'" y1="'+Y(c[2])+'" x2="'+cx+'" y2="'+Y(c[3])+'" stroke="'+col+'" stroke-width="1.6"/>'+
+     '<rect x="'+(cx-bw/2)+'" y="'+Math.min(Y(c[0]),Y(c[1]))+'" width="'+bw+'" height="'+Math.max(2,Math.abs(Y(c[0])-Y(c[1])))+'" fill="'+col+'"'+(i===hv?' stroke="#222" stroke-width="2"':'')+'/>';
+  var vh=c[4]/3.8*60;
+  s+='<rect x="'+(cx-bw/2)+'" y="'+(250-vh)+'" width="'+bw+'" height="'+vh+'" fill="'+(c[4]>=2?'#d98a0b':'#9a9a9a')+'" opacity="'+(c[4]>=2?.95:.55)+'"/></g>';
+ }
+ s+='<line x1="14" y1="250" x2="386" y2="250" stroke="#bbb" stroke-width=".7"/><text class="ts" x="16" y="186">Volumen (ámbar = mucho)</text>';
+ s+='<text class="ts" x="16" y="12">Precio de la caja (inventado)</text>';
+ SV.innerHTML=s;
+}
+function grid(n){
+ var s='',i,col,r=5.2;
+ for(i=0;i<100;i++){var x=(i%20)*12+8,y=Math.floor(i/20)*12+8;col=i<n?'#c9751a':'#6a8fc9';
+  s+='<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+col+'" style="transition:fill .4s"/>'}
+ return '<svg viewBox="0 0 244 68" role="img" aria-label="100 tomates: '+n+' del león y '+(100-n)+' de las gacelas" style="max-width:380px">'+s+'</svg>';
+}
+function bd(a){var m={buy:'COMPRA',sell:'VENDE',hold:'AGUANTA'};return '<span class="bd '+a[0]+'">'+a[1]+'</span>'}
+function f1(x){return x.toFixed(1).replace('.',',')}
+function nums(b,v,mx,net){
+ return '<div class="nm"><div class="row"><span class="lb">Compra</span><div class="bar"><i style="width:'+(b/mx*100)+'%;background:#168a62"></i></div><b>'+b+'</b></div>'+
+ '<div class="row"><span class="lb">Vende</span><div class="bar"><i style="width:'+(v/mx*100)+'%;background:#d2502c"></i></div><b>'+v+'</b></div>'+
+ '<div class="net">En total: '+(net>0?'<b style="color:#168a62">+'+net+' cajas</b> (se queda con más)':net<0?'<b style="color:#d2502c">'+net+' cajas</b> (se queda con menos)':'<b>0</b> (se queda igual)')+'</div></div>';
+}
+function stepCard(){
+ var P=PH[ph],S=P.steps[st],a=st>0?P.steps[st-1].up:P.from,z=S.up-1,i,hi=0,lo=1e9;
+ for(i=a;i<=z;i++){hi=Math.max(hi,D[i][2]);lo=Math.min(lo,D[i][3])}
+ var p0=D[a][0],p1=D[z][1],pc=(p1-p0)/p0*100,q=S.q,mx=Math.max(q[0],q[1],q[2],q[3],1),tot=q[0]+q[2],
+     m=S.m[0],pos=(m+100)/2;
+ $('step').innerHTML='<h2 style="color:'+P.c+'">Paso '+(st+1)+' de '+P.steps.length+': '+S.t+'</h2>'+
+ '<div class="price"><div class="pt">💲 Precio de una caja en este paso</div><div class="pn">'+f1(p0)+' $ → '+f1(p1)+' $ <span style="color:'+(pc>=0?'#168a62':'#d2502c')+'">('+(pc>=0?'+':'')+f1(pc)+' %)</span></div><div class="ps">Llegó a un máximo de '+f1(hi)+' $ y a un mínimo de '+f1(lo)+' $ (esas son las mechas).</div></div>'+
+ '<div class="who"><div class="pl"><div class="h"><span class="e">🦁</span>El león</div>'+bd(S.l)+'<p>'+S.l[2]+'</p>'+nums(q[0],q[1],mx,q[0]-q[1])+'</div>'+
+ '<div class="pl"><div class="h"><span class="e">🦌</span>Las gacelas</div>'+bd(S.g)+'<p>'+S.g[2]+'</p>'+nums(q[2],q[3],mx,q[2]-q[3])+'</div></div>'+
+ '<p class="eq">🔁 Cada caja que alguien compra, otro la vende. Por eso las compras de unos y las ventas de otros suman lo mismo: <b>'+tot+' cajas</b> cambian de manos en este paso. Eso es el volumen.</p>'+
+ '<p style="margin:8px 0"><span class="vol">📊 '+S.v+' · '+tot+' cajas</span></p>'+
+ '<div class="mood"><div class="mh">🧠 Cómo se sienten las gacelas: <b>'+S.m[1]+'</b></div>'+
+ '<div class="gauge"><div class="mk" style="left:'+pos+'%"></div></div>'+
+ '<div class="gl"><span>😱 Pánico</span><span>😐 Calma</span><span>🤑 Euforia</span></div>'+
+ '<p class="mw">'+S.m[2]+'</p></div>'+
+ '<div style="margin-top:8px">'+grid(S.n)+'<div class="cnt"><span style="color:#c9751a">🦁 '+S.n+' cajas</span><span style="color:#4e72ad">🦌 '+(100-S.n)+' cajas</span></div></div>'+
+ '<div class="kid">💡 '+S.k+'</div>';
+}
+function dots(){var P=PH[ph],h='';P.steps.forEach(function(_,i){h+='<div class="dot'+(i===st?' on':(i<st?' past':''))+'"></div>'});$('dots').innerHTML=h}
+function info(){
+ $('hv').innerHTML=hv>=0?'<b>Vela '+(hv-PH[ph].from+1)+' · volumen '+D[hv][4].toFixed(1).replace('.',',')+' veces lo normal.</b> '+RX[D[hv][5]]:'Toca o pasa el ratón por una vela para ver qué pasó en ella.';
+}
+function render(){
+ setC();tabs();$('intro').innerHTML='<p style="margin:0">'+PH[ph].intro+'</p>';dots();chart();stepCard();info();
+ $('prev').disabled=(ph===0&&st===0);
+ $('next').disabled=(ph===PH.length-1&&st===PH[ph].steps.length-1);
+}
+function next(){var P=PH[ph];if(st<P.steps.length-1)st++;else if(ph<PH.length-1){ph++;st=0}else return false;hv=-1;render();return true}
+function prev(){if(st>0)st--;else if(ph>0){ph--;st=PH[ph].steps.length-1}else return;hv=-1;render()}
+function stop(){if(playT){clearInterval(playT);playT=null;$('play').textContent='▶ Verlo seguido'}}
+$('next').onclick=function(){stop();next()};
+$('prev').onclick=function(){stop();prev()};
+$('play').onclick=function(){
+ if(playT){stop();return}
+ if(ph===PH.length-1&&st===PH[ph].steps.length-1){ph=0;st=0;hv=-1;render()}
+ $('play').textContent='⏸ Parar';
+ playT=setInterval(function(){if(!next())stop()},4500);
+};
+function pick(e){
+ var r=SV.getBoundingClientRect(),t=e.touches?e.touches[0]:e,x=(t.clientX-r.left)*(400/r.width),P=PH[ph],n=P.to-P.from,sl=360/n,k=Math.floor((x-20)/sl),i=P.from+k;
+ hv=(k>=0&&k<n&&i<P.steps[st].up)?i:-1;chart();info();
+}
+SV.addEventListener('mousemove',pick);SV.addEventListener('click',pick);SV.addEventListener('touchstart',pick,{passive:true});
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leones y gacelas: las tres fases del mercado</title>
+<script>if(self!==top)document.documentElement.classList.add('emb')</script>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b2430;--mu:#5b6675;--bd:#d9dee6;--ac:#2563eb;--lion:#d98a0b;--gaz:#0f9d8a;--up:#1d9e75;--dn:#d85a30}
+@media(prefers-color-scheme:dark){:root{--bg:#10151c;--card:#18202a;--tx:#e8edf3;--mu:#9aa6b5;--bd:#2b3644;--ac:#6ea0ff;--lion:#f0a73a;--gaz:#3cc5b0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+html.emb body>div:first-child{display:none!important}
+.home{padding:10px 14px}.home a{display:inline-block;padding:6px 12px;border:1px solid var(--bd);border-radius:999px;background:var(--card);color:var(--tx);text-decoration:none;font-size:14px}
+main{max-width:760px;margin:0 auto;padding:0 12px 28px}
+h1{font-size:22px;margin:6px 0 2px}
+.sub{color:var(--mu);font-size:14px;margin:0 0 12px}
+.cast{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.cast div{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 10px;font-size:14px}
+.cast b{display:block;font-size:15px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+#st h2{font-size:18px;margin:0 0 6px}
+#st ul{margin:0;padding-left:20px}#st li{margin:3px 0}
+.bub{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;font-size:14px}
+.bub span{padding:4px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--bd)}
+#wrap{position:relative}
+svg{display:block;width:100%;height:auto}
+#tip{position:absolute;z-index:3;pointer-events:none;background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.4;max-width:230px;box-shadow:0 2px 8px rgba(0,0,0,.18);display:none}
+#tip b{display:block;font-size:13px;margin-bottom:2px}
+.nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button{font:inherit;font-size:15px;padding:8px 14px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+button.pri{background:var(--ac);color:#fff;border-color:var(--ac)}
+button:disabled{opacity:.4;cursor:default}
+.dots{display:flex;gap:6px;margin-left:auto}
+.dots i{width:12px;height:12px;border-radius:50%;background:var(--bd);cursor:pointer;display:block}
+.dots i.on{background:var(--ac)}
+.lg{font-size:13px;color:var(--mu);margin:2px 2px 0}
+.gauge{display:flex;height:16px;border-radius:8px;overflow:hidden;border:1px solid var(--bd)}
+.gauge i{flex:1;display:block}
+.gl{display:flex;justify-content:space-between;font-size:12px;color:var(--mu);margin-top:2px}
+#mk{position:relative;height:14px}
+#mk b{position:absolute;top:0;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:10px solid var(--tx);transform:translateX(-50%)}
+.row{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-bottom:4px;flex-wrap:wrap}
+.foot{font-size:13px;color:var(--mu);margin-top:10px}
+</style></head><body>
+<div class="home"><a href="inicio.html">🏠 Inicio</a></div>
+<main>
+<h1>Leones y gacelas: las tres fases del mercado</h1>
+<p class="sub">Acumulación, fase intermedia y distribución, contadas con velas. Pulsa «Siguiente», o toca una vela para ver qué pasa en ella.</p>
+<div class="cast"><div><b>🦁 Leones</b>Grandes fondos. Mueven tanto dinero que no pueden comprar ni vender de golpe sin mover el precio.</div><div><b>🦌 Gacelas</b>Los pequeños inversores, como tú y yo. Vemos lo que ocurre y reaccionamos.</div></div>
+<div class="card" id="st"></div>
+<div class="card" style="padding:8px 8px 6px"><div id="wrap"><svg id="ch" viewBox="0 0 680 400" role="img" aria-label="Velas de un ciclo completo: acumulación, subida, distribución y caída"></svg><div id="tip"></div></div>
+<div class="lg">▲ verde: un león compra fuerte · ▼ rojo: un león vende fuerte · barras ámbar: volumen grande de los leones · barras grises: volumen normal</div></div>
+<div class="nav"><button id="pv">← Anterior</button><button id="nx" class="pri">Siguiente →</button><button id="pl">▶ Reproducir</button><div class="dots" id="dt"></div></div>
+<div class="card"><div class="row"><b>¿Quién tiene el papel?</b><span id="own"></span></div><svg id="ow" viewBox="0 0 680 110" role="img" aria-label="Reparto del papel entre leones y gacelas"></svg></div>
+<div class="card"><div class="row"><b>Ánimo de las gacelas</b><span id="md"></span></div><div class="gauge" id="ga"></div><div id="mk"><b id="mb"></b></div><div class="gl"><span>Pánico</span><span>Aburrimiento</span><span>Euforia</span></div></div>
+<p class="foot">Esquema de ejemplo con velas inventadas, hecho para entender la idea. No son datos reales y no es una señal. No siempre ocurre así. Es solo práctica y no es consejo financiero.</p>
+</main>
+<script>
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+var R=rng(11),bars=[],p=100;
+function add(role,ph,dc,v,wu,wd){var o=p,c=o+dc,h=Math.max(o,c)+(wu==null?.35+R()*.5:wu),l=Math.min(o,c)-(wd==null?.35+R()*.5:wd);bars.push({o:o,h:h,l:l,c:c,v:v,role:role,ph:ph});p=c}
+var j,k;
+for(k=0;k<4;k++){for(j=0;j<3;j++)add('acum_rise',0,1.5+(R()-.5)*.5,.55+R()*.2);add('acum_push',0,-2.5,.7,.5,.4);add('acum_fall',0,-1.5,.5+R()*.2);add('acum_fall',0,-1.5,.5+R()*.2);add('acum_buy',0,1,2.4+R()*.3,.3,2.2)}
+for(j=0;j<6;j++)add('stamp',1,2.4+R()*.5,2.5+R()*.5,.4,.2);
+for(j=0;j<22;j++){if(j%4===3)add('interm_pb',2,-1.6,1+R()*.2);else add('interm',2,2.7+(R()-.5)*.8,1.2+R()*.3)}
+for(k=0;k<4;k++){add('dist_rise',3,1.8,.9+R()*.2);add('dist_rise',3,1.8,.9+R()*.2);add('dist_sell',3,-1.2,2.6+R()*.3,2.4,.3);add('dist_fall',3,-2,.9+R()*.2);add('dist_fall',3,-1.5,.8+R()*.2);add('dist_push',3,1.1,.6,.4,.5)}
+add('crash',4,-9,3.5,.3,.4);
+var pv=[-3.5,-4,-3,-4.5,-3,-4,-2.5,-3,-2,-1.5],pvv=[3.2,3.4,3,3.3,2.8,2.6,2.2,2,1.7,1.5];
+for(j=0;j<10;j++)add('panic',4,pv[j],pvv[j],.3,.4);
+for(j=0;j<3;j++)add('end',5,(R()-.5)*1.2,.7,.4,.4);
+var N=bars.length,L=[],M=[],lv=0,i,b;
+for(i=0;i<N;i++){b=bars[i];if(b.role==='acum_buy')lv+=17.5;else if(b.role==='stamp')lv+=.83;else if(b.role==='interm')lv-=.1;else if(b.role==='dist_sell')lv-=17;L.push(Math.max(0,Math.min(100,lv)))}
+var S0=[0,28,34,56,80,91];
+function moodAt(i){var b=bars[i];if(b.ph===0)return-15+(R()*0);if(b.ph===1)return-10+(i-28)*8;if(b.ph===2)return 35+(i-34)*1.9;if(b.ph===3)return 85+(i-56)*.4;if(b.role==='crash')return-25;if(b.ph===4)return-45-(i-81)*6;return-70+(i-91)*20}
+for(i=0;i<N;i++)M.push(Math.max(-100,Math.min(100,moodAt(i))));
+var PH=[['Acumulación','#0f9d8a'],['Estampida','#3aa655'],['Fase intermedia','#2f6fe0'],['Distribución','#d98a0b'],['Caída y pánico','#d85a30'],['Nuevo ciclo','#8a94a3']];
+var RT={acum_rise:['Sube un poco, con poco volumen','Los leones no quieren que suba mucho.'],acum_push:['Empujón hacia abajo','Una pequeña venta de un león hace bajar el precio. Poco volumen.'],acum_fall:['Baja tranquila','Nadie mira: el valor «está aburrido».'],acum_buy:['🦁 Un león compra fuerte','Volumen grande en lo barato. El precio rebota, pero no mucho.'],stamp:['🦁 Compran a cualquier precio','Ya tienen lo que querían. Ahora sí interesa que suba.'],interm:['Tendencia alcista','Las gacelas entran por miedo a quedarse fuera.'],interm_pb:['Pequeño respiro','Los leones mantienen: esperan precios más altos.'],dist_rise:['Sube con euforia','Las noticias hablan de grandes subidas futuras.'],dist_sell:['🦁 Un león vende fuerte','Volumen grande en lo caro. Lo compran gacelas ilusionadas.'],dist_fall:['Baja un poco','Si cae demasiado, los leones lo vuelven a subir.'],dist_push:['Compra rápida, poco volumen','Lo suben otra vez para seguir vendiendo caro.'],crash:['Caída por sorpresa','Los leones ya vendieron todo y dejan caer el precio.'],panic:['Las gacelas venden asustadas','La caída se acelera. A los leones les viene bien.'],end:['Otra vez aburrido','Los leones empezarán a acumular de nuevo.']};
+var MW=[[-100,'Pánico'],[-60,'Miedo'],[-25,'Aburrimiento'],[10,'Interés'],[45,'Optimismo'],[75,'Euforia']];
+function mw(m){var w=MW[0][1],q;for(q=0;q<MW.length;q++)if(m>=MW[q][0])w=MW[q][1];return w}
+var STEPS=[
+{to:-1,t:'Los dos personajes',l:['Los leones deciden la dirección. Las gacelas intentamos entender qué hacen y actuar en consecuencia.','Un ciclo completo tiene tres fases: acumulación, intermedia y distribución. Pulsa «Siguiente» para verlo.'],pr:[]},
+{to:27,t:'1. Acumulación: compran en silencio',l:['Si el precio sube, lo empujan un poco hacia abajo con poca venta. Si baja, compran con volumen grande y rebota.','Resultado: el precio se queda lateral, sin subir. Busca los ▲ y las barras ámbar.'],pr:['Prensa: «este valor está aburrido, no tiene fuerza»','🦌 Gacelas: ni miran']},
+{to:33,t:'2. La estampida: compran a cualquier precio',l:['Ya han comprado casi todo lo que querían a buen precio. Ahora sí interesa que suba.','Compran con la parte final de su dinero, sin mirar el precio. Las gacelas ven el salto y se suben detrás.'],pr:['Prensa: «¡rompe al alza!»','🦌 Gacelas: empiezan a entrar']},
+{to:55,t:'3. Fase intermedia: la tendencia',l:['El precio sube con pequeños respiros. Es la tendencia alcista de Dow.','Las gacelas entran por miedo a quedarse fuera. Los leones mantienen y esperan precios altos.'],pr:['Prensa: «todo va a seguir subiendo»','🦌 Gacelas: cada vez más entusiasmadas']},
+{to:79,t:'4. Distribución: venden con euforia',l:['Ahora tienen mucho que vender. Venden con volumen grande (▼). Si el precio cae demasiado, lo suben con compras rápidas y poco volumen.','Necesitan que alguien compre todo ese papel, así que se habla de grandes subidas futuras.'],pr:['Prensa: «¡va a subir mucho más!»','🦌 Gacelas: compran ilusionadas']},
+{to:80,t:'5. La caída por sorpresa',l:['Cuando ya no les queda papel, dejan de sostener el precio y cae de golpe.','Las gacelas se dan cuenta de que han comprado caro.'],pr:['Prensa: «inesperado giro»','🦌 Gacelas: shock']},
+{to:90,t:'6. El pánico',l:['Las gacelas, aterradas, venden deprisa y la caída se acelera.','A los leones les viene perfecto: les sirve para volver a comprar barato.'],pr:['Prensa: «sálvese quien pueda»','🦌 Gacelas: venden con miedo']},
+{to:93,t:'7. Vuelta a empezar',l:['Abajo, el mercado vuelve a aburrir y los leones empiezan a acumular otra vez.','Pistas que puedes mirar tú: volumen grande en los mínimos de un lateral, un rango estrecho sin tendencia, y euforia en las noticias cerca de los máximos.','Son pistas, no garantías: no siempre sale así.'],pr:[]}];
+var step=0,shown=0,hov=-1,timer=null,playing=false,nextT=null;
+var SV=document.getElementById('ch'),X0=20,XW=640;
+function px(){return document.getElementById('ch')}
+function stepOfBar(i){var q=0,x;for(x=0;x<STEPS.length;x++){if(STEPS[x].to>=i){q=x;break}q=x}return q}
+function draw(){
+ var n=shown,s='',slot=XW/Math.max(n,30),bw=Math.max(2,slot*.62),i,b,lo=1e9,hi=-1e9,vmax=3.8;
+ if(!n){SV.innerHTML='<text x="340" y="170" text-anchor="middle" fill="currentColor" font-size="15" opacity=".6">Aquí irán apareciendo las velas</text>';ow();mood();return}
+ for(i=0;i<n;i++){lo=Math.min(lo,bars[i].l);hi=Math.max(hi,bars[i].h)}
+ var pad=(hi-lo)*.1+.5;lo-=pad;hi+=pad;
+ var Y=function(v){return 36+(hi-v)/(hi-lo)*236};
+ var ph,a,e;
+ for(ph=0;ph<6;ph++){a=S0[ph];e=Math.min(n,ph<5?S0[ph+1]:N);if(a>=n)break;var w=(e-a)*slot;
+  s+='<rect x="'+(X0+a*slot)+'" y="26" width="'+w+'" height="256" fill="'+PH[ph][1]+'" opacity=".11"/>';
+  if(w>60)s+='<text x="'+(X0+a*slot+w/2)+'" y="20" text-anchor="middle" font-size="17" font-weight="600" fill="'+PH[ph][1]+'">'+(w<150&&ph===4?'Caída':w<150&&ph===2?'Intermedia':PH[ph][0])+'</text>'}
+ for(i=0;i<n;i++){b=bars[i];var cx=X0+i*slot+slot/2,up=b.c>=b.o,col=up?'#1d9e75':'#d85a30',yt=Y(Math.max(b.o,b.c)),yb=Y(Math.min(b.o,b.c));
+  s+='<line x1="'+cx+'" y1="'+Y(b.h)+'" x2="'+cx+'" y2="'+Y(b.l)+'" stroke="'+col+'" stroke-width="1.3"/><rect x="'+(cx-bw/2)+'" y="'+yt+'" width="'+bw+'" height="'+Math.max(1.5,yb-yt)+'" fill="'+col+'"'+(i===hov?' stroke="currentColor" stroke-width="1.5"':'')+'/>';
+  if(b.role==='acum_buy'||b.role==='stamp'&&i===28)s+='<path d="M'+cx+' '+(Y(b.l)+4)+' l-5 8 h10z" fill="#1d9e75"/>';
+  if(b.role==='dist_sell')s+='<path d="M'+cx+' '+(Y(b.h)-4)+' l-5 -8 h10z" fill="#d85a30"/>';
+  var big=b.v>=2.2,vh=b.v/vmax*70;
+  s+='<rect x="'+(cx-bw/2)+'" y="'+(386-vh)+'" width="'+bw+'" height="'+vh+'" fill="'+(big?'#d98a0b':'#8a94a3')+'" opacity="'+(big?'.95':'.55')+'"/>'}
+ s+='<line x1="'+X0+'" y1="386" x2="'+(X0+XW)+'" y2="386" stroke="currentColor" opacity=".25"/><text x="'+X0+'" y="312" font-size="16" fill="currentColor" opacity=".7">Volumen</text>';
+ if(hov>=0&&hov<n){var hx=X0+hov*slot+slot/2;s+='<line x1="'+hx+'" y1="26" x2="'+hx+'" y2="386" stroke="currentColor" opacity=".35" stroke-dasharray="3 3"/>'}
+ SV.innerHTML=s;SV._g={slot:slot,n:n};ow();mood()}
+function cur(){return hov>=0&&hov<shown?hov:Math.max(0,shown-1)}
+function ow(){var n=Math.max(shown,1),slot=XW/Math.max(shown,30),i,a='M'+X0+' 76',g='',s='';
+ if(!shown){document.getElementById('ow').innerHTML='';document.getElementById('own').textContent='';return}
+ var pts=[];for(i=0;i<shown;i++){pts.push([X0+i*slot+slot/2,100-L[i]/100*90])}
+ var d1='M'+pts[0][0]+' 100 ';pts.forEach(function(q){d1+='L'+q[0]+' '+q[1]+' '});d1+='L'+pts[pts.length-1][0]+' 100Z';
+ var d2='M'+pts[0][0]+' 10 ';pts.forEach(function(q){d2+='L'+q[0]+' '+q[1]+' '});d2+='L'+pts[pts.length-1][0]+' 10Z';
+ s+='<path d="'+d2+'" fill="#0f9d8a" opacity=".45"/><path d="'+d1+'" fill="#d98a0b" opacity=".6"/>';
+ var c=cur(),cx=X0+c*slot+slot/2;s+='<line x1="'+cx+'" y1="10" x2="'+cx+'" y2="100" stroke="currentColor" opacity=".5" stroke-dasharray="3 3"/>';
+ s+='<text x="'+(X0+6)+'" y="30" font-size="16" fill="currentColor" opacity=".85">🦌 gacelas</text><text x="'+(X0+6)+'" y="94" font-size="16" fill="currentColor" opacity=".9">🦁 leones</text>';
+ document.getElementById('ow').innerHTML=s;
+ var lp=Math.round(L[c]);document.getElementById('own').innerHTML='🦁 '+lp+' % · 🦌 '+(100-lp)+' %'}
+function mood(){var m=shown?M[cur()]:0;document.getElementById('mb').style.left=((m+100)/200*100)+'%';document.getElementById('md').textContent=shown?mw(m):''}
+function cap(){var s=STEPS[step],h='<h2>'+s.t+'</h2><ul>';s.l.forEach(function(x){h+='<li>'+x+'</li>'});h+='</ul>';if(s.pr.length){h+='<div class="bub">';s.pr.forEach(function(x){h+='<span>'+x+'</span>'});h+='</div>'}
+ document.getElementById('st').innerHTML=h;
+ var d=document.getElementById('dt');d.innerHTML='';STEPS.forEach(function(_,q){var e=document.createElement('i');e.className=q===step?'on':'';e.title='Paso '+(q+1);e.onclick=function(){stopPlay();go(q)};d.appendChild(e)});
+ document.getElementById('pv').disabled=step===0;document.getElementById('nx').disabled=step===STEPS.length-1}
+function go(q,done){step=q;cap();var tg=STEPS[q].to+1;clearInterval(timer);hov=-1;
+ if(shown>tg){shown=tg;draw();if(done)done();return}
+ timer=setInterval(function(){if(shown<tg){shown++;draw()}else{clearInterval(timer);if(done)done()}},45);if(shown>=tg){clearInterval(timer);draw();if(done)done()}}
+function stopPlay(){playing=false;clearTimeout(nextT);document.getElementById('pl').textContent='▶ Reproducir'}
+document.getElementById('nx').onclick=function(){stopPlay();if(step<STEPS.length-1)go(step+1)};
+document.getElementById('pv').onclick=function(){stopPlay();if(step>0)go(step-1)};
+document.getElementById('pl').onclick=function(){if(playing){stopPlay();return}playing=true;document.getElementById('pl').textContent='⏸ Pausa';
+ var q=step>=STEPS.length-1?(shown=0,0):step;
+ (function run(q){if(!playing)return;go(q,function(){if(!playing)return;if(q<STEPS.length-1)nextT=setTimeout(function(){run(q+1)},1600);else stopPlay()})})(q)};
+function tip(ev){var g=SV._g;if(!g||!shown)return;var r=SV.getBoundingClientRect(),t=ev.touches?ev.touches[0]:ev,x=(t.clientX-r.left)*(680/r.width),i=Math.floor((x-X0)/g.slot);
+ var T=document.getElementById('tip');if(i<0||i>=g.n){hov=-1;T.style.display='none';draw();return}
+ hov=i;draw();var b=bars[i],rt=RT[b.role],chg=((b.c/b.o-1)*100).toFixed(1).replace('.',',');
+ T.innerHTML='<b>Vela '+(i+1)+' · '+PH[b.ph][0]+'</b>'+rt[0]+'<br><span style="color:var(--mu)">'+rt[1]+'</span><br>Volumen: '+(b.v).toFixed(1).replace('.',',')+'× lo normal · '+(b.c>=b.o?'sube':'baja')+' '+chg.replace('-','')+' %<br>🦁 '+Math.round(L[i])+' % · ánimo: '+mw(M[i]);
+ T.style.display='block';var wr=document.getElementById('wrap').getBoundingClientRect(),px_=(t.clientX-wr.left),py=(t.clientY-wr.top);
+ T.style.left=Math.max(4,Math.min(wr.width-236,px_+12))+'px';T.style.top=Math.max(4,py-90)+'px'}
+function leave(){hov=-1;document.getElementById('tip').style.display='none';draw()}
+SV.addEventListener('mousemove',tip);SV.addEventListener('mouseleave',leave);SV.addEventListener('touchstart',function(e){tip(e)},{passive:true});SV.addEventListener('touchmove',function(e){tip(e)},{passive:true});
+SV.addEventListener('touchend',function(){setTimeout(leave,3500)});
+var cols=['#d85a30','#e08a4a','#8a94a3','#5aa6d6','#5bbf7f','#d4a21a'],gh='';cols.forEach(function(c){gh+='<i style="background:'+c+'"></i>'});document.getElementById('ga').innerHTML=gh;
+cap();draw();
+</script></body></html>
